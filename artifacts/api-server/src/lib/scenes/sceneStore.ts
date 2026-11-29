@@ -57,8 +57,9 @@ function asStringArray(value: unknown): string[] {
 export async function loadSceneSession(
   userId: string,
   sessionId: string,
+  executor: Pick<typeof db, "select"> = db,
 ): Promise<SceneSessionInfo | null> {
-  const [row] = await db
+  const [row] = await executor
     .select()
     .from(userEntities)
     .where(
@@ -80,7 +81,7 @@ export async function loadSceneSession(
   const names = new Map<string, string>();
   const universes = new Set<string>();
   if (characterIds.length) {
-    const rows = await db
+    const rows = await executor
       .select({ entityName: userEntities.entityName, entityId: userEntities.entityId, data: userEntities.data })
       .from(userEntities)
       .where(
@@ -242,7 +243,7 @@ export class SceneOwnershipError extends Error {
  * One `role:'event'` ChatMessage row per change, appended after the current
  * max seq (the session lock is already held). Returns the full persisted rows.
  */
-async function insertSceneEvents(
+export async function insertSceneEvents(
   tx: Tx,
   input: {
     userId: string;
@@ -251,6 +252,8 @@ async function insertSceneEvents(
     scene: SceneState;
     nameOf: (id: string) => string;
     nowIso: string;
+    /** Marker-generated rows only: the chat turn that emitted them. PATCH / command rows stay unstamped. */
+    turnId?: string | null;
   },
 ): Promise<MsgData[]> {
   if (input.changes.length === 0) return [];
@@ -279,6 +282,7 @@ async function insertSceneEvents(
       kind: change.kind,
       heard_by: heardBy,
       scene_rev: input.scene.rev,
+      ...(input.turnId ? { turn_id: input.turnId } : {}),
     };
     if (subject) {
       metadata.character_id = subject;

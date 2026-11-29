@@ -20,6 +20,9 @@ import { useConfirm } from "@/lib/ConfirmDialog";
 import { deleteSessionFlow, deleteMessageFlow } from "@/lib/chatDeleteHandlers";
 import { rewindToMessageFlow, regenerateMessageFlow, switchSiblingFlow } from "@/lib/chatRewindHandlers";
 import { replySiblingsEnabled } from "@/lib/replySiblings";
+import { reactionsEnabled, reactToMessageFlow } from "@/lib/chatReactions";
+import { checkHomeModel, markHomeModelOffline, describePresence, isHomeOfflineKind, richPresenceEnabled, useDeviceOnline, useHomeModelState } from "@/lib/richPresence";
+import HomeModelOfflineStrip from "@/components/chat/HomeModelOfflineStrip";
 import { editMessageFlow } from "@/lib/chatEditHandlers";
 import {
   syncActiveMessages as runActiveMessageSync,
@@ -155,13 +158,21 @@ import VoiceInputPanel from "@/components/chat/VoiceInputPanel";
 // Identity-locked photo studio — lazy so the chat bundle stays lean on iPad.
 const InlinePhotoComposer = lazy(() => import("@/components/photo/InlinePhotoComposer"));
 const VoiceLauncher = lazy(() => import("@/components/voice/VoiceLauncher"));
+const LocalVoiceBar = lazy(() => import("@/components/voice/LocalVoiceBar"));
 const PHOTO_STUDIO_ENABLED = String(import.meta.env.VITE_PHOTO_STUDIO ?? "on").toLowerCase() !== "off";
+// V6 voice UI (chat upgrade 5): home-box voice. Off unless VITE_ANIMA_LOCAL_VOICE=1.
+const LOCAL_VOICE_ENABLED = localVoiceEnabled();
 // Chat upgrade 2: sibling regenerates. Off unless VITE_ANIMA_REPLY_SIBLINGS=1.
 const REPLY_SIBLINGS_ENABLED = replySiblingsEnabled();
+// Chat upgrade 6: emoji reactions and richer presence. Both off by default.
+const REACTIONS_ENABLED = reactionsEnabled();
+const RICH_PRESENCE_ENABLED = richPresenceEnabled();
 
 import { useAutoQuestManager } from "@/components/quests/AutoQuestManager";
 import QuestDetectionMessage from "@/components/chat/QuestDetectionMessage";
 import CharacterPresencePanel from "@/components/chat/CharacterPresencePanel";
+import { localVoiceEnabled, getLocalVoicePrefs } from "@/lib/voice/localVoicePrefs";
+import { useLocalVoice } from "@/hooks/useLocalVoice";
 import { getCompanionModePrompt, getMultiAspectPrompt, getAspectName, ASPECT_META } from "@/lib/companionModePrompts";
 import {
   isTherapySession,
@@ -294,10 +305,12 @@ import {
   isScenePlanStaleError,
   mergeSceneEventRows,
   nextPlanFollow,
+  orderMessagesWithSceneEvents,
   planRequestFields,
   sceneEventRow,
   sceneFromErrorPayload,
   scenePlanFromFrame,
+  speakerFromServer,
   withoutSceneEvents,
 } from "@/lib/situationalScene";
 
@@ -465,6 +478,9 @@ export default function Chat() {
     ),
   });
   const replyActionsDisabledRef = useRef(false);
+  // Chat upgrade 6b: shared probe with the header pill (one request).
+  const homeModelState = useHomeModelState(RICH_PRESENCE_ENABLED);
+  const deviceOnline = useDeviceOnline(RICH_PRESENCE_ENABLED);
   replyActionsDisabledRef.current = replyActionsDisabled;
   /** Same user line while the self-hosted model is still generating. */
   const lateTurnRef = useRef(null);
@@ -660,6 +676,10 @@ export default function Chat() {
   // ElevenLabs and Web Speech are opt-in only (lib/voicePrefs.js, all off by
   // default), so there is no automatic native -> ElevenLabs -> Web Speech
   // cascade any more. Home-box playback in chat is the Builder's V6.
+  // V6: home-box voice (Kokoro). Fail closed: offline means text only.
+  const localVoice = useLocalVoice(LOCAL_VOICE_ENABLED);
+  const localVoiceSpeak = localVoice.speak;
+  const localVoiceStop = localVoice.stop;
   const speakMessageNative = useCallback((content, charName) => {
     const char = characters.find((c) => c.name === charName);
     const voiceId = char?.elevenlabs_voice_id;
@@ -677,8 +697,10 @@ export default function Chat() {
     else if (route === 'emotional') emotionalTTS.speakWithEmotion(content, voiceId, emotion, intensity);
     else if (route === 'elevenlabs') elTTS.speak(content, voiceId, intensity, emotion);
     else if (route === 'webSpeech') tts.speak(content);
-    // route null: TODO(V6) play the home-box /api/voice/:id/speak stream here.
-  }, [isNative, speakNative, characters, emotionalTTS, elTTS, tts, characterEmotions]);
+    // route null: her home-box voice, only when the steward turned on
+    // "Read each new reply aloud" (off by default). Never a cloud fallback.
+    else if (LOCAL_VOICE_ENABLED && getLocalVoicePrefs().autoSpeak) void localVoiceSpeak(char?.id, content);
+  }, [isNative, speakNative, characters, emotionalTTS, elTTS, tts, characterEmotions, localVoiceSpeak]);
 
   const questManager = useAutoQuestManager({
     sessionId: activeSession?.id,
@@ -949,7 +971,7 @@ export default function Chat() {
     if (openSessionIdRef.current !== sid) return { fetched: 0, exhausted: false };
     setActiveSession((prev) => {
       if (!prev || prev.id !== sid) return prev;
-      const merged = mergeOlderMessages(prev.messages, rows);
+      const merged = orderMessagesWithSceneEvents(mergeOlderMessages(prev.messages, rows));
       return merged === prev.messages ? prev : { ...prev, messages: merged };
     });
     return { fetched: rows.length, exhausted: rows.length < OLDER_MESSAGES_PAGE };
@@ -1053,8 +1075,18 @@ export default function Chat() {
     if (route === 'emotional') emotionalTTS.speakWithEmotion(content, voiceId, emotion, intensity);
     else if (route === 'elevenlabs') elTTS.speak(content, voiceId, intensity, emotion);
     else if (route === 'webSpeech') tts.speak(content);
-    // route null: TODO(V6) home-box playback.
-  }, [characters, emotionalTTS, elTTS, tts, characterEmotions]);
+    // route null: her home-box voice (V6). Offline stays text only.
+    else if (LOCAL_VOICE_ENABLED) void localVoiceSpeak(char?.id, content);
+  }, [characters, emotionalTTS, elTTS, tts, characterEmotions, localVoiceSpeak]);
+
+  // V6: switching sessions cuts her voice; sending a new line talks over her.
+  useEffect(() => {
+    if (LOCAL_VOICE_ENABLED) localVoiceStop("navigation");
+  }, [activeSession?.id, localVoiceStop]);
+  const lastRoleForVoice = activeSession?.messages?.[activeSession.messages.length - 1]?.role;
+  useEffect(() => {
+    if (LOCAL_VOICE_ENABLED && lastRoleForVoice === "user") localVoiceStop("barge_in");
+  }, [lastRoleForVoice, activeSession?.messages?.length, localVoiceStop]);
 
   const handleReadStory = async () => {
     if (!activeSession?.messages || activeSession.messages.length === 0) return;
@@ -1304,7 +1336,11 @@ export default function Chat() {
 
   const applyOpenedSession = (session) => {
     const id = session.id;
-    setActiveSession((prev) => mergeOpenedSession(prev, session));
+    const opened = {
+      ...session,
+      messages: orderMessagesWithSceneEvents(session.messages),
+    };
+    setActiveSession((prev) => mergeOpenedSession(prev, opened));
     setMode(session.mode || "solo");
     setCurrentMood("neutral");
     setCompanionAffect(null);
@@ -1378,11 +1414,11 @@ export default function Chat() {
 
   // #763: server event rows (PATCH / command / `scene_event`) join the open
   // thread once each, by id. Rows for a session that is not open are dropped.
-  const insertSceneEvents = (sid, rows) => {
+  const insertSceneEvents = (sid, rows, afterTurnId = null) => {
     if (!sid || openSessionIdRef.current !== sid || !Array.isArray(rows) || !rows.length) return;
     setActiveSession((prev) => {
       if (!prev || prev.id !== sid) return prev;
-      const merged = mergeSceneEventRows(prev.messages, rows);
+      const merged = mergeSceneEventRows(prev.messages, rows, afterTurnId ? { afterTurnId } : undefined);
       return merged === prev.messages ? prev : { ...prev, messages: merged };
     });
   };
@@ -1678,6 +1714,12 @@ export default function Chat() {
       keepSiblings: REPLY_SIBLINGS_ENABLED,
     });
 
+  const handleReactToMessage = (messageId, emoji) =>
+    reactToMessageFlow(messageId, emoji, {
+      activeSession,
+      isLoading: () => replyActionsDisabledRef.current,
+      setActiveSession,
+    });
   const handleSwitchSibling = (parentIndex, key) =>
     switchSiblingFlow(parentIndex, key, {
       activeSession,
@@ -3030,6 +3072,24 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
           streamedSoFar = accumulated;
         },
       });
+      // #763: the server plan (then done.assistant_character_id) is who
+      // spoke. Relabel the streaming bubble if the local pick was wrong.
+      const applyServerSpeaker = (done, plan) => {
+        const speaker = speakerFromServer(done, plan);
+        if (!speaker) return;
+        const fromRoster = characters.find((c) => c.id === speaker.id) || null;
+        const name = fromRoster?.name || speaker.name || charName;
+        if (fromRoster) activeChar = fromRoster;
+        else if (activeChar) activeChar = { ...activeChar, id: speaker.id, name };
+        charName = name;
+        replySpeakerName = name;
+        replySpeakerId = speaker.id;
+        if (activeSession.mode === "group") currentGroupSpeakerRef.current = activeChar;
+        if (lateTurnRef.current) {
+          lateTurnRef.current = { ...lateTurnRef.current, characterName: name };
+        }
+        streamUi.setSpeaker?.(name);
+      };
       // Brief typing affordance while waiting on first token (real network/model latency).
       streamUi.showTyping();
 
@@ -3167,13 +3227,16 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
               onScene: (frame) => {
                 if (frame.scene_plan) {
                   scenePlanSeen = scenePlanFromFrame(frame.scene_plan);
-                  if (scenePlanSeen) showBlockedSpeakers(sendSessionId, scenePlanSeen.blocked, turnId);
+                  if (scenePlanSeen) {
+                    showBlockedSpeakers(sendSessionId, scenePlanSeen.blocked, turnId);
+                    applyServerSpeaker(null, scenePlanSeen);
+                  }
                 }
                 if (frame.scene_event) {
                   const row = sceneEventRow(frame.scene_event);
                   if (row) {
                     sceneEventsThisTurn.push(row);
-                    insertSceneEvents(sendSessionId, [row]);
+                    insertSceneEvents(sendSessionId, [row], turnId);
                   }
                 }
               },
@@ -3183,6 +3246,8 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
       if (scenesOnForSend) {
         // `done.scene` reconciles the header (its rev is the next `if_rev`);
         // `blocked` and `next_speaker` come only from the server.
+        // `done.assistant_character_id` is who actually spoke.
+        applyServerSpeaker(resultPayload, scenePlanSeen);
         if (resultPayload.scene) situational.adopt(sendSessionId, resultPayload.scene);
         showBlockedSpeakers(sendSessionId, resultPayload.blocked, turnId);
         if (scenePlanSeen || messageData.scenePlan) {
@@ -3190,13 +3255,20 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
           sceneFollowUp = nextPlanFollow(resultPayload, messageData.scenePlan || null, scenePlanSeen);
         }
       }
-      if (scenesOnForSend && resultPayload.scene_no_reply) {
-        // #763 B8: the plan picked nobody. Dismiss the typing indicator, keep
-        // the user's line (and any narration row), no error, no blank bubble.
+      const noAssistantBubble =
+        scenesOnForSend &&
+        (resultPayload.scene_no_reply ||
+          resultPayload.scene_event_only ||
+          resultPayload.scene_quiet_noop);
+      if (noAssistantBubble) {
+        // #763 B8: the plan picked nobody, the speaker only left a
+        // stage-marker event, or every marker was rejected (successful
+        // empty `done`, no scene_event). Dismiss typing, keep the user's
+        // line and any event rows, no error, no blank bubble.
         lateTurnRef.current = null;
-        applyIfSendSession((prev) => ({
-          ...prev,
-          messages: mergeSceneEventRows(
+        let threadAfter = null;
+        applyIfSendSession((prev) => {
+          threadAfter = mergeSceneEventRows(
             (prev.messages || []).filter(
               (m) =>
                 m.character_name !== "__typing__" &&
@@ -3204,8 +3276,10 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
                 !(m.is_streaming && m.turn_id === turnId),
             ),
             sceneEventsThisTurn,
-          ),
-        }));
+            { afterTurnId: turnId },
+          );
+          return { ...prev, messages: threadAfter };
+        });
         if (!omitUserRow) {
           try {
             await persistTurn({
@@ -3221,6 +3295,7 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
             pendingRemoteSyncRef.current = false;
           }
         }
+        if (sceneFollowUp) addressFollowUpHistory = threadAfter;
         return;
       }
       if (resultPayload.turn_id) {
@@ -3454,6 +3529,13 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
       if (resultPayload.brand) {
         newAiMessages = newAiMessages.map((m) => ({ ...m, llm_brand: resultPayload.brand }));
       }
+      if (replySpeakerId) {
+        newAiMessages = newAiMessages.map((m) => ({
+          ...m,
+          character_name: m.character_name || charName,
+          character_id: m.character_id || replySpeakerId,
+        }));
+      }
       if (replyCutOff.reply_interrupted) {
         newAiMessages = newAiMessages.map((m) => ({ ...m, ...replyCutOff }));
       }
@@ -3529,7 +3611,7 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
         // refresh so store history that lacks this turn cannot replace it.
         pendingRemoteSyncRef.current = false;
       }
-      if (sceneEventsThisTurn.length) insertSceneEvents(sendSessionId, sceneEventsThisTurn);
+      if (sceneEventsThisTurn.length) insertSceneEvents(sendSessionId, sceneEventsThisTurn, turnId);
       if (shouldFollowAddressQueue && !replyCutOff.reply_interrupted) {
         addressFollowUpHistory = finalMessages;
       }
@@ -4261,6 +4343,9 @@ Return JSON:
 
       const connectionDropped = isConnectionDroppedError(err);
       const recovery = lateReplyRecoveryPlan(err);
+      // Chat upgrade 6b: an SSE `resting: true` means the home mind is down
+      // now; show it at once rather than on the next mind-status poll.
+      if (RICH_PRESENCE_ENABLED && isRestingError(err)) markHomeModelOffline();
       if (!retained && isRestingError(err)) {
         // She's resting (model/tunnel down). The server queued this message;
         // show the in-character state, not an error, and keep the user's turn.
@@ -4801,6 +4886,7 @@ Return JSON:
                 onDeleteMessage={handleDeleteMessage}
                 onRegenerateMessage={handleRegenerateMessage}
                 onSwitchSibling={REPLY_SIBLINGS_ENABLED ? handleSwitchSibling : undefined}
+                onReactToMessage={REACTIONS_ENABLED ? handleReactToMessage : undefined}
                 actionsDisabled={replyActionsDisabled}
                 onAvatarClick={setBioCharacter}
                 onRateMessage={async (index, rating, betterReply, extra) => {
@@ -5031,6 +5117,24 @@ Return JSON:
                     </Suspense>
                   );
                 })()}
+                {RICH_PRESENCE_ENABLED && (() => {
+                  const soloName = activeSession.mode === "group"
+                    ? ""
+                    : characters.find((c) => c.id === activeSession.character_id)?.name;
+                  const presence = describePresence({
+                    messages: activeSession.messages,
+                    replying: composerBusy,
+                    homeModel: homeModelState,
+                    deviceOnline,
+                    name: soloName,
+                  });
+                  return isHomeOfflineKind(presence.kind) ? (
+                    <HomeModelOfflineStrip
+                      presence={presence}
+                      onCheckAgain={presence.kind === "home_offline" ? () => checkHomeModel({ force: true }) : undefined}
+                    />
+                  ) : null;
+                })()}
                 <WebSearchToggle
                   status={searchStatus}
                   busy={searchBusy || composerBusy}
@@ -5038,6 +5142,21 @@ Return JSON:
                   saveAsMemory={searchSaveAsMemory}
                   onSaveChange={setSearchSaveAsMemory}
                 />
+                {LOCAL_VOICE_ENABLED && (
+                  <Suspense fallback={null}>
+                    <LocalVoiceBar
+                      voice={localVoice}
+                      characterId={
+                        activeSession.character_id ||
+                        (activeSession.group_character_ids || [])[0] ||
+                        null
+                      }
+                      companionName={characters.find((c) => c.id === activeSession.character_id)?.name}
+                      onTranscript={(text) => stableComposerSend(text)}
+                      disabled={composerBusy}
+                    />
+                  </Suspense>
+                )}
                 <ChatInput
                   key={activeSession.id}
                   onSend={stableComposerSend}
