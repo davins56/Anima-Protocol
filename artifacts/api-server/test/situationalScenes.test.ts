@@ -249,7 +249,11 @@ describe("adult gate R3 (fail closed)", () => {
     expect(computeAdultGated({ rawScene: undefined, characterIds: ["me"], isCrossover: true })).toBe(true);
   });
   it("adultGate only narrows: scene=true closes it, absent leaves it unchanged", () => {
-    const base = { therapy: false, crossover: false, ageAttested: true, settingEnabled: true, requested: true };
+    // #793 made a confirmed-adult card and the per-companion opt-in required
+    // inputs; the open baseline must supply both. Without them the gate stays closed.
+    const legacyBase = { therapy: false, crossover: false, ageAttested: true, settingEnabled: true, requested: true };
+    expect(adultGate(legacyBase)).toEqual({ adult: false, reason: "character_age" });
+    const base = { ...legacyBase, characterAdult: true, companionOptIn: true };
     expect(adultGate(base)).toEqual({ adult: true, reason: "allowed" });
     expect(adultGate({ ...base, scene: false })).toEqual({ adult: true, reason: "allowed" });
     expect(adultGate({ ...base, scene: true })).toEqual({ adult: false, reason: "scene" });

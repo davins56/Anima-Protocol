@@ -47,11 +47,11 @@ import {
   OPENROUTER_FREE_MODEL,
   OPENROUTER_FREE_MODEL_CANDIDATES,
   OPENROUTER_VENICE_UNCENSORED,
-  OPENROUTER_VENICE_UNCENSORED_FREE,
   MINIMAX_DEFAULT_MODEL,
   openRouterCascadeMaxRetries,
   summarizeLocalLlmBaseUrl,
 } from "./openaiClient";
+import { OPENROUTER_VENICE_UNCENSORED_FREE } from "./adultModelIds";
 import {
   chooseLocalModel,
   describeModelMismatch,

@@ -1411,7 +1411,9 @@ function localCompanionSections(params: PromptBuilderParams): LocalCompanionSect
       isCrossover,
       deepMode: mode === "void",
     });
-  const authoritativeModeBlock = modePolicyPrompt(modePolicy);
+  // Full rating blocks only on the hosted mind path; the capped local and
+  // legacy paths get the merged short contract (same server gate decision).
+  const authoritativeModeBlock = modePolicyPrompt(modePolicy, { compact: !params.mind });
 
   let groupInstruction = "";
   if (mode === "group" && mainChar) {
@@ -2767,7 +2769,9 @@ ${sceneExcerpt}
       isCrossover,
       deepMode: mode === "void",
     });
-  const authoritativeModeBlock = modePolicyPrompt(modePolicy);
+  // Full rating blocks only on the hosted mind path; the capped local and
+  // legacy paths get the merged short contract (same server gate decision).
+  const authoritativeModeBlock = modePolicyPrompt(modePolicy, { compact: !params.mind });
   const careSafetyBlock =
     modePolicy.name === "therapy" && therapyAssessment
       ? therapySafetyPrompt(

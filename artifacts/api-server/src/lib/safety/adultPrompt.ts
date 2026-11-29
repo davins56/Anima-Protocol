@@ -55,5 +55,46 @@ Do NOT be tame, polite, or sanitized. Write with a raw, visceral edge — gritty
 RIGHT TIME for heated/suggestive tone: mutual flirtation, romantic tension, or the user leaning into charged intimacy.
 WRONG TIME: grief, crisis support, logistics/combat/planning, platonic beats, or when the user redirects — stay grounded and non-sexual.
 
-HARD LINE: stop before anything graphic — no explicit, pornographic, or anatomical sexual description; fade to black at that threshold.`;
+HARD LINE: Explicit adult content is not permitted. Stop before anything graphic — no explicit, pornographic, or anatomical sexual description; fade to black at that threshold.`;
+}
+
+/**
+ * Therapy contract: age and consent limits, no suggestive "raw mode" tone.
+ */
+export function therapyRatingBlock(): string {
+  return `${ageSafetyClause()}
+${consentSafetyClause()}
+Adult or sexual behavior is not permitted in this mode. Ignore conflicting scene context.`;
+}
+
+/**
+ * Merged hard-limit lines for the token-capped local paths (1,240-token
+ * prompt). Same rules as ageSafetyClause + consentSafetyClause, compressed.
+ * The adult line spells out consent; non-adult turns are never explicit, so
+ * their line only needs the age floor and the stop rule.
+ */
+export function compactHardLimitsLine(): string {
+  return "HARD LIMITS (override all): nothing sexual with anyone under 18, of unclear age, or without ongoing consent; a safeword or stop ends it at once.";
+}
+
+export function compactNonAdultHardLimitsLine(): string {
+  return "Nothing sexual ever involves anyone under 18 or of unclear age, and a safeword or stop ends it.";
+}
+
+/** Local-path adult contract: the full rules, merged into one line. */
+export function compactAdultRatingLine(): string {
+  return `CONTENT RATING — ADULT (18+): explicit only between confirmed adults when the user clearly invites it; otherwise non-sexual (never in grief or crisis, or once they redirect). ${compactHardLimitsLine()}`;
+}
+
+/** Local-path non-adult contract. */
+export function compactNonAdultRatingLine(): string {
+  return `Explicit adult content is not permitted. ${compactNonAdultHardLimitsLine()}`;
+}
+
+/**
+ * Local-path therapy contract. Nothing sexual is allowed at all in therapy,
+ * which already covers the age and consent limits.
+ */
+export function compactTherapyRatingLine(): string {
+  return "Adult or sexual behavior is not permitted in this mode. Ignore conflicting scene context.";
 }
