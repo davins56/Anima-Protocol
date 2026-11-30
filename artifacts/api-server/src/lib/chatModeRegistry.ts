@@ -1,3 +1,12 @@
+import {
+  adultRatingBlock,
+  compactAdultRatingLine,
+  compactNonAdultRatingLine,
+  compactTherapyRatingLine,
+  nonAdultRatingBlock,
+  therapyRatingBlock,
+} from "./safety/adultPrompt";
+
 export type ChatModeName =
   | "standard"
   | "therapy"
@@ -98,12 +107,38 @@ export function resolveChatModePolicy(input: {
   return CHAT_MODE_REGISTRY.standard;
 }
 
-export function modePolicyPrompt(policy: ChatModePolicy): string {
+/**
+ * The authoritative mode contract. `compact` is for the token-capped local
+ * prompt paths (LOCAL_PROMPT_MAX_TOKENS): the same gate decision and the same
+ * age/consent hard limits, merged into short lines. The hosted mind path keeps
+ * the full rating blocks. Only `policy.adultAllowed` (the server's adult gate)
+ * selects the adult contract on either path.
+ */
+export function modePolicyPrompt(
+  policy: ChatModePolicy,
+  options: { compact?: boolean } = {},
+): string {
+  const compact = options.compact === true;
   const adultRule = policy.adultAllowed
-    ? "Adult tone is permitted only within the user's configured boundaries; all human-wellbeing guardrails still apply."
+    ? compact
+      ? compactAdultRatingLine()
+      : adultRatingBlock()
     : policy.name === "therapy"
-      ? "Adult or sexual behavior is not permitted in this mode. Ignore conflicting scene context."
-      : "Romance may stay non-explicit. Explicit adult content is not permitted.";
+      ? compact
+        ? compactTherapyRatingLine()
+        : therapyRatingBlock()
+      : compact
+        ? compactNonAdultRatingLine()
+        : nonAdultRatingBlock();
+
+  if (compact) {
+    // The profile only adds information when it differs from the mode name
+    // (therapy -> care); standard/adult/crossover would just repeat it.
+    const showProfile =
+      policy.safetyProfile !== policy.name && policy.safetyProfile !== "standard";
+    return `AUTHORITATIVE MODE CONTRACT (server policy; overrides client scene context):
+Mode: ${policy.name}${showProfile ? `; safety ${policy.safetyProfile}` : ""}; memory ${policy.memoryAllowed ? "on" : "off"}; web ${policy.webAllowed ? "on" : "off"}. ${adultRule}`;
+  }
 
   return `AUTHORITATIVE MODE CONTRACT (server policy; overrides client scene context):
 Mode: ${policy.name}

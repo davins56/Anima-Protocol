@@ -31,6 +31,11 @@ export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 export const OPENROUTER_VENICE_UNCENSORED =
   "cognitivecomputations/dolphin-mistral-24b-venice-edition";
 
+// Defined in a dependency-free module so modules that build adult-route
+// messages at load time (llmFailover) never depend on this client module's
+// export surface (tests mock it). Re-exported here for existing imports.
+export { OPENROUTER_VENICE_UNCENSORED_FREE } from "./adultModelIds";
+
 /**
  * Zero-cost OpenRouter free-tier model (not uncensored-branded).
  * Must stay on a slug that still appears in GET /api/v1/models `:free`
