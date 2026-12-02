@@ -1128,6 +1128,69 @@ describe("getProviderChain", () => {
     expect(allowOpenRouterFallback()).toBe(true);
     expect(getProviderChain()).toEqual(["workersai"]);
   });
+
+  describe("CloudClient hop (ANIMA_CLOUD_CLIENT_MODE)", () => {
+    const CLOUD_KEYS = [
+      "ANIMA_CLOUD_CLIENT_MODE",
+      "ANIMA_CLOUD_API_KEY",
+      "ANIMA_CLOUD_PROVIDER",
+      "ANIMA_CLOUD_MODEL",
+      "ANIMA_CLOUD_BASE_URL",
+    ];
+
+    beforeEach(() => {
+      for (const key of CLOUD_KEYS) delete process.env[key];
+      delete process.env.ANIMA_LOCAL_LLM_BASE_URL;
+      delete process.env.OLLAMA_BASE_URL;
+      delete process.env.VLLM_BASE_URL;
+      delete process.env.ANIMA_OPENROUTER_FALLBACK;
+      process.env.VERCEL = "1";
+      setAiBinding({
+        run: async () => ({ response: "ok" }),
+      });
+    });
+
+    afterEach(() => {
+      for (const key of CLOUD_KEYS) delete process.env[key];
+    });
+
+    it("appends the cloud client after Workers AI when mode is after_workers", () => {
+      process.env.ANIMA_CLOUD_CLIENT_MODE = "after_workers";
+      process.env.ANIMA_CLOUD_API_KEY = "sk-cloud-test";
+      expect(getProviderChain()).toEqual(["workersai", "cloud"]);
+    });
+
+    it("keeps OpenRouter last when both hops are enabled", () => {
+      process.env.ANIMA_CLOUD_CLIENT_MODE = "after_workers";
+      process.env.ANIMA_CLOUD_API_KEY = "sk-cloud-test";
+      process.env.OPENROUTER_API_KEY = "sk-or-test";
+      process.env.ANIMA_OPENROUTER_FALLBACK = "true";
+      expect(getProviderChain()).toEqual(["workersai", "cloud", "openrouter"]);
+    });
+
+    it("stays off without a key, in byok mode, or with the mode unset", () => {
+      process.env.ANIMA_CLOUD_CLIENT_MODE = "after_workers";
+      expect(getProviderChain()).toEqual(["workersai"]);
+      process.env.ANIMA_CLOUD_API_KEY = "sk-cloud-test";
+      process.env.ANIMA_CLOUD_CLIENT_MODE = "byok";
+      expect(getProviderChain()).toEqual(["workersai"]);
+      delete process.env.ANIMA_CLOUD_CLIENT_MODE;
+      expect(getProviderChain()).toEqual(["workersai"]);
+    });
+
+    it("never follows a usable custom host (customOnly stays fail-closed)", () => {
+      process.env.ANIMA_LOCAL_LLM_BASE_URL = "https://llm.anima-protocol.com/v1";
+      process.env.ANIMA_CLOUD_CLIENT_MODE = "after_workers";
+      process.env.ANIMA_CLOUD_API_KEY = "sk-cloud-test";
+      expect(getProviderChain()).toEqual(["local"]);
+    });
+
+    it("never joins the adult chain", () => {
+      process.env.ANIMA_CLOUD_CLIENT_MODE = "after_workers";
+      process.env.ANIMA_CLOUD_API_KEY = "sk-cloud-test";
+      expect(getProviderChain({ adultActive: true })).not.toContain("cloud");
+    });
+  });
 });
 
 describe("resolveLocalModel", () => {

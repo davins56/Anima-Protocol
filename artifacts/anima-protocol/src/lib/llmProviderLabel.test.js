@@ -17,6 +17,7 @@ describe("llmProviderLabel", () => {
     expect(llmProviderShortLabel("deepshi")).toBe("Deepshi");
     expect(llmProviderShortLabel("openrouter")).toBe("Venice");
     expect(llmProviderShortLabel("workersai")).toBe("Workers AI");
+    expect(llmProviderShortLabel("cloud")).toBe("Cloud");
     expect(llmProviderShortLabel("kimi")).toBeNull();
     expect(llmProviderShortLabel(null)).toBeNull();
   });
@@ -26,6 +27,7 @@ describe("llmProviderLabel", () => {
     expect(llmDisplayLabel("local", null)).toBe("Anima");
     expect(llmDisplayLabel("openrouter", "openrouter")).toBe("Venice");
     expect(llmDisplayLabel("workersai", "workersai")).toBe("Workers AI");
+    expect(llmDisplayLabel("cloud", "cloud")).toBe("Cloud");
     expect(llmDisplayTitle("local", "anima")).toMatch(/Anima LLM/);
     expect(llmDisplayTitle("openrouter", "openrouter")).toMatch(/Venice Uncensored/);
     expect(llmDisplayTitle("workersai", "workersai")).toMatch(/Workers AI/);

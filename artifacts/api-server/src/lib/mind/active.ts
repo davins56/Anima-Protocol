@@ -9,6 +9,7 @@ import { mindProfileFor, type MindProfile } from "./profile";
 
 function modelForProvider(provider: string, tier: ModelTier): string | null {
   if (provider === "workersai") return workersAiChatModel();
+  if (provider === "cloud") return process.env.ANIMA_CLOUD_MODEL?.trim() || null;
   if (provider === "openrouter") {
     try {
       return resolveOpenRouterModel(tier).model;

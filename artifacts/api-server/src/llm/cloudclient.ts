@@ -115,6 +115,14 @@ export class CloudClient {
     return true;
   }
 
+  get provider(): CloudProvider {
+    return this.config.provider;
+  }
+
+  get model(): string {
+    return this.config.model;
+  }
+
   /** Abort any in-flight stream / request */
   cancel(): void {
     this.activeAbort?.abort();
@@ -285,57 +293,64 @@ export class CloudClient {
       let full = '';
       let finished = false;
       let streamError: string | null = null;
-      let lastChunkAt = Date.now();
+      // Idle timeout: a stalled reader.read() never resolves, so abort the
+      // request (which rejects the read) when no bytes arrive in time.
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
+      const armIdle = () => {
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => ac.abort(), this.config.streamIdleTimeoutMs);
+      };
+      armIdle();
 
-      while (true) {
-        // Idle timeout
-        if (Date.now() - lastChunkAt > this.config.streamIdleTimeoutMs) {
-          throw new Error('Stream idle timeout');
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          armIdle();
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === '[DONE]') {
+              finished = true;
+              break;
+            }
+
+            let data: any;
+            try {
+              data = JSON.parse(payload);
+            } catch {
+              continue;
+            }
+
+            if (data.error) {
+              streamError =
+                typeof data.error === 'object'
+                  ? data.error.message || data.error.code || String(data.error)
+                  : String(data.error);
+              break;
+            }
+
+            const delta =
+              data.choices?.[0]?.delta?.content ??
+              data.choices?.[0]?.message?.content ??
+              '';
+            if (delta) {
+              full += delta;
+              opts.onToken?.(delta);
+            }
+          }
+
+          if (finished || streamError) break;
         }
-
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        lastChunkAt = Date.now();
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data:')) continue;
-          const payload = trimmed.slice(5).trim();
-          if (payload === '[DONE]') {
-            finished = true;
-            break;
-          }
-
-          let data: any;
-          try {
-            data = JSON.parse(payload);
-          } catch {
-            continue;
-          }
-
-          if (data.error) {
-            streamError =
-              typeof data.error === 'object'
-                ? data.error.message || data.error.code || String(data.error)
-                : String(data.error);
-            break;
-          }
-
-          const delta =
-            data.choices?.[0]?.delta?.content ??
-            data.choices?.[0]?.message?.content ??
-            '';
-          if (delta) {
-            full += delta;
-            opts.onToken?.(delta);
-          }
-        }
-
-        if (finished || streamError) break;
+      } finally {
+        if (idleTimer) clearTimeout(idleTimer);
+        if (finished || streamError) reader.cancel().catch(() => {});
       }
 
       if (streamError) {
@@ -364,7 +379,8 @@ export class CloudClient {
     for (let i = 0; i < opts.messages.length; i++) {
       const msg = opts.messages[i];
       if (msg.role === 'system') {
-        system = msg.content;
+        // Keep every system block (persona + mind packing), not just the last.
+        system = system ? `${system}\n\n${msg.content}` : msg.content;
         continue;
       }
 

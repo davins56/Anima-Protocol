@@ -6,120 +6,12 @@
  * Does not replace llmFailover — it is a clean adapter the failover (or a BYOK path) can call.
  */
 
-// Keep the inference façade self-contained: cloudClient is not present in this
-// package, so provide the small compatible surface used below.
-type CloudProvider =
-  | 'openai'
-  | 'openrouter'
-  | 'anthropic'
-  | 'google'
-  | 'kimi'
-  | 'deepseek'
-  | 'nvidia'
-  | 'custom';
-
-interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string;
-}
-
-interface CloudClientConfig {
-  provider: CloudProvider;
-  apiKey: string;
-  model: string;
-  baseUrl?: string;
-  name?: string;
-}
-
-interface SendOptions {
-  messages: ChatMessage[];
-  imageBase64?: string;
-  temperature?: number;
-  maxTokens?: number;
-  onToken?: (token: string) => void;
-  signal?: AbortSignal;
-}
-
-class CloudClient {
-  private activeAbort: AbortController | null = null;
-
-  constructor(readonly config: CloudClientConfig) {}
-
-  get isConfigured(): boolean {
-    return Boolean(this.config.apiKey);
-  }
-
-  cancel(): void {
-    this.activeAbort?.abort();
-    this.activeAbort = null;
-  }
-
-  async send(options: SendOptions): Promise<string> {
-    const endpoints: Partial<Record<CloudProvider, string>> = {
-      openai: 'https://api.openai.com/v1',
-      openrouter: 'https://openrouter.ai/api/v1',
-      anthropic: 'https://api.anthropic.com/v1',
-      google: 'https://generativelanguage.googleapis.com/v1beta/openai',
-      kimi: 'https://api.moonshot.cn/v1',
-      deepseek: 'https://api.deepseek.com/v1',
-      nvidia: 'https://integrate.api.nvidia.com/v1',
-    };
-    const baseUrl = (this.config.baseUrl || endpoints[this.config.provider] || '').replace(/\/+$/, '');
-    if (!baseUrl) throw new Error('CloudClient: baseUrl is required for custom providers');
-
-    const controller = new AbortController();
-    this.activeAbort = controller;
-    if (options.signal) {
-      if (options.signal.aborted) controller.abort();
-      else options.signal.addEventListener('abort', () => controller.abort(), { once: true });
-    }
-
-    const messages = options.messages.map((message, index) => {
-      if (message.role === 'user' && index === options.messages.length - 1 && options.imageBase64) {
-        return {
-          role: message.role,
-          content: [
-            { type: 'text', text: message.content },
-            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${options.imageBase64}` } },
-          ],
-        };
-      }
-      return message;
-    });
-
-    try {
-      const response = await fetch(`${baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.config.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.config.model,
-          messages,
-          temperature: options.temperature,
-          max_tokens: options.maxTokens,
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        throw new Error(`Cloud LLM ${response.status}: ${(await response.text()).slice(0, 400)}`);
-      }
-
-      const data = await response.json();
-      const content = data?.choices?.[0]?.message?.content ?? '';
-      const text = typeof content === 'string'
-        ? content
-        : Array.isArray(content)
-          ? content.map((part: { text?: string }) => part.text ?? '').join('')
-          : '';
-      if (text && options.onToken) options.onToken(text);
-      return text;
-    } finally {
-      if (this.activeAbort === controller) this.activeAbort = null;
-    }
-  }
-}
+import {
+  CloudClient,
+  type ChatMessage,
+  type CloudClientConfig,
+  type CloudProvider,
+} from './cloudclient';
 
 export type InferenceBackend =
   | 'local'          // ANIMA_LOCAL_LLM_*  (PrivateLM, Ollama, vLLM, own server)
@@ -324,8 +216,8 @@ export class InferenceService {
 
     return {
       text,
-      provider: (this.cloud as any).config?.provider ?? 'cloud',
-      model: (this.cloud as any).config?.model ?? 'unknown',
+      provider: this.cloud.provider,
+      model: this.cloud.model,
       failedOver: false,
       backend: 'cloud',
     };
