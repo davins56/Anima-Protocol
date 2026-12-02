@@ -48,6 +48,30 @@ function isOpsRequest(req: Parameters<typeof matchesOpsBearer>[0]): boolean {
   return configuredOpsSecrets().length > 0 && matchesOpsBearer(req);
 }
 
+/**
+ * Cloud inference diagnostics are operator-only. Read bindings at request time
+ * because Cloudflare Secrets Store values are not reliably available at import.
+ * Never return the key, endpoint, or model name.
+ */
+function cloudClientDiagnostics() {
+  const configured = Boolean(readRuntimeEnv("ANIMA_CLOUD_API_KEY"));
+  const configuredMode = (readRuntimeEnv("ANIMA_CLOUD_CLIENT_MODE") || "off")
+    .trim()
+    .toLowerCase();
+  const mode =
+    configuredMode === "byok" || configuredMode === "after_workers"
+      ? configuredMode
+      : "off";
+
+  return {
+    mode,
+    configured,
+    provider: configured
+      ? readRuntimeEnv("ANIMA_CLOUD_PROVIDER") || "openrouter"
+      : null,
+  };
+}
+
 // Do not throw on missing DATABASE_URL / CLERK_SECRET_KEY at import time.
 // Cloudflare Workers instantiate this module before secrets are copied from
 // env bindings into process.env; /healthz must stay loadable without them.
@@ -86,7 +110,7 @@ router.get("/healthz/llm", async (req, res) => {
     return;
   }
   if (!probe) {
-    res.status(httpStatus).json(routing);
+    res.status(httpStatus).json({ ...routing, cloudClient: cloudClientDiagnostics() });
     return;
   }
 
@@ -99,6 +123,7 @@ router.get("/healthz/llm", async (req, res) => {
       const anyOk = probes.some((p) => p.ok);
       res.status(anyOk || routing.status === "ok" ? 200 : 503).json({
         ...routing,
+        cloudClient: cloudClientDiagnostics(),
         probes,
         probeOk: anyOk,
       });
