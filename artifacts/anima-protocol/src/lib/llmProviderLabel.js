@@ -13,6 +13,7 @@ export function llmProviderShortLabel(provider) {
   if (provider === "deepshi") return "Deepshi";
   if (provider === "openrouter") return "Venice";
   if (provider === "workersai") return "Workers AI";
+  if (provider === "cloud") return "Cloud";
   return null;
 }
 
@@ -28,6 +29,7 @@ export function llmDisplayLabel(provider, brand) {
   if (brand === "deepshi" || provider === "deepshi") return "Deepshi";
   if (brand === "openrouter" || provider === "openrouter") return "Venice";
   if (brand === "workersai" || provider === "workersai") return "Workers AI";
+  if (brand === "cloud" || provider === "cloud") return "Cloud";
   return llmProviderShortLabel(provider);
 }
 
@@ -50,6 +52,9 @@ export function llmProviderTitle(provider) {
   }
   if (provider === "workersai") {
     return "Last reply from the Cloudflare brain (Workers AI)";
+  }
+  if (provider === "cloud") {
+    return "Last reply from the cloud backup provider (after Workers AI)";
   }
   return "Last reply LLM";
 }

@@ -71,6 +71,11 @@ import {
 } from "./chatTimeouts";
 import { usableLocalLlmBackupBaseUrl } from "./localLlmBackup";
 import { isCloudflareChatBrain } from "./chatBrain";
+import {
+  cloudClientInChatChain,
+  completeWithCloudClient,
+  streamWithCloudClient,
+} from "./cloudClientChat";
 import { localChatKeepAliveFields } from "./localLlmWarm";
 import { companionLlmTurnOpen, localCallSignal } from "./sidecarLlm";
 import {
@@ -178,10 +183,11 @@ const LOCAL_LLM_SETUP_HINT =
 
 /** Self-hosted Anima LLM, or OpenRouter open-weight models (not flagship BYOK). */
 /** `own` is the steward's own model (ownModel.ts), never part of the failover chain. */
-export type LlmProviderId = "local" | "minimax" | "deepshi" | "openrouter" | "workersai" | "own";
+/** `cloud` is the optional multi-provider CloudClient (ANIMA_CLOUD_CLIENT_MODE=after_workers). */
+export type LlmProviderId = "local" | "minimax" | "deepshi" | "openrouter" | "workersai" | "own" | "cloud";
 
 /** Brand for chat replies. */
-export type LlmBrand = "anima" | "minimax" | "deepshi" | "openrouter" | "workersai" | "own";
+export type LlmBrand = "anima" | "minimax" | "deepshi" | "openrouter" | "workersai" | "own" | "cloud";
 
 /** Public, secret-free snapshot of chat routing (for /api/healthz/llm). */
 export interface LlmRoutingStatus {
@@ -692,6 +698,10 @@ export function getProviderChain(opts?: ProviderChainOpts): LlmProviderId[] {
   }
   if (hasWorkersAiBinding()) {
     const chain: LlmProviderId[] = ["workersai"];
+    // Optional CloudClient hop (ANIMA_CLOUD_CLIENT_MODE=after_workers). Only
+    // behind Workers AI: never after a usable custom host (customOnly), never
+    // for adult turns, never for background jobs.
+    if (cloudClientInChatChain()) chain.push("cloud");
     if (allowOpenRouterFallback() && hasOpenRouterKey()) {
       chain.push("openrouter");
     }
@@ -887,6 +897,7 @@ function brandFor(provider: LlmProviderId): LlmBrand {
   if (provider === "minimax") return "minimax";
   if (provider === "deepshi") return "deepshi";
   if (provider === "workersai") return "workersai";
+  if (provider === "cloud") return "cloud";
   return "anima";
 }
 
@@ -1864,6 +1875,39 @@ async function probeOneProvider(
   provider: LlmProviderId,
   tier: ModelTier,
 ): Promise<LlmProviderProbeResult> {
+  if (provider === "cloud") {
+    const started = Date.now();
+    try {
+      const done = await completeWithCloudClient({
+        messages: [{ role: "user", content: "Reply with the single word: ok" }],
+        maxTokens: 16,
+        temperature: 0,
+      });
+      return {
+        provider: "cloud",
+        configured: true,
+        ok: true,
+        model: done.model,
+        configuredModel: done.model,
+        latencyMs: Date.now() - started,
+      };
+    } catch (err) {
+      const status = err && typeof err === "object" && "status" in err
+        ? Number((err as { status?: unknown }).status)
+        : undefined;
+      const auth = status === 401 || status === 403;
+      const quota = !auth && (status === 402 || status === 429);
+      return {
+        provider: "cloud",
+        configured: true,
+        ok: false,
+        status: Number.isFinite(status) ? status : undefined,
+        errorKind: auth ? "auth" : quota ? "quota" : "other",
+        message: summarizeError(err),
+        latencyMs: Date.now() - started,
+      };
+    }
+  }
   if (provider === "minimax") {
     if (!hasMinimaxKey()) {
       return { provider: "minimax", configured: false, ok: false };
@@ -2858,6 +2902,23 @@ export async function createChatStreamWithFailover(req: ChatStreamRequest): Prom
         return await runOpenRouterStream(req, triedLocal || triedWorkersAi);
       }
 
+      if (provider === "cloud") {
+        const opened = await streamWithCloudClient({
+          messages: req.messages,
+          maxTokens: hostedTokens(req, process.env.ANIMA_CLOUD_MODEL ?? ""),
+          temperature: req.temperature,
+          signal: req.signal,
+        });
+        return {
+          stream: opened.stream,
+          provider: "cloud",
+          brand: "cloud",
+          model: opened.model,
+          tier: req.tier,
+          failedOver: triedWorkersAi,
+        };
+      }
+
       throw new Error(`Unsupported chat provider: ${provider}`);
     } catch (err) {
       lastErr = err;
@@ -2967,6 +3028,24 @@ export async function createChatCompletionWithFailover(
       if (provider === "openrouter") {
         triedOpenRouter = true;
         return await runOpenRouterCompletion(req, triedLocal || triedWorkersAi);
+      }
+
+      if (provider === "cloud") {
+        const completed = await completeWithCloudClient({
+          messages: req.messages,
+          maxTokens: req.maxTokens,
+          temperature: req.temperature,
+          signal: req.signal,
+        });
+        return {
+          content: completed.content,
+          provider: "cloud",
+          brand: "cloud",
+          model: completed.model,
+          tier: req.tier,
+          failedOver: triedWorkersAi,
+          toolCalls: null,
+        };
       }
 
       throw new Error(`Unsupported chat provider: ${provider}`);
