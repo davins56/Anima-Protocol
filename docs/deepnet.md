@@ -2,7 +2,7 @@
 
 Scope, decisions and review thread: [#757](https://github.com/davins56/Anima-Protocol/issues/757). Serenity reviews the architecture and narrative, and Dàvīn has final authority.
 
-`deepnet` is a **neutral placeholder id**. Dàvīn asked for an original name instead of "Undernet", and the candidates are in #757. Until he picks one, ids, flags, routes and the UI label ("Deepnet (working name)") use this placeholder.
+**Aetherial Net** is the cyberworld, and **Shadow Lattice** is the concealed stratum beneath it. This early prototype still uses the old `deepnet` identifiers and UI label; it is not the durable Shadow Lattice MVP.
 
 ## Pure rules: `lib/deepnet-core` (`@workspace/deepnet-core`)
 
@@ -30,9 +30,9 @@ These are not built yet:
 ## API: `/api/deepnet/*` (`artifacts/api-server/src/routes/deepnet.ts`)
 
 The server checks requests in this order:
-1. `ANIMA_DEEPNET`. When it is unset or off, every route returns **404**.
+1. `ANIMA_AETHERIAL_NET`. When it is unset or off, every route returns **404**, unless the legacy flag fallback below is set.
 2. Clerk session, or **401**.
-3. `ANIMA_DEEPNET_USER_IDS`, or **403**, logged as `denied`.
+3. `ANIMA_AETHERIAL_NET_USER_IDS`, or **403**, logged as `denied`.
 4. Rate limit.
 5. Ownership of `character_id`, or **403**, logged as `not_owner`.
 
@@ -49,8 +49,10 @@ These are added to `CLOUDFLARE_RUNTIME_ENV_NAMES` but **not** to `wrangler.jsonc
 
 | Var | Default | Meaning |
 |---|---|---|
-| `ANIMA_DEEPNET` | unset (off) | `on` / `1` / `true` / `yes` enables the routes |
-| `ANIMA_DEEPNET_USER_IDS` | unset (nobody) | Comma-separated Clerk user ids. Dàvīn sets it to his own id. It is never committed |
+| `ANIMA_AETHERIAL_NET` | unset (off) | `on` / `1` / `true` / `yes` enables the prototype routes |
+| `ANIMA_AETHERIAL_NET_USER_IDS` | unset (nobody) | Comma-separated Clerk user ids, configured privately |
+
+For compatibility, `ANIMA_DEEPNET` and `ANIMA_DEEPNET_USER_IDS` are deprecated fallbacks when their respective new names are **unset**. A set new value takes precedence even when empty or off; do not rely on the fallback for new deployments. A warning is logged once when a legacy value is used.
 
 ### Stubs until migrations are approved
 - **Quest state:** `lib/deepnet/questStore.ts` keeps state **in memory**. It is lost on restart and not shared across Worker isolates. Migration U2 replaces it.

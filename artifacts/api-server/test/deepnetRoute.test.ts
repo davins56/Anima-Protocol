@@ -18,6 +18,7 @@ import { createDeepnetRouter } from "../src/routes/deepnet";
 import { memoryAccessLog } from "../src/lib/deepnet/accessLog";
 import { inMemoryQuestStore } from "../src/lib/deepnet/questStore";
 import { decideDeepnetAccess, deepnetAllowlist, deepnetEnabled } from "../src/lib/deepnet/access";
+import { CLOUDFLARE_RUNTIME_ENV_NAMES } from "../src/lib/cloudflareEnv";
 
 const OWNER = "user_owner1";
 const OTHER = "user_other2";
@@ -106,6 +107,24 @@ describe("access", () => {
     expect(deepnetAllowlist({ ANIMA_DEEPNET_USER_IDS: ` ${OWNER} ,${OTHER}` })).toEqual(new Set([OWNER, OTHER]));
     expect(deepnetEnabled({ ANIMA_DEEPNET: "TRUE" })).toBe(true);
     expect(decideDeepnetAccess(OWNER, {})).toEqual({ allowed: false, reason: "flag_off" });
+  });
+
+  it("uses Aetherial Net settings before legacy settings, including explicit off and empty values", async () => {
+    expect(CLOUDFLARE_RUNTIME_ENV_NAMES).toContain("ANIMA_AETHERIAL_NET");
+    expect(CLOUDFLARE_RUNTIME_ENV_NAMES).toContain("ANIMA_AETHERIAL_NET_USER_IDS");
+    env.ANIMA_AETHERIAL_NET = "off";
+    expect((await call("GET", "/status", OWNER)).status).toBe(404);
+    env.ANIMA_AETHERIAL_NET = "";
+    expect((await call("GET", "/status", OWNER)).status).toBe(404);
+
+    env.ANIMA_AETHERIAL_NET = "on";
+    env.ANIMA_AETHERIAL_NET_USER_IDS = "";
+    expect((await call("GET", "/status", OWNER)).status).toBe(403);
+    env.ANIMA_AETHERIAL_NET_USER_IDS = OTHER;
+    expect((await call("GET", "/status", OWNER)).status).toBe(403);
+    expect((await call("GET", "/status", OTHER)).status).toBe(200);
+    delete env.ANIMA_AETHERIAL_NET_USER_IDS;
+    expect((await call("GET", "/status", OWNER)).status).toBe(200);
   });
 
   it("an allowlisted user cannot use a character they don't own", async () => {
