@@ -1,0 +1,15 @@
+export default {
+  cloudClient: {
+    mode:
+      typeof getCloudClientMode === 'function'
+        ? getCloudClientMode()
+        : (process.env.ANIMA_CLOUD_CLIENT_MODE || 'off').toLowerCase(),
+    configured: Boolean(
+      (typeof process !== 'undefined' && process.env?.ANIMA_CLOUD_API_KEY) ||
+      false
+    ),
+    provider:
+      (typeof process !== 'undefined' && process.env?.ANIMA_CLOUD_PROVIDER) ||
+      null,
+  },
+};
