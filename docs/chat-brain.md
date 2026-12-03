@@ -21,8 +21,10 @@ Chat UI (artifacts/anima-protocol)
          3. promptBuilder / composeCompanionChatMessages builds the prompt
          4. llmFailover → Workers AI (env.AI via AI Gateway deepseek-gateway),
               streamed back to the UI token by token
-              (OpenRouter only if ANIMA_OPENROUTER_FALLBACK=true and the
-               free Workers AI quota (error 4006) is exhausted)
+              (then the CloudClient if ANIMA_CLOUD_CLIENT_MODE=after_workers
+               and ANIMA_CLOUD_API_KEY are set; OpenRouter only if
+               ANIMA_OPENROUTER_FALLBACK=true and the free Workers AI quota
+               (error 4006) is exhausted)
          5. Persist the turn, append a `turn` event to memory_events
               (dedupe_key turn:<turnId>), embed it with Workers AI
               @cf/baai/bge-base-en-v1.5
@@ -63,7 +65,10 @@ live you can shut down the Fly.io app / droplet; delete those two bindings
 
 **Plan note:** Workers AI Free is 10,000 neurons/day (error 4006 after that).
 Steady chat volume needs Workers Paid; until then `ANIMA_OPENROUTER_FALLBACK=true`
-hops to OpenRouter's free model.
+hops to OpenRouter's free model. `ANIMA_CLOUD_CLIENT_MODE=after_workers` with
+`ANIMA_CLOUD_PROVIDER` / `ANIMA_CLOUD_API_KEY` / `ANIMA_CLOUD_MODEL` hops to
+your own provider key instead (OpenAI-compatible, Anthropic or Gemini, via
+`artifacts/api-server/src/llm/cloudclient.ts`). Replies show the "Cloud" chip.
 
 ## Deploy
 

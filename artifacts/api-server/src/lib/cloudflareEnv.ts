@@ -39,6 +39,13 @@ export const CLOUDFLARE_RUNTIME_ENV_NAMES = [
   "ANIMA_LLM_PROVIDER",
   "ANIMA_CHAT_BRAIN",
   "ANIMA_CHAT_MIND",
+  // Cross-platform cloud inference settings (health diagnostics + request routing).
+  "ANIMA_CLOUD_CLIENT_MODE",
+  "ANIMA_CLOUD_API_KEY",
+  "ANIMA_CLOUD_PROVIDER",
+  "ANIMA_CLOUD_MODEL",
+  "ANIMA_CLOUD_BASE_URL",
+  "ANIMA_CLOUD_NAME",
   "ANIMA_MIND_CONTEXT_TOKENS",
   "ANIMA_MIND_HISTORY_EXCHANGES",
   "ANIMA_MIND_PROMPT_TOKENS",
@@ -163,8 +170,9 @@ export const CLOUDFLARE_RUNTIME_ENV_NAMES = [
   "ANIMA_KERNEL_RELATIONSHIP_MODEL",
   "ANIMA_KERNEL_SELF_MODEL",
   "ANIMA_KERNEL_SENSES",
-  // Deepnet (working name) slice, #757. Unset is off. The allowlist holds only
-  // Dàvīn's Clerk user id and is set by him, never committed.
+  // Shadow Lattice prototype: unset is off; legacy names are temporary aliases.
+  "ANIMA_AETHERIAL_NET",
+  "ANIMA_AETHERIAL_NET_USER_IDS",
   "ANIMA_DEEPNET",
   "ANIMA_DEEPNET_USER_IDS",
   // Situational scenes, #763. Unset is off (scene routes answer 409).

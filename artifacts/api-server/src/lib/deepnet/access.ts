@@ -1,22 +1,32 @@
 /**
  * Deepnet (working name) access, decided on the server only (#757).
  *
- *   ANIMA_DEEPNET            on|1|true|yes enables the feature. Unset/anything else = off,
- *                            and every /api/deepnet route answers 404 (invisible).
- *   ANIMA_DEEPNET_USER_IDS   comma-separated Clerk user ids allowed in. Dàvīn sets it to his
- *                            own id; it is never committed. Empty = nobody.
+ *   ANIMA_AETHERIAL_NET            on|1|true|yes enables the prototype.
+ *   ANIMA_AETHERIAL_NET_USER_IDS   comma-separated Clerk user ids; empty = nobody.
+ * Legacy ANIMA_DEEPNET names are fallback aliases only when the new name is unset.
  *
  * The client only displays what these return; it never decides access.
  */
 export type DeepnetAccessReason = "flag_off" | "signed_out" | "not_allowlisted" | "ok";
 
+let legacyWarningLogged = false;
+
+function setting(env: NodeJS.ProcessEnv, current: string, legacy: string): string | undefined {
+  if (env[current] !== undefined) return env[current];
+  if (env[legacy] !== undefined && !legacyWarningLogged) {
+    legacyWarningLogged = true;
+    console.warn("ANIMA_DEEPNET environment variables are deprecated; use ANIMA_AETHERIAL_NET names.");
+  }
+  return env[legacy];
+}
+
 export function deepnetEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return /^(1|on|true|yes)$/i.test(String(env.ANIMA_DEEPNET ?? "").trim());
+  return /^(1|on|true|yes)$/i.test(String(setting(env, "ANIMA_AETHERIAL_NET", "ANIMA_DEEPNET") ?? "").trim());
 }
 
 export function deepnetAllowlist(env: NodeJS.ProcessEnv = process.env): ReadonlySet<string> {
   return new Set(
-    String(env.ANIMA_DEEPNET_USER_IDS ?? "")
+    String(setting(env, "ANIMA_AETHERIAL_NET_USER_IDS", "ANIMA_DEEPNET_USER_IDS") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter((s) => /^user_[A-Za-z0-9]+$/.test(s)),
