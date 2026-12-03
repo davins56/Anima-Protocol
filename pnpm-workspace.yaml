@@ -19,22 +19,22 @@ catalog:
   '@replit/vite-plugin-dev-banner': ^0.1.1
   '@replit/vite-plugin-runtime-error-modal': ^0.0.6
   '@tailwindcss/vite': ^4.3.5
-  '@tanstack/react-query': ^5.107.1
-  '@types/node': 26.6.6
-  '@types/react': ^19.3.0
+  '@tanstack/react-query': ^5.108.4
+  '@types/node': 26.6.11
+  '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  '@vitejs/plugin-react': ^6.2.1
+  '@vitejs/plugin-react': ^6.3.0
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   drizzle-orm: 0.45.2
-  framer-motion: ^14.10.1
-  lucide-react: ^1.70.0
+  framer-motion: ^14.14.0
+  lucide-react: ^1.82.0
   react: 19.2.8
   react-dom: 19.2.8
-  tailwind-merge: ^3.7.0
+  tailwind-merge: ^3.7.1
   tailwindcss: ^4.3.5
   tsx: 4.23.15
-  vite: ^8.3.6
+  vite: ^8.4.0
   wouter: ^3.13.0
   zod: ^4.6.7
 
@@ -65,9 +65,8 @@ minimumReleaseAgeExclude:
 
 overrides:
   '@babel/core': '^7.29.6'
-  # Must match @clerk/react 6.15.1 (@clerk/shared ^4.31.0). Pinning 4.14.0
-  # drops useOAuthDeviceVerification and breaks the Vite/Workers SPA build.
-  '@clerk/shared': 4.31.0
+  # Keep aligned with @clerk/react; 6.19.7 needs the 4.50.0 exports for the SPA build.
+  '@clerk/shared': 4.50.0
   '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-arm64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-x64': '-'
