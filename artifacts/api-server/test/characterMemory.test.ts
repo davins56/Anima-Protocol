@@ -47,7 +47,7 @@ vi.mock("openai", () => {
 });
 
 import functionsRouter from "../src/routes/openai/functions";
-import { db, userEntities } from "@workspace/db";
+import { companionMemories, db, ensureSchemaOnce, userEntities } from "@workspace/db";
 import { and, eq, like } from "drizzle-orm";
 
 const PREFIX = `cmtest_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_`;
@@ -177,6 +177,47 @@ describe("characterMemory get", () => {
     expect(res.status).toBe(200);
     const facts = res.json.result.data.memories.map((m: any) => m.fact);
     expect(facts).toEqual(["Adopted a cat.", "Likes tea."]);
+  });
+});
+
+describe("characterMemory get (Memory Archive)", () => {
+  beforeAll(async () => {
+    await ensureSchemaOnce();
+  });
+
+  it("adds live companion_memories facts when include_live is set, without duplicates", async () => {
+    const u = user("get_live");
+    await db.insert(userEntities).values({
+      userId: u,
+      entityName: "CharacterMemory",
+      entityId: "legacy1",
+      data: {
+        id: "legacy1",
+        character_id: "char_live",
+        category: "preference",
+        fact: "Likes tea.",
+        created_date: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    await db.insert(companionMemories).values({
+      userId: u,
+      characterId: "char_live",
+      facts: [
+        { fact_id: "f1", text: "Is writing a novel called Seraph Code.", memory_class: "semantic", type: "factual", about: "user", created_at: "2026-03-01T00:00:00.000Z" },
+        { fact_id: "f2", text: "likes tea", memory_class: "semantic", type: "factual", about: "user", created_at: "2026-02-01T00:00:00.000Z" },
+        { forgotten: true, fact_id: "f3", subject: "user", predicate: "x", object: "y", about: "user", deleted_at: "2026-03-02T00:00:00.000Z" },
+        { fact_id: "f4", text: "Pending identity change.", proposal: true, memory_class: "core", created_at: "2026-03-03T00:00:00.000Z" },
+      ],
+    });
+
+    const plain = await invoke(u, "characterMemory", { action: "get", character_id: "char_live" });
+    expect(plain.json.result.data.memories.map((m: any) => m.fact)).toEqual(["Likes tea."]);
+
+    const res = await invoke(u, "characterMemory", { action: "get", character_id: "char_live", include_live: true });
+    expect(res.status).toBe(200);
+    const facts = res.json.result.data.memories.map((m: any) => m.fact);
+    expect(facts).toEqual(["Is writing a novel called Seraph Code.", "likes tea"]);
+    expect(res.json.result.data.memories[0].source).toBe("live");
   });
 });
 

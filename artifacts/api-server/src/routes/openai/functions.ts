@@ -16,6 +16,7 @@ import { createRateLimit } from "../../lib/rateLimit";
 import { userRateLimit } from "../../lib/usage/userRateLimit";
 import { chargeUsage, refundOnErrorResponse, sendMeterDenied } from "../../lib/billing/meter";
 import { notifyUser } from "../../lib/storeEvents";
+import { loadLiveCompanionFacts, mergeArchiveMemories } from "../../lib/memoryArchive";
 import { resolveModel } from "../../lib/modelRouter";
 import {
   createChatCompletionWithFailover,
@@ -1440,9 +1441,18 @@ router.post("/invoke/:fnName", userRateLimit("invoke"), async (req, res) => {
         if (action === "save") {
           result = { data: await saveCharacterMemories(userId, characterId, data) };
         } else {
-          result = {
-            data: { memories: await loadCharacterMemories(userId, characterId) },
-          };
+          const legacy = await loadCharacterMemories(userId, characterId);
+          // The Memory Archive asks for the live companion_memories facts too
+          // (what chat actually remembers). Chat itself does not: the server
+          // already puts those facts in its prompt.
+          const memories =
+            data.include_live === true
+              ? mergeArchiveMemories(
+                  await loadLiveCompanionFacts(userId, characterId).catch(() => []),
+                  legacy,
+                )
+              : legacy;
+          result = { data: { memories } };
         }
         break;
       }
