@@ -9,7 +9,7 @@ import {
   uploadUserContextStorageFile,
   userContextNeedsStorageUpload,
 } from '@/lib/userContextUpload';
-import { uploadPdfDocument } from '@/api/pdfDocuments';
+import { countWords, extractDocumentText } from '@/lib/documentText';
 
 const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
 
@@ -105,25 +105,32 @@ export default function UserContextUploadModal({ isOpen, onClose, onUploadComple
         }
       }
 
-      // For PDFs, upload via the existing extractor so the server has the chunks.
-      // Pass the document id so processUserContext can pull the real text.
+      // Read the text here, on this device, for every document type (PDF,
+      // DOCX, EPUB, TXT). The server stores all of it as passages the Anima
+      // can recall in later chats, and analyses a sample for the summary.
       let fileData = '';
-      let pdfDocumentId = '';
-      if (isPdf) {
+      if (!isImage) {
         try {
-          const stored = await uploadPdfDocument({
-            file,
-            scope: 'lore',
-          });
-          pdfDocumentId = stored?.id || '';
-          fileData = pdfDocumentId
-            ? `[PDF document id: ${pdfDocumentId}]`
-            : '';
-        } catch (pdfErr) {
-          console.warn('PDF pre-extract failed; continuing with empty content', pdfErr);
+          fileData = await extractDocumentText(file);
+        } catch (readErr) {
+          console.warn('Could not read document text', readErr);
+          setError(
+            isPdf
+              ? "Couldn't open that PDF. It may be damaged or password-protected."
+              : "Couldn't read that file. Try saving it as .txt or .pdf.",
+          );
+          setUploading(false);
+          return;
         }
-      } else if (!isImage) {
-        try { fileData = await file.text(); } catch (_) {}
+        if (!fileData.trim()) {
+          setError(
+            isPdf
+              ? 'This PDF has no selectable text (it looks like a scan). Export a text-based PDF, or upload the pages as images.'
+              : 'That file has no readable text.',
+          );
+          setUploading(false);
+          return;
+        }
       }
 
       // Create UserContext record immediately so the list updates.
@@ -132,6 +139,7 @@ export default function UserContextUploadModal({ isOpen, onClose, onUploadComple
         title,
         document_type: docType,
         file_url: fileUrl,
+        word_count: countWords(fileData),
         is_active: true,
         processing_complete: false,
       });
@@ -139,12 +147,11 @@ export default function UserContextUploadModal({ isOpen, onClose, onUploadComple
       // Refresh the list right away so the upload resolves for the user.
       onUploadComplete?.();
 
-      // Background analysis (non-blocking). Backend will fetch PDF text from chunks when pdf_document_id is present.
+      // Background analysis (non-blocking): stores passages, then summarises.
       animaClient.functions.invoke('processUserContext', {
         user_context_id: contextRecord.id,
         file_url: fileUrl,
         file_content: fileData,
-        pdf_document_id: pdfDocumentId || undefined,
         is_pdf: isPdf,
         is_image: isImage,
         image_data_url: imageDataUrl,

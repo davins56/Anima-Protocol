@@ -28,6 +28,7 @@
     "cytoscape": "^3.35.0",
     "dompurify": "^3.5.0",
     "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.3",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "katex": "^0.19.1",
@@ -47,7 +48,8 @@
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "tailwindcss-animate": "^1.0.7",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "unpdf": "^2.2.3"
   },
   "devDependencies": {
     "@clerk/backend": "^3.33.1",

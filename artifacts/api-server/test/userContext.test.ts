@@ -277,6 +277,57 @@ describe("processUserContext", () => {
     expect(createMock.mock.calls[0]?.[0].max_tokens).toBe(200);
   });
 
+  it("stores the full text as passages with a word count, and analyses a sample", async () => {
+    const u = user("novel");
+    const id = "ctx_novel_1";
+    await seedContext(u, id, {
+      title: "Seraph Code",
+      document_type: "novel",
+      is_active: true,
+      processing_complete: false,
+    });
+    const chapter = (n: number) =>
+      `Chapter ${n}. ` + "Kael walked the neon ward and spoke to the seraph. ".repeat(40);
+    const novel = Array.from({ length: 30 }, (_, i) => chapter(i + 1)).join("\n\n") +
+      "\n\nIn the final chapter the lighthouse keeper forgives Kael.";
+
+    const res = await invoke(u, "processUserContext", {
+      user_context_id: id,
+      is_image: false,
+      title: "Seraph Code",
+      file_content: novel,
+    });
+
+    expect(res.status).toBe(200);
+    const stored = await readContext(u, id);
+    expect(Number(stored?.word_count)).toBeGreaterThan(10_000);
+    expect(Number(stored?.passage_count)).toBeGreaterThan(20);
+    expect(stored?.processing_complete).toBe(true);
+    // The model sees a sample that includes the ending, not just page one.
+    const sent = String((createMock.mock.calls[0]?.[0] as any).messages[1].content);
+    expect(sent.length).toBeLessThanOrEqual(12_100);
+    expect(sent).toContain("lighthouse keeper");
+
+    const [row] = await db
+      .select()
+      .from(userEntities)
+      .where(
+        and(
+          eq(userEntities.userId, u),
+          eq(userEntities.entityName, "UserContextPassages"),
+          eq(userEntities.entityId, id),
+        ),
+      )
+      .limit(1);
+    const passages = (row?.data as { passages?: string[] })?.passages ?? [];
+    expect(passages.join(" ")).toContain("lighthouse keeper forgives Kael");
+
+    const { loadBackgroundContext } = await import("../src/lib/userBackgroundDocs");
+    const block = await loadBackgroundContext(u, "do you remember the lighthouse keeper?");
+    expect(block).toContain("Seraph Code");
+    expect(block).toContain("lighthouse keeper forgives Kael");
+  });
+
   it("does not analyze an upload while companion chat is active", async () => {
     const u = user("busy");
     const id = "ctx_busy_1";

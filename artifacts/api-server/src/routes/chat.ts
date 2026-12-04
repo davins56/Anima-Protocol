@@ -67,6 +67,7 @@ import {
   type LlmProviderId,
 } from "../lib/llmFailover";
 import { retrievePdfContext } from "../lib/pdf/store";
+import { loadBackgroundContext } from "../lib/userBackgroundDocs";
 import {
   consumeLlmStream,
   interruptedStreamKeepsReply,
@@ -3227,6 +3228,13 @@ router.post("/messages", async (req, res) => {
         "",
       )
     : Promise.resolve("");
+  // Settings → Background documents (novels, essays, journals). Summaries
+  // plus the passages that match this message; runs for every provider.
+  const backgroundContextPromise = optionalChatContext(
+    "background_context",
+    () => loadBackgroundContext(userId, content),
+    "",
+  );
   const worldKnowledgePromise = (async () => {
     try {
       const [profileRow] = await db
@@ -3396,6 +3404,7 @@ router.post("/messages", async (req, res) => {
   );
   const worldKnowledge = worldKnowledgeResult.prompt;
   const webSearchContext = await webSearchPromise;
+  const backgroundContext = await backgroundContextPromise;
   const promptDropsReplaced =
     discardedReply.turnIds.length > 0 ||
     discardedReply.messageIds.length > 0 ||
@@ -3810,7 +3819,7 @@ router.post("/messages", async (req, res) => {
         : {}),
       clientContext: sceneDropsClientContext ? "" : body.system_prompt,
       repositoryKnowledge,
-      pdfContext: [pdfContext, webSearchContext].filter(Boolean).join("\n\n") || pdfContext,
+      pdfContext: [backgroundContext, pdfContext, webSearchContext].filter(Boolean).join("\n\n") || pdfContext,
       memoryCoreContext: [mindProfile ? mindKnowledge : memoryCoreContext, resolvedCorrections]
         .filter(Boolean)
         .join("\n\n"),

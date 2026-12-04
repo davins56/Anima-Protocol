@@ -5,6 +5,13 @@ import { toFile } from "openai";
 import { getAuth } from "@clerk/express";
 import { db, userEntities, makeId } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
+import {
+  documentWordCount,
+  normaliseDocumentText,
+  sampleForAnalysis,
+  saveBackgroundPassages,
+  splitIntoPassages,
+} from "../../lib/userBackgroundDocs";
 import { createRateLimit } from "../../lib/rateLimit";
 import { userRateLimit } from "../../lib/usage/userRateLimit";
 import { chargeUsage, refundOnErrorResponse, sendMeterDenied } from "../../lib/billing/meter";
@@ -348,6 +355,13 @@ const CONTEXT_SYSTEM_PROMPT =
   "what the image depicts) }. " +
   "Do not include markdown, code fences, or any text outside the JSON.";
 
+const TEXT_CONTEXT_SYSTEM_PROMPT =
+  CONTEXT_SYSTEM_PROMPT +
+  " This is a text document and its full text is already saved, so set " +
+  '"extracted_text" to one short representative quote (at most 60 words). ' +
+  "The input may be samples from the start, middle and end joined by […]; " +
+  "summarise the whole work, including how it ends.";
+
 function asStringArray(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   return v
@@ -379,7 +393,10 @@ export function parseContextAnalysis(raw: string): ContextAnalysis {
 }
 
 async function analyzeTextContext(text: string): Promise<ContextAnalysis> {
-  const raw = await llm(CONTEXT_SYSTEM_PROMPT, text.slice(0, 12000), 1500, {
+  // The full text is stored separately as passages, so the model must not
+  // echo it back: a 1500-token reply that tries to copy a novel is cut off
+  // mid-JSON and parses as an empty analysis.
+  const raw = await llm(TEXT_CONTEXT_SYSTEM_PROMPT, text.slice(0, 12000), 1500, {
     job: "context-analysis",
   });
   if (!raw.trim()) {
@@ -432,6 +449,7 @@ async function persistContextAnalysis(
   userId: string,
   entityId: string,
   analysis: ContextAnalysis,
+  extra: Record<string, unknown> = {},
 ): Promise<boolean> {
   const where = and(
     eq(userEntities.userId, userId),
@@ -441,7 +459,7 @@ async function persistContextAnalysis(
   const [row] = await db.select().from(userEntities).where(where).limit(1);
   if (!row) return false;
   const existing = (row.data as Record<string, unknown>) ?? {};
-  const merged = { ...existing, ...analysis, processing_complete: true };
+  const merged = { ...existing, ...analysis, ...extra, processing_complete: true };
   await db.update(userEntities).set({ data: merged, updatedAt: new Date() }).where(where);
   notifyUser(userId);
   return true;
@@ -1890,22 +1908,39 @@ router.post("/invoke/:fnName", userRateLimit("invoke"), async (req, res) => {
         const imageDataUrl =
           typeof data.image_data_url === "string" ? data.image_data_url : "";
 
+        // The browser extracts the text of every document type (PDF, DOCX,
+        // EPUB, TXT) and sends all of it. Save the full text as passages first
+        // so the companion can recall it even if the analysis model is down.
+        const fullText = isImage ? "" : normaliseDocumentText(fileContent);
+        const wordCount = fullText ? documentWordCount(fullText) : 0;
+        let passageCount = 0;
+        if (entityId && fullText) {
+          const passages = splitIntoPassages(fullText);
+          passageCount = passages.length;
+          const title = typeof data.title === "string" ? data.title : "";
+          await saveBackgroundPassages(userId, entityId, title, passages);
+        }
+
         let analysis: ContextAnalysis;
         if (isImage && imageDataUrl.startsWith("data:")) {
           analysis = await analyzeImageContext(imageDataUrl);
-        } else if (fileContent.trim()) {
-          analysis = await analyzeTextContext(fileContent);
+        } else if (fullText) {
+          analysis = await analyzeTextContext(sampleForAnalysis(fullText));
         } else {
-          // No usable input here (e.g. a PDF — uploads aren't persisted to
-          // fetchable storage, so the server can't read it — or an empty file).
+          // No readable text (a scanned PDF, an empty file).
           analysis = emptyAnalysis();
         }
 
+        const extra = {
+          word_count: wordCount || documentWordCount(analysis.extracted_text),
+          passage_count: passageCount,
+          extraction_failed: !isImage && !fullText,
+        };
         let persisted = false;
         if (entityId) {
-          persisted = await persistContextAnalysis(userId, entityId, analysis);
+          persisted = await persistContextAnalysis(userId, entityId, analysis, extra);
         }
-        result = { data: { ...analysis, processing_complete: true, persisted } };
+        result = { data: { ...analysis, ...extra, processing_complete: true, persisted } };
         break;
       }
 
