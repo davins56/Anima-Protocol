@@ -11,6 +11,18 @@ describe("sanitizeVesselConfig", () => {
     expect(c.effects.particles).toBe(400);
   });
 
+  it("keeps cyberpunk hair, cyberware and a valid neon colour", () => {
+    const c = sanitizeVesselConfig({
+      hair: { style: "mohawk", color: "#e11d48" },
+      accessories: ["cyber-arm", "neon-tattoos"],
+      neon: "#FF2BD6",
+    }) as any;
+    expect(c.hair.style).toBe("mohawk");
+    expect(c.accessories).toEqual(["cyber-arm", "neon-tattoos"]);
+    expect(c.neon).toBe("#ff2bd6");
+    expect((sanitizeVesselConfig({ neon: "hotpink" }) as any).neon).toBeUndefined();
+  });
+
   it("drops unknown keys, bad colors and unsafe model urls", () => {
     const c = sanitizeVesselConfig({ evil: 1, skinTone: "red", model: { kind: "gltf", url: "javascript:alert(1)" } }) as any;
     expect(c.evil).toBeUndefined();

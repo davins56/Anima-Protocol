@@ -5,6 +5,11 @@ import {
   AURAS,
   BODY_TYPES,
   BOTTOMS,
+  CYBERPUNK_LOOKS,
+  CYBERWARE,
+  MAX_ACCESSORIES,
+  applyCyberpunkLook,
+  neonOf,
   HAIR_STYLES,
   SERENITY_FORMS,
   TOPS,
@@ -111,8 +116,18 @@ function Describe({ value, onApply }: { value: VesselConfig; onApply: (next: Ves
   );
 }
 
+const LOOK_KEYS = Object.keys(CYBERPUNK_LOOKS);
+
+/** Add or remove one accessory / cyberware piece, within the 8-piece limit. */
+export function toggleAccessory(list: string[], item: string): string[] {
+  if (list.includes(item)) return list.filter((x) => x !== item);
+  return list.length >= MAX_ACCESSORIES ? list : [...list, item];
+}
+
 export default function VesselCustomizer({ value: v, onChange, onTextApplied, characterId, onModelUploaded }: Props) {
   const set = (patch: Partial<VesselConfig>) => onChange(parseVesselConfig({ ...v, ...patch }));
+  const toggle = (a: string) => set({ accessories: toggleAccessory(v.accessories, a) });
+  const full = v.accessories.length >= MAX_ACCESSORIES;
   return (
     <div className="space-y-5">
       <Section title="Model">
@@ -140,6 +155,10 @@ export default function VesselCustomizer({ value: v, onChange, onTextApplied, ch
           <Chips options={FORM_KEYS} value={serenityFormOf(v)} onPick={(form) => set({ ...SERENITY_FORMS[form] })} />
         </Section>
       )}
+      <Section title="Cyberpunk look">
+        <Chips options={LOOK_KEYS} value={[] as string[]} onPick={(key) => onChange(applyCyberpunkLook(v, key))} />
+        <p className="font-mono text-[10px] text-muted-foreground">Restyles hair, outfit and cyberware. Skin, height and the uploaded model stay.</p>
+      </Section>
       <Section title="Body">
         <Chips options={BODY_TYPES} value={v.bodyType} onPick={(bodyType) => set({ bodyType })} />
         <input type="range" min={0.85} max={1.15} step={0.01} value={v.height} onChange={(e) => set({ height: Number(e.target.value) })} className="w-full" aria-label="Height" />
@@ -165,8 +184,13 @@ export default function VesselCustomizer({ value: v, onChange, onTextApplied, ch
         <Chips
           options={ACCESSORIES}
           value={v.accessories as (typeof ACCESSORIES)[number][]}
-          onPick={(a) => set({ accessories: v.accessories.includes(a) ? v.accessories.filter((x) => x !== a) : [...v.accessories, a] })}
+          onPick={toggle}
         />
+      </Section>
+      <Section title="Cyberware">
+        <Chips options={CYBERWARE} value={v.accessories as (typeof CYBERWARE)[number][]} onPick={toggle} />
+        <Color label="Neon" value={neonOf(v)} onChange={(neon) => set({ neon })} />
+        {full && <p className="font-mono text-[10px] text-muted-foreground">{MAX_ACCESSORIES} pieces max — remove one to add another.</p>}
       </Section>
       <Section title="Aura">
         <Chips options={AURAS} value={v.effects.aura} onPick={(aura) => set({ effects: { ...v.effects, aura } })} />

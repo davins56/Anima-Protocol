@@ -114,6 +114,11 @@ const HAIR_STYLE_SYN: Array<[string, HairStyle]> = [
   ["shaggy", "wild"],
   ["bun", "bun"],
   ["topknot", "bun"],
+  ["mohawk", "mohawk"],
+  ["mohican", "mohawk"],
+  ["undercut", "undercut"],
+  ["shaved side", "undercut"],
+  ["side shave", "undercut"],
   ["flowing", "long"],
   ["waist length", "long"],
   ["long", "long"],
@@ -179,6 +184,23 @@ const ACCESSORY_SYN: Array<[string, string]> = [
   ["goggles", "visor"],
   ["scarf", "scarf"],
   ["shawl", "scarf"],
+  ["cyber arm", "cyber-arm"],
+  ["cybernetic arm", "cyber-arm"],
+  ["robot arm", "cyber-arm"],
+  ["chrome arm", "cyber-arm"],
+  ["neon tattoos", "neon-tattoos"],
+  ["neon tattoo", "neon-tattoos"],
+  ["glowing tattoos", "neon-tattoos"],
+  ["face implants", "face-implants"],
+  ["implants", "face-implants"],
+  ["data jack", "data-jack"],
+  ["neural jack", "data-jack"],
+  ["neural port", "data-jack"],
+  ["antenna", "ear-antenna"],
+  ["antennae", "ear-antenna"],
+  ["respirator", "respirator"],
+  ["gas mask", "respirator"],
+  ["led collar", "led-collar"],
 ];
 
 const TOP_SYN: Array<[string, string]> = [
@@ -191,6 +213,8 @@ const TOP_SYN: Array<[string, string]> = [
   ["armor", "armor"],
   ["armour", "armor"],
   ["hoodie", "hoodie"],
+  ["techwear", "techwear"],
+  ["tactical", "techwear"],
 ];
 
 const BOTTOM_SYN: Array<[string, string]> = [
@@ -199,6 +223,8 @@ const BOTTOM_SYN: Array<[string, string]> = [
   ["pants", "trousers"],
   ["shorts", "shorts"],
   ["gown", "gown"],
+  ["cargo", "cargo"],
+  ["cargos", "cargo"],
 ];
 
 const STOP = new Set(
@@ -209,6 +235,7 @@ const STOP = new Set(
 
 const KNOWN = new Set<string>([
   ...STOP,
+  "neon", "cyberpunk", "cyber",
   ...COLORS.flatMap(([name]) => name.split(" ")),
   ...Object.values(FIELD_WORDS).flat(),
   ...[HAIR_STYLE_SYN, BODY_SYN, AURA_SYN, ACCESSORY_SYN, TOP_SYN, BOTTOM_SYN].flatMap((list) =>
@@ -348,6 +375,7 @@ function diff(before: VesselConfig, after: VesselConfig): string[] {
   const removed = before.accessories.filter((a) => !after.accessories.includes(a));
   if (added.length) out.push(`added ${added.join(", ")}`);
   if (removed.length) out.push(`removed ${removed.join(", ")}`);
+  if ((before.neon ?? "") !== (after.neon ?? "") && after.neon) out.push(`neon: ${colorName(after.neon)}`);
   if (before.effects.aura !== after.effects.aura) out.push(`aura: ${before.effects.aura} → ${after.effects.aura}`);
   if (before.effects.color !== after.effects.color) out.push(`aura colour: ${colorName(after.effects.color)}`);
   if (Math.abs(before.effects.glow - after.effects.glow) > 1e-6) out.push(`aura glow: ${after.effects.glow.toFixed(2)}`);
@@ -399,7 +427,8 @@ export function applyVesselText(text: string, current: VesselConfig): VesselText
 
   const top = lastMatch(src, TOP_SYN);
   if (top) next.outfit.top = top.value;
-  const bottom = lastMatch(src, BOTTOM_SYN);
+  // "cargo pants" is cargo, not plain trousers.
+  const bottom = lastMatch(src, BOTTOM_SYN, { accept: (s, i) => !/\bcargos?\s+$/.test(s.slice(Math.max(0, i - 8), i)) });
   if (bottom) next.outfit.bottom = bottom.value;
 
   const accessories = new Set(next.accessories);
@@ -407,6 +436,12 @@ export function applyVesselText(text: string, current: VesselConfig): VesselText
     if (new RegExp(`\\b${escapeRe(word)}\\b`).test(src)) accessories.add(value);
   }
   next.accessories = [...accessories].slice(0, 8);
+
+  // "neon pink" / "pink neon" sets the cyberware glow colour.
+  const neonHit = COLORS.find(([name]) =>
+    new RegExp(`\\bneon\\s+${escapeRe(name)}\\b|\\b${escapeRe(name)}\\s+neon\\b`).test(src),
+  );
+  if (neonHit) next.neon = neonHit[1];
 
   if (/\beyes?\b[^,.;]{0,14}\b(glow|glowing|glows|luminous|luminance)\b|\b(glowing|luminous)\b[^,.;]{0,14}\beyes?\b/.test(src)) {
     next.eyes.glow = 0.85;

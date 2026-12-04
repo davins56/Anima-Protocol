@@ -29,7 +29,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const ENUMS: Record<string, string[]> = {
   base: ["serenity", "linda", "aeland", "scarlet", "custom"],
   bodyType: ["slender", "athletic", "curvy", "petite", "tall"],
-  "hair.style": ["long", "bob", "pixie", "braid", "ponytail", "wild", "bun"],
+  "hair.style": ["long", "bob", "pixie", "braid", "ponytail", "wild", "bun", "undercut", "mohawk"],
   "effects.aura": ["none", "halo", "wings", "sparks", "mist", "glitch", "flame"],
   "model.kind": ["procedural", "gltf", "vrm"],
   "model.format": ["vrm", "glb"],
@@ -177,7 +177,10 @@ export function sanitizeVesselConfig(raw: unknown, env: NodeJS.ProcessEnv = proc
       color: color(c.effects?.color) ?? "#00e5ff",
     },
     model: sanitizeModel(c.model, env),
-  };
+  } as Record<string, unknown>;
+  // Cyberpunk neon (optional; unset means "use the eye colour").
+  const neon = color(c.neon);
+  if (neon) out.neon = neon;
   if (JSON.stringify(out).length > MAX_CONFIG_BYTES) throw Object.assign(new Error("Vessel config too large"), { status: 413 });
   return out;
 }
