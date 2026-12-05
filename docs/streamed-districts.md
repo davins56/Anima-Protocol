@@ -64,12 +64,12 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
   Run `pnpm --filter @workspace/anima-protocol exec vitest run src/features/cyberworld/districts` afterwards.
   The "rooftops inside their own square" test tells you if something grew too big.
 - **New seed, new city.** Change `SPRAWL_SEED` in `area.ts`.
-- **A special district.** `buildDistrict` already treats `(0, 0)` differently. Try a park district at `(2, -1)` with one big disc zone and a `spot` decor that the player can visit (residents can visit it once its zone has `journey` tags, see `Zone.journey` in `layout.ts`).
+- **A special district.** `buildDistrict` already treats `(0, 0)` differently. Try a park district at `(2, -1)` with one big disc zone and a `spot` decor that the player can visit (residents can visit the spot when its decor has `journey` tags; see `AreaDecor` in `layout.ts`).
 - **Bigger world.** Raise `WORLD_RADIUS`. Keep `LOAD_RADIUS` at 2 unless the stats overlay (backquote key) shows spare frame time.
 
 ## Known limits (next steps)
 
-- Residents visit the Sprawl from their homepages and only choose destinations in the 3×3 districts around the player (see the section on residents below). Nobody lives there.
+- Residents can visit the Sprawl from their home area or another area, but only choose Sprawl destinations in the 3×3 districts around the player (see the section on residents below). Nobody lives there.
 - Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
 - Beyond the far skyline (90 units past the loaded block) the world is empty haze. The skyline is decoration, you cannot walk to it, and near the edge of the world it also fills where districts would be.
 - Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
