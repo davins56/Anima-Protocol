@@ -69,6 +69,26 @@ describe("ErrandDesk", () => {
   beforeEach(() => {
     decide.mockReset();
     navigate.mockReset();
+    window.localStorage.clear();
+  });
+
+  it("saves a recipe and Use only fills the form; nothing runs or opens", () => {
+    const { unmount } = render(<ErrandDesk open animas={animas} companionId={null} onClose={() => {}} />);
+    expect(screen.queryByTestId("errand-recipes")).toBeNull();
+    fireEvent.click(screen.getByText("Look something up"));
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "tide times" } });
+    fireEvent.click(screen.getByTestId("errand-save-recipe"));
+    unmount();
+
+    render(<ErrandDesk open animas={animas} companionId={null} onClose={() => {}} />);
+    expect(screen.getByTestId("errand-recipes").textContent).toContain("Look up: tide times");
+    expect(screen.queryByTestId("errand-command")).toBeNull();
+    fireEvent.click(screen.getByTestId("errand-recipe-use"));
+    expect(screen.getByTestId("errand-command").textContent).toBe("/search tide times");
+    expect(navigate).not.toHaveBeenCalled();
+    expect(decide).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Remove recipe Look up: tide times"));
+    expect(screen.queryByTestId("errand-recipes")).toBeNull();
   });
 
   it("hands a /read errand to chat without sending it", async () => {
