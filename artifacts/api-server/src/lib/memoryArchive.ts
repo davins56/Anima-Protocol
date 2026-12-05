@@ -7,8 +7,10 @@
  * every 6 messages in solo chats, so it looked frozen. The archive now shows
  * both, newest first, without duplicates.
  */
-import { and, eq } from "drizzle-orm";
-import { companionMemories, db } from "@workspace/db";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { companionMemories, db, userEntities } from "@workspace/db";
+import { CHAT_CALENDAR } from "./mind/chronicle";
+import { loadConversationSummaries } from "./mind/rollingSummary";
 
 export type ArchiveMemory = {
   id: string;
@@ -18,7 +20,7 @@ export type ArchiveMemory = {
   created_date: string;
   session_id?: string;
   about?: string;
-  source: "live" | "archive";
+  source: "live" | "archive" | "conversation";
 };
 
 function str(v: unknown): string {
@@ -106,4 +108,56 @@ export async function loadLiveCompanionFacts(
     )
     .limit(1);
   return liveFactsToArchive(characterId, row?.facts);
+}
+
+/**
+ * What past conversations with one companion were about: the server's
+ * recaps of each stretch of chat, plus each chat's rolling summary.
+ */
+export async function loadConversationMemories(
+  userId: string,
+  characterId: string,
+): Promise<ArchiveMemory[]> {
+  const [summaries, recaps] = await Promise.all([
+    loadConversationSummaries(userId, characterId).catch(() => []),
+    db
+      .select({ entityId: userEntities.entityId, data: userEntities.data })
+      .from(userEntities)
+      .where(
+        and(
+          eq(userEntities.userId, userId),
+          eq(userEntities.entityName, CHAT_CALENDAR),
+          sql`${userEntities.data} ->> 'character_id' = ${characterId}`,
+          sql`${userEntities.data} ->> 'kind' = 'recap'`,
+        ),
+      )
+      .orderBy(desc(userEntities.createdAt))
+      .limit(60)
+      .catch(() => []),
+  ]);
+  const out: ArchiveMemory[] = summaries.map((s) => ({
+    id: `summary:${s.id}`,
+    character_id: characterId,
+    category: "conversation_summary",
+    fact: s.text,
+    created_date: s.occurredAt,
+    session_id: s.sessionId,
+    source: "conversation" as const,
+  }));
+  for (const r of recaps) {
+    const d = (r.data ?? {}) as Record<string, unknown>;
+    const fact = str(d.summary);
+    if (!fact) continue;
+    out.push({
+      id: `recap:${r.entityId}`,
+      character_id: characterId,
+      category: "conversation",
+      fact,
+      created_date: str(d.occurred_at) || str(d.created_date),
+      session_id: str(d.session_id) || undefined,
+      about: Array.isArray(d.topics) ? d.topics.map(String).join(" · ") : undefined,
+      source: "conversation",
+    });
+  }
+  return out;
 }

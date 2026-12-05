@@ -138,3 +138,32 @@ export async function storeSessionSummary(args: {
     { embed: false },
   );
 }
+
+/** Newest summary of each conversation with one companion (Memory Map, Wiki). */
+export async function loadConversationSummaries(
+  userId: string,
+  characterId: string,
+  limit = 20,
+): Promise<Array<{ id: string; sessionId: string; text: string; occurredAt: string }>> {
+  const { rows } = await getPool().query<{ id: string; conversation_id: string; content: string; occurred_at: Date | string }>(
+    `SELECT DISTINCT ON (conversation_id) id, conversation_id, content, occurred_at FROM memory_events
+      WHERE user_id = $1 AND character_id = $2 AND conversation_id IS NOT NULL
+        AND event_type = 'note' AND payload ->> 'kind' = $3
+        AND NOT EXISTS (
+          SELECT 1 FROM memory_events r
+           WHERE r.event_type = 'retraction' AND r.user_id = memory_events.user_id
+             AND r.payload ->> 'target_event_id' = memory_events.id::text)
+      ORDER BY conversation_id, (payload ->> 'through_seq')::numeric DESC NULLS LAST, occurred_at DESC`,
+    [userId, characterId, SESSION_SUMMARY_KIND],
+  );
+  return rows
+    .filter((r) => String(r.content || "").trim())
+    .map((r) => ({
+      id: String(r.id),
+      sessionId: String(r.conversation_id),
+      text: String(r.content).trim(),
+      occurredAt: new Date(r.occurred_at).toISOString(),
+    }))
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .slice(0, limit);
+}

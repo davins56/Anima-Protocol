@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { Heart, Lock, Zap, Clock, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Heart, Lock, Zap, Clock, Users, MessageCircle, BookOpen, Star } from "lucide-react";
 
 const memoryTypeIcons = {
   personal: Zap,
@@ -8,6 +9,18 @@ const memoryTypeIcons = {
   relationship: Heart,
   event: Clock,
   preference: Zap,
+  conversation: MessageCircle,
+  conversation_summary: BookOpen,
+  core: Star,
+  emotion: Heart,
+};
+
+const memoryTypeLabels = {
+  conversation: "Conversation",
+  conversation_summary: "Chat so far",
+  core: "Core memory",
+  fact: "Remembered",
+  emotion: "Feeling",
 };
 
 const memoryTypeColors = {
@@ -17,6 +30,11 @@ const memoryTypeColors = {
   relationship: "border-pink-400/30 bg-pink-400/5 text-pink-400",
   event: "border-yellow-400/30 bg-yellow-400/5 text-yellow-400",
   preference: "border-green-400/30 bg-green-400/5 text-green-400",
+  conversation: "border-violet-400/30 bg-violet-400/5 text-violet-300",
+  conversation_summary: "border-violet-400/40 bg-violet-400/10 text-violet-200",
+  core: "border-amber-400/30 bg-amber-400/5 text-amber-300",
+  fact: "border-cyan-400/30 bg-cyan-400/5 text-cyan-300",
+  emotion: "border-pink-400/30 bg-pink-400/5 text-pink-400",
 };
 
 export default function MemoryTimeline({ memories = [], relationships = [], characterName = "Character" }) {
@@ -88,11 +106,11 @@ export default function MemoryTimeline({ memories = [], relationships = [], char
                     <Icon className="w-4 h-4 flex-shrink-0" />
                     <div>
                       <p className="font-mono text-xs tracking-wider uppercase">
-                        {isMemory ? event.data.category : "Relationship"}
+                        {isMemory ? memoryTypeLabels[event.data.category] || event.data.category || "Memory" : "Relationship"}
                       </p>
                       {isMemory && (
                         <p className="font-mono text-[9px] text-current/60 mt-0.5">
-                          {event.data.tags?.slice(0, 2).join(" · ")}
+                          {event.data.tags?.length ? event.data.tags.slice(0, 2).join(" · ") : event.data.about}
                         </p>
                       )}
                     </div>
@@ -132,6 +150,12 @@ export default function MemoryTimeline({ memories = [], relationships = [], char
                       </p>
                     )}
                   </div>
+                )}
+
+                {isMemory && event.data.source === "conversation" && event.data.session_id && (
+                  <Link to={`/chat/${event.data.session_id}`} className="inline-flex items-center gap-1 text-[9px] font-mono text-current/70 underline-offset-2 hover:underline">
+                    <MessageCircle className="w-3 h-3" /> Open this chat
+                  </Link>
                 )}
 
                 {/* Interaction count for memories */}

@@ -16,7 +16,7 @@ import { createRateLimit } from "../../lib/rateLimit";
 import { userRateLimit } from "../../lib/usage/userRateLimit";
 import { chargeUsage, refundOnErrorResponse, sendMeterDenied } from "../../lib/billing/meter";
 import { notifyUser } from "../../lib/storeEvents";
-import { loadLiveCompanionFacts, mergeArchiveMemories } from "../../lib/memoryArchive";
+import { loadConversationMemories, loadLiveCompanionFacts, mergeArchiveMemories } from "../../lib/memoryArchive";
 import { resolveModel } from "../../lib/modelRouter";
 import {
   createChatCompletionWithFailover,
@@ -1448,7 +1448,13 @@ router.post("/invoke/:fnName", userRateLimit("invoke"), async (req, res) => {
           const memories =
             data.include_live === true
               ? mergeArchiveMemories(
-                  await loadLiveCompanionFacts(userId, characterId).catch(() => []),
+                  [
+                    ...(await loadLiveCompanionFacts(userId, characterId).catch(() => [])),
+                    // Past conversations (recaps + rolling summaries) for the Memory Map / Wiki.
+                    ...(data.include_conversations === true
+                      ? await loadConversationMemories(userId, characterId).catch(() => [])
+                      : []),
+                  ],
                   legacy,
                 )
               : legacy;

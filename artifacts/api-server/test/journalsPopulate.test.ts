@@ -9,6 +9,7 @@ import {
 import type { SummaryMessage } from "../src/lib/mind/rollingSummary";
 import { parseMoodReading, buildMoodMessages } from "../src/lib/mind/moodReading";
 import { recentDreamCluster, type DreamMemory } from "../src/lib/dreams/dreamCore";
+import { buildChronicleMessages, parseChronicle } from "../src/lib/mind/chronicle";
 
 function convo(n: number, start = 0): SummaryMessage[] {
   return Array.from({ length: n }, (_, i) => ({
@@ -105,5 +106,57 @@ describe("Personal Insights mood readings", () => {
     const [sys, user] = buildMoodMessages({ userName: "Sam", messages: [{ seq: 1, role: "user", content: "rough day" }] });
     expect(sys.content).toContain("Judge only the user");
     expect(user.content).toBe("User: rough day");
+  });
+});
+
+describe("chat chronicle (Lore Book, Calendar)", () => {
+  const now = new Date("2026-12-05T10:00:00Z");
+
+  it("keeps lore in the Lore Book's categories and only future dated plans", () => {
+    const draft = parseChronicle(
+      JSON.stringify({
+        recap: "They talked about the Avengers tower and planned a sparring match.",
+        topics: ["training", "tower"],
+        lore: [
+          { category: "bond", subject: "Natasha & User", fact: "They trust each other with secrets.", importance: "high" },
+          { category: "character", subject: "Natasha", fact: "She trains every morning at six.", importance: "nope" },
+          { category: "made-up", subject: "Tower", fact: "It has a hidden floor.", importance: "critical" },
+          { category: "item", subject: "", fact: "Nameless." },
+        ],
+        upcoming: [
+          { date: "2026-12-11", when: "next Friday", title: "Sparring match", detail: "At the tower gym." },
+          { date: "2026-11-01", when: "last month", title: "Past" },
+          { date: "soon", when: "someday", title: "Movie night" },
+          { title: "" },
+        ],
+      }),
+      now,
+    )!;
+    expect(draft.recap).toMatch(/Avengers tower/);
+    expect(draft.lore.map((l) => [l.category, l.importance])).toEqual([
+      ["relationship", "high"],
+      ["character_fact", "medium"],
+      ["event", "critical"],
+    ]);
+    expect(draft.upcoming.map((u) => [u.title, u.date])).toEqual([
+      ["Sparring match", "2026-12-11"],
+      ["Past", null],
+      ["Movie night", null],
+    ]);
+  });
+
+  it("returns null for nothing useful and puts today's date in the prompt", () => {
+    expect(parseChronicle("no json here", now)).toBeNull();
+    expect(parseChronicle('{"recap":"","lore":[],"upcoming":[]}', now)).toBeNull();
+    const msgs = buildChronicleMessages({
+      userName: "Dav",
+      companionName: "Natasha",
+      messages: [{ seq: 1, role: "user", content: "See you Friday" }],
+      knownSubjects: ["Natasha"],
+      now,
+    });
+    expect(msgs[0].content).toContain("2026-12-05");
+    expect(msgs[0].content).toContain("Natasha");
+    expect(msgs[1].content).toBe("Dav: See you Friday");
   });
 });
