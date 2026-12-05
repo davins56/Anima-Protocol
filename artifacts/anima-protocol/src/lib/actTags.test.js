@@ -25,10 +25,18 @@ describe("stripActTags", () => {
 
 describe("stripActTagsStreaming", () => {
   it("never paints part of a tag, whatever the chunking", () => {
+    const tagStart = reply.indexOf("<|");
+    const tagEnd = reply.indexOf("|>") + 2;
     for (let n = 1; n <= reply.length; n++) {
       const shown = stripActTagsStreaming(reply.slice(0, n));
-      expect(shown).not.toMatch(/<\|?A?C?T?/);
-      expect("Oh! You came back.".startsWith(shown.replace(/ $/, "")) || shown === "Oh! ").toBe(true);
+      // Text before the tag shows at once; nothing of the tag ever shows.
+      const expected =
+        n <= tagStart
+          ? reply.slice(0, n)
+          : n < tagEnd
+            ? reply.slice(0, tagStart)
+            : reply.slice(0, tagStart) + reply.slice(tagEnd, n).replace(/^[ \t]+/, "");
+      expect(shown).toBe(expected);
     }
     expect(stripActTagsStreaming(reply)).toBe("Oh! You came back.");
   });
@@ -72,5 +80,13 @@ describe("dispatchAct", () => {
 describe("stripActTags keeps indentation", () => {
   it("leaves the line's leading spaces in place", () => {
     expect(stripActTags('  <|ACT {"expression":"sad"}|> - item')).toBe("  - item");
+  });
+});
+
+describe("stripActTags length limit", () => {
+  it("keeps an over-long ACT-shaped run as text, like the server", () => {
+    const long = `<|${" ".repeat(150)}ACT {"expression":"sad","x":"${"y".repeat(40)}"}|>`;
+    expect(long.length).toBeGreaterThan(200);
+    expect(stripActTags(`a ${long} b`)).toBe(`a ${long} b`);
   });
 });

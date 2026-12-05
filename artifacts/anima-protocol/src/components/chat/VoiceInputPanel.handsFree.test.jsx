@@ -61,3 +61,12 @@ describe("VoiceInputPanel hands-free switched on mid-sentence", () => {
     expect(detector.update).toHaveBeenLastCalledWith("I already said this ");
   });
 });
+
+describe("VoiceInputPanel closed", () => {
+  it("stops the microphone and drops what it heard", () => {
+    vi.clearAllMocks();
+    render(<VoiceInputPanel isOpen={false} onClose={() => {}} onSubmit={vi.fn()} isLoading={false} />);
+    expect(speech.stopListening).toHaveBeenCalled();
+    expect(speech.resetTranscript).toHaveBeenCalled();
+  });
+});

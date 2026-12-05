@@ -23,7 +23,28 @@ export const CHECK_TIMEOUT_MS = 1500;
  */
 export async function checkTurnEnd(text, { fetchImpl = fetch, timeoutMs = CHECK_TIMEOUT_MS } = {}) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  let timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+  // The timeout covers the whole check, sign-in token included.
+  const timedOut = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      controller?.abort();
+      resolve({ finished: true, source: "timeout" });
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([timedOut, runCheck(text, fetchImpl, controller)]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * @param {string} text
+ * @param {typeof fetch} fetchImpl
+ * @param {AbortController | null} controller
+ * @returns {Promise<{ finished: boolean, source: string }>}
+ */
+async function runCheck(text, fetchImpl, controller) {
   try {
     const headers = await authHeaders({ "Content-Type": "application/json" });
     const res = await fetchImpl(apiUrl("/chat/turn-end"), {
@@ -38,8 +59,6 @@ export async function checkTurnEnd(text, { fetchImpl = fetch, timeoutMs = CHECK_
     return { finished: body?.finished !== false, source: String(body?.source || "server") };
   } catch {
     return { finished: true, source: "error" };
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }
 

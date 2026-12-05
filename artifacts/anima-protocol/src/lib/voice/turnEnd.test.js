@@ -103,3 +103,13 @@ describe("checkTurnEnd", () => {
     ).toEqual({ finished: true, source: "error" });
   });
 });
+
+describe("checkTurnEnd timeout", () => {
+  it("covers a slow sign-in token too", async () => {
+    vi.useFakeTimers();
+    const slowFetch = () => new Promise(() => {});
+    const pending = checkTurnEnd("x", { fetchImpl: slowFetch, timeoutMs: 50 });
+    await vi.advanceTimersByTimeAsync(60);
+    expect(await pending).toEqual({ finished: true, source: "timeout" });
+  });
+});

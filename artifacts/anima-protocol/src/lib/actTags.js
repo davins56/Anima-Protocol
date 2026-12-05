@@ -43,6 +43,7 @@ const LINE_START_TAG_RE = new RegExp(String.raw`(^|\n)([ \t]*)${TAG}[ \t]*`, "gi
 const AFTER_SPACE_TAG_RE = new RegExp(String.raw`([ \t])${TAG}[ \t]*`, "gi");
 const INLINE_TAG_RE = new RegExp(TAG, "gi");
 const TAG_AT_START_RE = new RegExp(`^${TAG}`, "i");
+const TAG_ONLY_RE = new RegExp(TAG, "i");
 
 /**
  * Remove complete ACT tags. Unclosed fragments stay as text.
@@ -51,10 +52,12 @@ const TAG_AT_START_RE = new RegExp(`^${TAG}`, "i");
 export function stripActTags(text) {
   const value = String(text ?? "");
   if (!value.includes("<|")) return value;
+  // A match longer than the tag limit is plain text, as on the server.
+  const fits = (/** @type {string} */ m) => (m.match(TAG_ONLY_RE)?.[0].length ?? Infinity) <= ACT_TAG_MAX;
   return value
-    .replace(LINE_START_TAG_RE, "$1$2")
-    .replace(AFTER_SPACE_TAG_RE, "$1")
-    .replace(INLINE_TAG_RE, "");
+    .replace(LINE_START_TAG_RE, (m, a, b) => (fits(m) ? a + b : m))
+    .replace(AFTER_SPACE_TAG_RE, (m, a) => (fits(m) ? a : m))
+    .replace(INLINE_TAG_RE, (m) => (fits(m) ? "" : m));
 }
 
 /**
@@ -64,7 +67,7 @@ export function stripActTags(text) {
 function couldBecomeActTag(fragment) {
   if (fragment.length >= ACT_TAG_MAX || fragment.includes("\n")) return false;
   if (fragment === "<") return true;
-  if (/^<\|[ \t]{0,3}(?:A(?:C(?:T)?)?)?$/i.test(fragment)) return true;
+  if (/^<\|[ \t]*(?:A(?:C(?:T)?)?)?$/i.test(fragment)) return true;
   return /^<\|[ \t]*ACT\b/i.test(fragment) && !fragment.includes("|>", 2);
 }
 

@@ -20,5 +20,7 @@ when the person has finished their turn, instead of waiting for Send.
    anyway after 3 s of silence (`MAX_QUIET_MS`). A new word cancels any
    pending decision.
 
-Nothing is stored. The route needs sign-in and is rate limited (90/min).
+The turn-end check stores no transcript; a message it sends follows normal
+chat retention. The route needs sign-in, takes at most 16 KB, and is rate
+limited (90/min).
 Barge-in (talking over the companion) is unchanged.

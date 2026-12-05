@@ -26,15 +26,19 @@ router.post("/", (req: Request, res: Response) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  limitChecks(req, res, async () => {
+  return limitChecks(req, res, async () => {
     const raw = (req.body as { text?: unknown } | undefined)?.text;
     if (typeof raw !== "string" || raw.length > TURN_END_MAX_CHARS * 20) {
       res.status(400).json({ error: "text is required" });
       return;
     }
-    const verdict = await judgeTurnEnd(raw, workersAiTurnEndCompleter());
     res.setHeader("Cache-Control", "no-store");
-    res.json(verdict);
+    try {
+      res.json(await judgeTurnEnd(raw, workersAiTurnEndCompleter()));
+    } catch {
+      // judgeTurnEnd already falls back; this only guards the unexpected.
+      if (!res.headersSent) res.json({ finished: true, source: "fallback" });
+    }
   });
 });
 

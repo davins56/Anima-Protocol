@@ -29,6 +29,14 @@ export default function VoiceInputPanel({ isOpen, onClose, onSubmit, isLoading }
     setCanSubmit((transcript + interimTranscript).trim().length > 0);
   }, [transcript, interimTranscript]);
 
+  // Closing the panel stops the microphone and drops what it heard, so a
+  // reopened hands-free panel never sends speech from while it was hidden.
+  useEffect(() => {
+    if (isOpen) return;
+    stopListening();
+    resetTranscript();
+  }, [isOpen, stopListening, resetTranscript]);
+
   useEffect(() => {
     if (!isOpen || !handsFree) return undefined;
     const detector = createTurnEndDetector({
