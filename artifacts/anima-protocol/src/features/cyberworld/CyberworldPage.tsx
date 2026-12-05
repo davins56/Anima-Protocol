@@ -27,6 +27,7 @@ import { cosmeticsOf, give, giftName, SHOP_BY_ID } from "./market/economy";
 import { MarketPanel } from "./market/MarketPanel";
 import { ErrandDesk } from "./errands/ErrandDesk";
 import { useActiveErrands } from "./errands/useActiveErrands";
+import { useGamepadButtons } from "./input/useGamepadButtons";
 import type { Progress } from "./explore/progress";
 import { useRegionContext } from "./explore/useRegionContext";
 import { NetHudFrame } from "@/components/hud/NetHud";
@@ -279,28 +280,35 @@ export default function CyberworldPage() {
     [explore.availability, explore.nearVendor, explore.nearDesk, choice, regionStatus, scan, collect, inspect, jack, sfx, companionId, companion, near, animas, region.biome],
   );
 
-  // Keyboard shortcuts for the action bar (WASD stays movement).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.repeat || (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable))) return;
-      if (e.code === "Escape") {
+  // Action-bar shortcut by key code; keyboard and gamepad buttons both land here (WASD stays movement).
+  const pressCode = useCallback(
+    (code: string): boolean => {
+      if (code === "Escape") {
         setLogOpen(false);
         setMarketOpen(false);
         setDeskOpen(false);
         closeInspect();
         if (explainerOpen) finishExplainer(null);
-        return;
+        return false;
       }
-      if (explainerOpen || marketOpen || deskOpen) return;
-      const a = ACTIONS.find((x) => x.code === e.code);
-      if (!a || (logOpen && a.id !== "log")) return;
-      e.preventDefault();
+      if (explainerOpen || marketOpen || deskOpen) return false;
+      const a = ACTIONS.find((x) => x.code === code);
+      if (!a || (logOpen && a.id !== "log")) return false;
       runAction(a.id);
+      return true;
+    },
+    [runAction, logOpen, marketOpen, deskOpen, explainerOpen, finishExplainer, closeInspect],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.repeat || (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable))) return;
+      if (pressCode(e.code)) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [runAction, logOpen, marketOpen, deskOpen, explainerOpen, finishExplainer, closeInspect]);
+  }, [pressCode]);
+  useGamepadButtons(pressCode);
 
   const press = (v: MoveInput) => () => {
     touchMove.current = v;

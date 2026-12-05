@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
+import { useGamepadButtons } from "./useGamepadButtons";
+
+function pad(down: number[]) {
+  const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), touched: false, value: down.includes(i) ? 1 : 0 }));
+  return { axes: [0, 0], buttons, connected: true, mapping: "standard" } as unknown as Gamepad;
+}
+
+function Probe({ onPress }: { onPress: (c: string) => void }) {
+  useGamepadButtons(onPress);
+  return <input aria-label="field" />;
+}
+
+describe("useGamepadButtons", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fires once per press and skips actions while typing, except Back", () => {
+    let pads: Gamepad[] = [pad([0])];
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pads });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const step = () => frames.shift()?.(0);
+    const onPress = vi.fn();
+    const { getByLabelText, unmount } = render(<Probe onPress={onPress} />);
+    step();
+    step();
+    expect(onPress.mock.calls).toEqual([["KeyE"]]);
+    pads = [pad([])];
+    step();
+    (getByLabelText("field") as HTMLInputElement).focus();
+    pads = [pad([2, 1])];
+    step();
+    expect(onPress.mock.calls).toEqual([["KeyE"], ["Escape"]]);
+    unmount();
+  });
+});
