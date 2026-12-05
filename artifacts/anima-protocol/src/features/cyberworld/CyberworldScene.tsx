@@ -25,7 +25,6 @@ import type { VesselConfig } from "@/lib/vessel/vesselConfig";
 import { approachVelocity, damp, desiredVelocity, turnToward } from "@/lib/vessel/human/locomotion";
 import type { MouthWeights } from "@/lib/vessel/human/mouthLife";
 import { isTalking, residentMouth } from "./residentTalk";
-import { connectedPads, readPads } from "./input/gamepad";
 import { PRESENCE_BADGES, publishedPresence, resolvePresence, type PresenceState } from "@/lib/presence/presence";
 import { connectedPads, readPads } from "./input/gamepad";
 import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
