@@ -5,24 +5,13 @@
 // readable by the agent at all.
 
 import { classifyCommand, lineDiff } from "./terminal";
+import { isSecretPath } from "./secretPaths";
+
+export { isSecretPath };
 
 const READ_TOOLS = new Set([
   "list_files", "list_repo_files", "read_file", "read_repo_file", "scan_code",
 ]);
-
-/** `.env`, `.env.local`, keys, certificates: the agent may not read or write these. */
-export function isSecretPath(path = "") {
-  const name = String(path).split("/").pop().toLowerCase();
-  return (
-    name === ".env" ||
-    name.startsWith(".env.") ||
-    /\.(pem|key|p12|pfx)$/.test(name) ||
-    name === "id_rsa" ||
-    name === "id_ed25519" ||
-    name === ".npmrc" ||
-    name === "credentials.json"
-  );
-}
 
 /**
  * Returns null when the call can go ahead on its own, otherwise a card to show:

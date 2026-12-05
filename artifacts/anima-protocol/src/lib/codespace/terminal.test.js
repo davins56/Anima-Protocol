@@ -72,3 +72,17 @@ describe("workspace terminal", () => {
     expect(runTerminalCommand("run README.md", files).ok).toBe(false);
   });
 });
+
+describe("secret files", () => {
+  const withSecrets = [
+    { path: ".env", content: "KEY=abc" },
+    { path: "id_rsa", content: "PRIVATE" },
+    { path: "ok.js", content: "1" },
+  ];
+  it("never shows them to cat, grep, ls or tree", () => {
+    expect(runTerminalCommand("cat .env", withSecrets).ok).toBe(false);
+    expect(runTerminalCommand("grep PRIVATE", withSecrets).lines.map((l) => l.text).join()).not.toContain("id_rsa");
+    expect(runTerminalCommand("ls", withSecrets).lines.map((l) => l.text)).toEqual(["ok.js"]);
+    expect(runTerminalCommand("tree", withSecrets).lines.map((l) => l.text)).toEqual(["ok.js"]);
+  });
+});

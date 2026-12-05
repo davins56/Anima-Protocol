@@ -10,6 +10,7 @@
 // touch mkdir rm mv cp diff status run clear
 
 import { isSessionPath } from "./projectModel";
+import { isSecretPath } from "./secretPaths";
 
 const HELP = [
   "Virtual workspace terminal (not a real shell: no host, no network).",
@@ -76,7 +77,7 @@ function unsafe(path) {
 }
 
 function visible(files) {
-  return files.filter((f) => !isSessionPath(f.path));
+  return files.filter((f) => !isSessionPath(f.path) && !isSecretPath(f.path));
 }
 
 /**
