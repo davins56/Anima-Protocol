@@ -13,6 +13,13 @@ describe("residentMouth", () => {
     markTalking("r1", "On my way to the market", 0);
     const opens = Array.from({ length: 40 }, (_, i) => residentMouth("r1", i * 10)?.open ?? 0);
     expect(Math.max(...opens)).toBeGreaterThan(0.2);
+    // Each syllable window opens the mouth on its own.
+    const syllables = 3;
+    for (let k = 0; k < syllables; k++) {
+      const start = k * VOICE_STEP * 1000;
+      const peak = Math.max(...Array.from({ length: 9 }, (_, i) => residentMouth("r1", start + i * 10)?.open ?? 0));
+      expect(peak).toBeGreaterThan(0.1);
+    }
     // Between syllables the mouth closes.
     expect(residentMouth("r1", VOICE_STEP * 1000 - 5)?.open).toBe(0);
     expect(residentMouth("r1", 5000)).toBeNull();

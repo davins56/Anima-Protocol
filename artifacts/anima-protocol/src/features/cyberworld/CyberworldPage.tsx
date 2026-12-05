@@ -14,7 +14,7 @@ import { GLHost } from "./gl/GLHost";
 import { areaById, buildWorld, travel } from "./areas";
 import { homeZoneId, type Portal, type Vec2, type WorldAnima } from "./layout";
 import Minimap from "./Minimap";
-import { markTalking } from "./residentTalk";
+import { clearTalking, markTalking } from "./residentTalk";
 import { useCyberworldAnimas } from "./useCyberworldAnimas";
 import { useCyberworldAudio } from "./useCyberworldAudio";
 import type { MoveInput, PlayerTelemetry, SceneCommands } from "./CyberworldScene";
@@ -129,6 +129,9 @@ export default function CyberworldPage() {
   useEffect(() => {
     if (nearId) sfx.near();
   }, [nearId, sfx]);
+
+  // Lines in flight end with the page, so a quick return never shows a mouth moving without its voice.
+  useEffect(() => clearTalking, []);
 
   // Residents "speak" in 3D when a new thought appears or they turn to greet you: heard from where they stand.
   const lastThought = useRef<Record<string, string | null>>({});

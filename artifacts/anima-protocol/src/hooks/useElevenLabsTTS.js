@@ -36,8 +36,11 @@ export function useElevenLabsTTS() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
   const audioRef = useRef(null);
+  const releaseTapRef = useRef(null);
 
   const stop = useCallback(() => {
+    releaseTapRef.current?.();
+    releaseTapRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
@@ -67,6 +70,7 @@ export function useElevenLabsTTS() {
       audioRef.current = audio;
       // Lip sync: realistic bodies read this voice's level (no-op if audio can't be tapped).
       const releaseTap = tapSpeechAudio(audio);
+      releaseTapRef.current = releaseTap;
 
       audio.onended = () => {
         releaseTap();
