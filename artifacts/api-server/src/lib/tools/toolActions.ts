@@ -154,22 +154,17 @@ export function toFrame(row: ToolLogRow, opts: { opening?: ToolLogRow | null; co
 /** Frames for a list of rows, filling in the opening row and confirmation. */
 export async function framesFor(store: ToolStore, userId: string, rows: ToolLogRow[]): Promise<ToolFrame[]> {
   if (!rows.length) return [];
-  const confIds = [...new Set(rows.map((r) => r.confirmation_id).filter((v): v is string => !!v))];
+  const actionIds = [...new Set(rows.map((r) => r.action_id))];
   const needOpening = [...new Set(rows.filter((r) => r.seq > 1).map((r) => r.action_id))];
+  // Two batched queries, whatever the number of actions. A later event
+  // (started, progress, expired) keeps showing the confirmation it followed.
   const [confs, openings] = await Promise.all([
-    store.getConfirmations(userId, confIds),
-    Promise.all(needOpening.map(async (id) => (await store.listEvents(userId, id, 0))[0] ?? null)),
+    store.confirmationsForActions(userId, actionIds),
+    store.openingRows(userId, needOpening),
   ]);
-  const confById = new Map(confs.map((c) => [c.id, c]));
-  const openingById = new Map(openings.filter((r): r is ToolLogRow => !!r).map((r) => [r.action_id, r]));
-  // A later event (progress, denied, expired) keeps showing the confirmation it followed.
-  const actionConf = new Map(confs.map((c) => [c.action_id, c]));
-  return rows.map((r) =>
-    toFrame(r, {
-      opening: openingById.get(r.action_id) ?? null,
-      confirmation: (r.confirmation_id ? confById.get(r.confirmation_id) : null) ?? actionConf.get(r.action_id) ?? null,
-    }),
-  );
+  const confByAction = new Map(confs.map((c) => [c.action_id, c]));
+  const openingById = new Map(openings.map((r) => [r.action_id, r]));
+  return rows.map((r) => toFrame(r, { opening: openingById.get(r.action_id) ?? null, confirmation: confByAction.get(r.action_id) ?? null }));
 }
 
 // ─── Executors ──────────────────────────────────────────────────────────────
@@ -202,6 +197,9 @@ export function getToolExecutor(tool: ToolName): ToolExecutor | undefined {
 
 /** In-process abort handles so Stop can cut a running executor short. */
 const running = new Map<string, AbortController>();
+
+/** How often a running executor checks the log for a Stop from another instance. */
+export const STOP_POLL_MS = 1000;
 
 // ─── Hashing ────────────────────────────────────────────────────────────────
 
@@ -311,6 +309,8 @@ export async function startToolAction(deps: RunnerDeps, input: StartToolActionIn
   const perm = perms.find((p) => p.tool === input.tool);
   if (!perm?.allowed) return deny("not_allowed");
 
+  // Not atomic: two starts at the same instant can both pass. Acceptable for a
+  // per-user limit on user-typed commands; a DB-side reservation would close it.
   const used = await store.countStarted(input.userId, input.characterId, input.tool, startOfUtcDay(now()));
   if (used >= effectiveLimit(perm, input.tool)) return deny("limit");
 
@@ -323,13 +323,16 @@ export async function startToolAction(deps: RunnerDeps, input: StartToolActionIn
     if (!input.confirm || input.triggerKind === "settings_test") return deny("confirmation_missing");
     if (!getToolExecutor(input.tool)) return deny("not_available");
     const c = input.confirm;
+    // Hash exactly what is stored and shown, never a tail the user cannot see.
+    const target = c.target.slice(0, 300);
+    const payloadSummary = c.payloadSummary.slice(0, 4000);
     const amount = c.amount ?? null;
     const currency = amount == null ? null : (c.currency ?? null);
     const hash = requestHash({
       tool: input.tool,
       action_kind: c.actionKind,
-      target: c.target,
-      payload_summary: c.payloadSummary,
+      target,
+      payload_summary: payloadSummary,
       amount,
       currency,
       request: base.request,
@@ -343,8 +346,8 @@ export async function startToolAction(deps: RunnerDeps, input: StartToolActionIn
       user_message_id: base.user_message_id as string,
       tool: input.tool as "webhook" | "browser",
       action_kind: c.actionKind,
-      target: c.target.slice(0, 300),
-      payload_summary: c.payloadSummary.slice(0, 4000),
+      target,
+      payload_summary: payloadSummary,
       amount,
       currency,
       request_hash: hash,
@@ -371,7 +374,11 @@ export async function startToolAction(deps: RunnerDeps, input: StartToolActionIn
       return frame;
     },
   });
-  return { actionId, frame: execution.frame ?? toFrame(opening!, { opening }), execution: execution.result };
+  if (execution.frame) return { actionId, frame: execution.frame, execution: execution.result };
+  // A Stop won the race: report the action as it now stands.
+  const latest = await store.listEvents(input.userId, actionId, 0);
+  const [frame] = await framesFor(store, input.userId, latest.slice(-1));
+  return { actionId, frame, execution: execution.result };
 }
 
 /** Run an executor and log succeeded/failed. A Stop that won the race keeps its row. */
@@ -394,6 +401,16 @@ async function runExecutor(
   const onAbort = () => controller.abort();
   args.signal?.addEventListener("abort", onAbort, { once: true });
   running.set(args.actionId, controller);
+  // Stop may land on another isolate or instance, where `running` has no
+  // handle. Watch the log too, and abort once a `stopped` row appears.
+  const watch = setInterval(() => {
+    store
+      .listEvents(args.userId, args.actionId, 0)
+      .then((rows) => {
+        if (rows.some((r) => r.event === "stopped")) controller.abort();
+      })
+      .catch(() => undefined);
+  }, STOP_POLL_MS);
   let result: ToolExecutionResult;
   try {
     result = await executor({
@@ -408,6 +425,7 @@ async function runExecutor(
     result = { ok: false, reason: controller.signal.aborted ? "user_stop" : "error" };
     console.warn("[tools] executor threw:", (err as Error)?.message);
   } finally {
+    clearInterval(watch);
     running.delete(args.actionId);
     args.signal?.removeEventListener("abort", onAbort);
   }
@@ -497,6 +515,28 @@ export async function decideAction(
     if (args.requestHash !== conf.request_hash) return { ok: false, http: 412, error: "changed", action: cur.frame };
     const kill = await killState(store, args.userId, env);
     if (kill.killed) return { ok: false, http: 423, error: "killed", killed: true, action: cur.frame };
+    // Permission and the daily limit may have changed while the card was open.
+    const perm = (await store.getPermissions(args.userId, conf.character_id)).find((p) => p.tool === last.tool);
+    let refusal: string | null = null;
+    if (!perm?.allowed) refusal = "not_allowed";
+    else {
+      const used = await store.countStarted(args.userId, conf.character_id, last.tool, startOfUtcDay(now()));
+      if (used >= effectiveLimit(perm, last.tool)) refusal = "limit";
+    }
+    if (refusal) {
+      const denied = await store.decideConfirmation(args.userId, conf.id, "denied");
+      if (denied) {
+        try {
+          const row = await appendNext(store, rows, "denied", { reason: refusal, confirmation_id: conf.id });
+          const [frame] = await framesFor(store, args.userId, [row]);
+          return { ok: true, status: "denied", action: frame };
+        } catch (err) {
+          if (!(err instanceof ToolLogConflictError)) throw err;
+        }
+      }
+      const after = await currentFrame(store, args.userId, args.actionId);
+      return { ok: false, http: 409, error: "already_decided", action: after?.frame };
+    }
     const executor = getToolExecutor(last.tool);
     if (!executor) return { ok: false, http: 501, error: "not_available", action: cur.frame };
     const decided = await store.decideConfirmation(args.userId, conf.id, "confirmed");
@@ -512,6 +552,8 @@ export async function decideAction(
         const after = await currentFrame(store, args.userId, args.actionId);
         return { ok: false, http: 409, error: "already_decided", action: after?.frame };
       }
+      // Confirmed but never started: close the action so it does not hang open.
+      await appendNext(store, rows, "failed", { reason: "error", confirmation_id: conf.id }).catch(() => undefined);
       throw err;
     }
     const all = [...rows, startedRow];
@@ -548,9 +590,15 @@ export async function decideAction(
     const after = await currentFrame(store, args.userId, args.actionId);
     return { ok: false, http: 409, error: "already_decided", action: after?.frame };
   }
-  const row = await appendNext(store, rows, "denied", { reason: "user_denied", confirmation_id: conf.id });
-  const [frame] = await framesFor(store, args.userId, [row]);
-  return { ok: true, status: "denied", action: frame };
+  try {
+    const row = await appendNext(store, rows, "denied", { reason: "user_denied", confirmation_id: conf.id });
+    const [frame] = await framesFor(store, args.userId, [row]);
+    return { ok: true, status: "denied", action: frame };
+  } catch (err) {
+    if (!(err instanceof ToolLogConflictError)) throw err;
+    const after = await currentFrame(store, args.userId, args.actionId);
+    return { ok: false, http: 409, error: "already_decided", action: after?.frame };
+  }
 }
 
 async function expireAction(store: ToolStore, userId: string, rows: ToolLogRow[], conf: ConfirmationRow): Promise<void> {
@@ -586,11 +634,17 @@ export async function stopAction(deps: RunnerDeps, args: { userId: string; actio
 
 /** Stop every open action of the user. */
 export async function stopAllActions(deps: RunnerDeps, userId: string): Promise<{ stopped: string[] }> {
-  const open = await deps.store.latestPerAction(userId, { limit: 200, openOnly: true });
   const stopped: string[] = [];
-  for (const r of open) {
-    const out = await stopAction(deps, { userId, actionId: r.action_id });
-    if (out.ok) stopped.push(r.action_id);
+  const tried = new Set<string>();
+  // Page until no open action is left (or only ones that refused to stop).
+  for (let page = 0; page < 50; page++) {
+    const open = (await deps.store.latestPerAction(userId, { limit: 200, openOnly: true })).filter((r) => !tried.has(r.action_id));
+    if (!open.length) break;
+    for (const r of open) {
+      tried.add(r.action_id);
+      const out = await stopAction(deps, { userId, actionId: r.action_id });
+      if (out.ok) stopped.push(r.action_id);
+    }
   }
   return { stopped };
 }

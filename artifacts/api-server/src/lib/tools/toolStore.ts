@@ -116,6 +116,10 @@ export interface ToolStore {
   latestPerAction(userId: string, opts: { characterId?: string | null; limit: number; openOnly?: boolean }): Promise<ToolLogRow[]>;
   createConfirmation(row: NewConfirmationRow): Promise<ConfirmationRow>;
   getConfirmations(userId: string, ids: string[]): Promise<ConfirmationRow[]>;
+  /** Confirmations of these actions (one per action at most). */
+  confirmationsForActions(userId: string, actionIds: string[]): Promise<ConfirmationRow[]>;
+  /** The seq 1 row of each of these actions. */
+  openingRows(userId: string, actionIds: string[]): Promise<ToolLogRow[]>;
   /**
    * Move a pending confirmation to `status`. Returns null when it was not
    * pending, or (for confirmed) already expired, so a racing decision loses.
@@ -283,8 +287,13 @@ export function createPostgresToolStore(pool: () => SqlQueryable = getPool): Too
         );
         return mapLog(rows[0]);
       } catch (err) {
-        // 23505 seq/started taken, 23514 guard check_violation, 42501 guard privilege.
-        if (["23505", "23514", "42501"].includes(pgCode(err))) throw new ToolLogConflictError((err as Error).message);
+        // 23505: seq or started already taken. 23514/42501 only when raised by the
+        // insert guard ("anima: ..."); a table CHECK failure is a bug and must surface.
+        const code = pgCode(err);
+        const msg = (err as Error)?.message ?? "";
+        if (code === "23505" || ((code === "23514" || code === "42501") && msg.includes("anima:"))) {
+          throw new ToolLogConflictError(msg);
+        }
         throw err;
       }
     },
@@ -296,17 +305,40 @@ export function createPostgresToolStore(pool: () => SqlQueryable = getPool): Too
       return rows.map(mapLog);
     },
     async latestPerAction(userId, { characterId = null, limit, openOnly = false }) {
+      if (openOnly) {
+        // Every open action, however old: no terminal row yet. Rare (stop-all).
+        const { rows } = await pool().query(
+          `SELECT * FROM (
+             SELECT DISTINCT ON (l.action_id) ${LOG_COLS}
+             FROM tool_action_log l
+             WHERE l.user_id = $1 AND ($2::text IS NULL OR l.character_id = $2)
+               AND NOT EXISTS (
+                 SELECT 1 FROM tool_action_log t
+                 WHERE t.action_id = l.action_id AND t.event IN ('succeeded', 'failed', 'denied', 'expired', 'stopped')
+               )
+             ORDER BY l.action_id, l.seq DESC
+           ) open_actions
+           ORDER BY created_at DESC
+           LIMIT $3`,
+          [userId, characterId, limit],
+        );
+        return rows.map(mapLog);
+      }
       const { rows } = await pool().query(
-        `SELECT * FROM (
-           SELECT DISTINCT ON (action_id) ${LOG_COLS}, min(created_at) OVER (PARTITION BY action_id) AS opened_at
-           FROM tool_action_log
-           WHERE user_id = $1 AND ($2::text IS NULL OR character_id = $2)
-           ORDER BY action_id, seq DESC
-         ) latest
-         WHERE NOT $4 OR event NOT IN ('succeeded', 'failed', 'denied', 'expired', 'stopped')
-         ORDER BY opened_at DESC
-         LIMIT $3`,
-        [userId, characterId, limit, openOnly],
+        // Newest actions first by their opening row (user_time index), then the
+        // latest row of each through (action_id, seq).
+        `WITH recent AS (
+           SELECT action_id, created_at AS opened_at FROM tool_action_log
+           WHERE user_id = $1 AND ($2::text IS NULL OR character_id = $2) AND seq = 1
+           ORDER BY created_at DESC
+           LIMIT $3
+         )
+         SELECT l.* FROM recent r
+         CROSS JOIN LATERAL (
+           SELECT ${LOG_COLS} FROM tool_action_log t WHERE t.action_id = r.action_id ORDER BY t.seq DESC LIMIT 1
+         ) l
+         ORDER BY r.opened_at DESC`,
+        [userId, characterId, limit],
       );
       return rows.map(mapLog);
     },
@@ -331,6 +363,22 @@ export function createPostgresToolStore(pool: () => SqlQueryable = getPool): Too
         [userId, ids],
       );
       return rows.map(mapConf);
+    },
+    async confirmationsForActions(userId, actionIds) {
+      if (!actionIds.length) return [];
+      const { rows } = await pool().query(
+        `SELECT ${CONF_COLS} FROM tool_pending_confirmations WHERE user_id = $1 AND action_id = ANY($2::uuid[])`,
+        [userId, actionIds],
+      );
+      return rows.map(mapConf);
+    },
+    async openingRows(userId, actionIds) {
+      if (!actionIds.length) return [];
+      const { rows } = await pool().query(
+        `SELECT ${LOG_COLS} FROM tool_action_log WHERE user_id = $1 AND action_id = ANY($2::uuid[]) AND seq = 1`,
+        [userId, actionIds],
+      );
+      return rows.map(mapLog);
     },
     async decideConfirmation(userId, id, status) {
       // The trigger re-checks expiry with clock_timestamp(); these guards make a
@@ -401,6 +449,32 @@ export function createMemoryToolStore(now: () => number = Date.now): MemoryToolS
       if (!rows.length && !["started", "confirmation_required", "denied"].includes(row.event)) {
         throw new ToolLogConflictError("bad opening event");
       }
+      const first = rows.find((r) => r.seq === 1);
+      if (
+        first &&
+        (["user_id", "character_id", "conversation_id", "turn_id", "user_message_id", "tool", "trigger_kind"] as const).some(
+          (k) => first[k] !== row[k],
+        )
+      ) {
+        throw new ToolLogConflictError("anima: event must keep the opening row's user, turn and tool");
+      }
+      const needsTurn = row.trigger_kind !== "settings_test";
+      if (
+        needsTurn
+          ? !row.turn_id || !row.conversation_id || row.user_message_id !== `${row.turn_id}:user`
+          : row.turn_id || row.conversation_id || row.user_message_id || row.tool !== "webhook"
+      ) {
+        throw new Error("memory store: tool_action_log_needs_turn");
+      }
+      if (row.event === "confirmation_required" && !row.confirmation_id) {
+        throw new Error("memory store: tool_action_log_confirmation_link");
+      }
+      if (row.confirmation_id) {
+        const c = store.confirmations.find((x) => x.id === row.confirmation_id);
+        if (!c || c.action_id !== row.action_id || c.user_id !== row.user_id || c.turn_id !== row.turn_id) {
+          throw new ToolLogConflictError("anima: confirmation does not belong to action");
+        }
+      }
       if (row.event === "started") {
         const ask = [...rows].reverse().find((r) => r.event === "confirmation_required");
         const c = ask && store.confirmations.find((x) => x.id === ask.confirmation_id);
@@ -454,6 +528,12 @@ export function createMemoryToolStore(now: () => number = Date.now): MemoryToolS
     },
     async getConfirmations(userId, ids) {
       return store.confirmations.filter((c) => c.user_id === userId && ids.includes(c.id)).map((c) => ({ ...c }));
+    },
+    async confirmationsForActions(userId, actionIds) {
+      return store.confirmations.filter((c) => c.user_id === userId && actionIds.includes(c.action_id)).map((c) => ({ ...c }));
+    },
+    async openingRows(userId, actionIds) {
+      return store.log.filter((r) => r.user_id === userId && actionIds.includes(r.action_id) && r.seq === 1).map((r) => ({ ...r }));
     },
     async decideConfirmation(userId, id, status) {
       const c = store.confirmations.find((x) => x.user_id === userId && x.id === id);

@@ -168,7 +168,8 @@ export function createToolsRouter(deps: ToolsRouterDeps = {}): IRouter {
       const characterId = String(body.character_id ?? "");
       if (!ID_RE.test(characterId)) return void res.status(400).json({ error: "character_id_required" });
       if (!(await owns(userId, characterId))) return void res.status(404).json({ error: "not_found" });
-      const updates = Array.isArray(body.tools) ? body.tools : [];
+      if (body.tools !== undefined && !Array.isArray(body.tools)) return void res.status(400).json({ error: "invalid" });
+      const updates = (body.tools as unknown[] | undefined) ?? [];
       if (updates.length > TOOL_NAMES.length) return void res.status(400).json({ error: "invalid" });
       const current = await store.getPermissions(userId, characterId);
       const planned: Array<{ tool: ToolName; allowed: boolean; confirm_all: boolean; daily_limit: number | null }> = [];
@@ -176,6 +177,10 @@ export function createToolsRouter(deps: ToolsRouterDeps = {}): IRouter {
         const u = (raw ?? {}) as Record<string, unknown>;
         const tool = String(u.tool ?? "") as ToolName;
         if (!(TOOL_NAMES as readonly string[]).includes(tool)) return void res.status(400).json({ error: "invalid_tool" });
+        if (planned.some((p) => p.tool === tool)) return void res.status(400).json({ error: "duplicate_tool" });
+        if ((u.enabled !== undefined && typeof u.enabled !== "boolean") || (u.confirm_all !== undefined && typeof u.confirm_all !== "boolean")) {
+          return void res.status(400).json({ error: "invalid" });
+        }
         const prev = current.find((p) => p.tool === tool);
         const limit = u.daily_limit === undefined ? (prev?.daily_limit ?? null) : u.daily_limit;
         if (limit !== null && !(Number.isInteger(limit) && (limit as number) >= 0 && (limit as number) <= 500)) {
