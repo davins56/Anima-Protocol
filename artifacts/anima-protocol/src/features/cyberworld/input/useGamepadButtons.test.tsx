@@ -13,7 +13,10 @@ function Probe({ onPress }: { onPress: (c: string) => void }) {
 }
 
 describe("useGamepadButtons", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("fires once per press and skips actions while typing, except Back", () => {
     let pads: Gamepad[] = [pad([0])];
@@ -70,7 +73,6 @@ describe("useGamepadButtons", () => {
     pads = [{ ...pad([]), mapping: "" } as unknown as Gamepad];
     frames.shift()?.(0);
     expect(frames).toHaveLength(0); // Asleep: nothing reads a non-standard pad.
-    err.mockRestore();
     unmount();
   });
 
