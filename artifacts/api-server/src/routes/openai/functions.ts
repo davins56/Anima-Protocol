@@ -1875,6 +1875,20 @@ router.post("/invoke/:fnName", userRateLimit("invoke"), async (req, res) => {
               },
             },
           },
+          {
+            type: "function",
+            function: {
+              name: "run_terminal",
+              description:
+                "Run one command in the workspace terminal. It is a safe virtual terminal over the project files only (no host, no network, no installs). Available: ls, tree, cat, head, tail, wc, grep, find, echo (with > or >>), touch, mkdir, rm, mv, cp, status, diff, run <file>. Read-only commands run at once; anything that changes files or runs code waits for the person's approval.",
+              parameters: {
+                type: "object",
+                properties: { command: { type: "string" } },
+                required: ["command"],
+                additionalProperties: false,
+              },
+            },
+          },
         ];
 
         const baseMessages = [

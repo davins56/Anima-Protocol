@@ -12,6 +12,7 @@ import FileExplorer from "@/components/codespace/FileExplorer";
 import CodeEditor from "@/components/codespace/CodeEditor";
 import PreviewPane from "@/components/codespace/PreviewPane";
 import ConsolePane from "@/components/codespace/ConsolePane";
+import TerminalPane from "@/components/codespace/TerminalPane";
 import VirusBattleModal from "@/components/codespace/VirusBattleModal";
 import ImportRepoModal from "@/components/codespace/ImportRepoModal";
 import AgentPanel from "@/components/codespace/AgentPanel";
@@ -22,6 +23,8 @@ import {
   parseSessionSnapshot, languageForPath, isSessionPath, workspaceFiles, sessionFiles,
 } from "@/lib/codespace/projectModel";
 import { useCodespaceAgent } from "@/lib/codespace/useCodespaceAgent";
+import { runTerminalCommand } from "@/lib/codespace/terminal";
+import { approvalFor, isSecretPath } from "@/lib/codespace/approvalGate";
 import { summarizeRunErrors, buildRepairGoal } from "@/lib/codespace/repair";
 import { JULES_PERSONA, debugAndTroubleshoot } from "@/lib/codespace/julesApi";
 import {
@@ -94,6 +97,9 @@ export default function Codespace({ isRepoMode = false }) {
   const [repoUnavailable, setRepoUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [termLines, setTermLines] = useState([]);
+  const [bottomTab, setBottomTab] = useState("console"); // console | terminal
+  const [pendingApproval, setPendingApproval] = useState(null);
   // Outcome of the most recent run, so a failed run can offer self-repair.
   const [lastRun, setLastRun] = useState(null);
 
@@ -103,6 +109,8 @@ export default function Codespace({ isRepoMode = false }) {
   const runBufferRef = useRef(null);
   const runSeqRef = useRef(0);
   const gateRef = useRef(null);
+  const approvalRef = useRef(null);
+  const baselineRef = useRef([]);
   const saveTimerRef = useRef(null);
   const dirtyRef = useRef(false);
   const repoLiveRef = useRef(false);
@@ -233,6 +241,7 @@ export default function Codespace({ isRepoMode = false }) {
         : (isRepoMode ? [] : newProject().files);
       filesRef.current = pf;
       setFiles(pf);
+      baselineRef.current = workspaceFiles(pf).map((f) => ({ path: f.path, content: f.content }));
       const firstWs = workspaceFiles(pf)[0];
       setActivePath(proj.active_path || (firstWs ? firstWs.path : ""));
     } catch (e) {
@@ -463,8 +472,47 @@ export default function Codespace({ isRepoMode = false }) {
   }, [applyFiles]);
 
   // ---- tool dispatch for the agent loop ----------------------------------
-  const executeTool = useCallback(async (name, args = {}) => {
+  // One command through the virtual terminal. Used by the person's own prompt
+  // (no approval needed: they typed it) and by the agent (approved first).
+  const runTerminalLine = useCallback(async (line) => {
+    if (repoLiveRef.current) {
+      const text = "The terminal works on pulled or imported workspaces. The live host tree has no terminal here.";
+      return { ok: false, lines: [{ level: "error", text }] };
+    }
+    const res = runTerminalCommand(line, filesRef.current, baselineRef.current);
+    if (res.edits.some((e) => isSecretPath(e.path))) {
+      return { ok: false, lines: [{ level: "error", text: "Secret-looking files (.env, keys) can't be touched from here." }] };
+    }
+    if (res.edits.length) {
+      applyFiles((prev) => {
+        let next = prev.slice();
+        for (const e of res.edits) {
+          next = next.filter((f) => f.path !== e.path);
+          if (e.type === "write") next.push({ path: e.path, content: e.content ?? "", loaded: true });
+        }
+        return next;
+      });
+    }
+    let lines = res.lines;
+    if (res.run) {
+      const ran = await runCode({ path: res.run.path, mode: /\.html?$/i.test(res.run.path) ? "web" : undefined });
+      lines = [...lines, { level: ran.ok ? "info" : "error", text: ran.ran ? (ran.ok ? `ran ${res.run.path}: ok` : `ran ${res.run.path}: ${(ran.errors || []).join("; ")}`) : (ran.reason || "not run") }];
+    }
+    return { ok: res.ok, lines, clear: res.clear };
+  }, [applyFiles, runCode]);
+
+  const handleTerminalCommand = useCallback(async (line) => {
+    setTermLines((prev) => [...prev, { level: "cmd", text: `$ ${line}` }].slice(-400));
+    const res = await runTerminalLine(line);
+    if (res.clear) setTermLines([]);
+    else setTermLines((prev) => [...prev, ...res.lines].slice(-400));
+  }, [runTerminalLine]);
+
+  const executeToolRaw = useCallback(async (name, args = {}) => {
     const findFile = (p) => filesRef.current.find((f) => f.path === p);
+    if (/^(read|write|delete|scan)_/.test(name) && isSecretPath(args.path)) {
+      return { error: "That looks like a secret file. The assistant never reads or edits these." };
+    }
     switch (name) {
       case "list_files":
       case "list_repo_files":
@@ -516,19 +564,51 @@ export default function Codespace({ isRepoMode = false }) {
       }
       case "run_code":
         return runCode(args);
+      case "run_terminal": {
+        const command = String(args.command || "");
+        setBottomTab("terminal");
+        setTermLines((prev) => [...prev, { level: "cmd", text: `$ ${command}  (assistant, approved)` }].slice(-400));
+        const res = await runTerminalLine(command);
+        setTermLines((prev) => [...prev, ...res.lines].slice(-400));
+        return { ok: res.ok, output: res.lines.map((l) => l.text).join("\n").slice(0, 4000) };
+      }
       default:
         return { error: `Unknown tool: ${name}` };
     }
-  }, [applyFiles, ensureFileLoaded, runCode]);
+  }, [applyFiles, ensureFileLoaded, runCode, runTerminalLine]);
 
-  const { running, runGoal, stop } = useCodespaceAgent({
+  // Every write, delete, run and terminal command waits for the person's OK.
+  const decideApproval = useCallback((approved) => {
+    const r = approvalRef.current;
+    approvalRef.current = null;
+    setPendingApproval(null);
+    r?.(approved);
+  }, []);
+
+  const executeTool = useCallback(async (name, args = {}) => {
+    const card = approvalFor(name, args, filesRef.current);
+    if (card) {
+      const approved = await new Promise((resolve) => {
+        approvalRef.current = resolve;
+        setPendingApproval(card);
+        setAgentOpen(true);
+      });
+      if (!approved) {
+        appendAgentLog({ type: "msg", role: "assistant", content: `(You declined: ${card.title}.)` });
+        return { error: "user_denied", message: "The person declined this action. Do not retry it; ask what they want instead." };
+      }
+    }
+    return executeToolRaw(name, args);
+  }, [executeToolRaw, appendAgentLog]);
+
+  const { running, runGoal, stop: stopAgent } = useCodespaceAgent({
     character: companion,
     executeTool,
     getFiles: () => filesRef.current,
     onAssistantMessage: (text) => appendAgentLog({ type: "msg", role: "assistant", content: text }),
     onToolEvent: (ev) => {
       if (ev.status === "done") {
-        appendAgentLog({ type: "tool", name: ev.name, detail: ev.args?.path || "" });
+        appendAgentLog({ type: "tool", name: ev.name, detail: ev.args?.path || ev.args?.command || "" });
       }
     },
     onError: (msg) => {
@@ -536,6 +616,11 @@ export default function Codespace({ isRepoMode = false }) {
       pushLog({ level: "error", text: msg });
     },
   });
+
+  const stop = useCallback(() => {
+    decideApproval(false);
+    stopAgent();
+  }, [decideApproval, stopAgent]);
 
   const handleSend = useCallback((goal) => {
     appendAgentLog({ type: "msg", role: "user", content: goal });
@@ -640,6 +725,9 @@ export default function Codespace({ isRepoMode = false }) {
       return false;
     }
     applyFiles((prev) => mergeImportedFiles(prev, result.files, { replaceWorkspace }));
+    if (replaceWorkspace) {
+      baselineRef.current = workspaceFiles(filesRef.current).map((f) => ({ path: f.path, content: f.content }));
+    }
     const first = result.files.find((f) => !isSessionPath(f.path));
     if (first) setActivePath(first.path);
     setMobileView("code");
@@ -1023,8 +1111,29 @@ export default function Codespace({ isRepoMode = false }) {
             <div className={`min-h-0 lg:h-44 lg:flex-none lg:border-t lg:border-primary/15 ${
               mobileView === "console" ? "flex flex-1" : "hidden lg:flex"
             }`}>
-              <div className="flex-1 min-h-0">
-                <ConsolePane logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+              <div className="flex-1 min-h-0 flex flex-col">
+                <div className="flex border-b border-primary/15 bg-[#090912]" role="tablist">
+                  {[["console", "Console"], ["terminal", "Terminal"]].map(([id, label]) => (
+                    <button
+                      key={id}
+                      role="tab"
+                      aria-selected={bottomTab === id}
+                      onClick={() => setBottomTab(id)}
+                      className={`px-3 py-1 font-mono text-[10px] tracking-[0.15em] uppercase ${
+                        bottomTab === id ? "text-primary border-b border-primary" : "text-primary/40 hover:text-primary/70"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex-1 min-h-0">
+                  {bottomTab === "terminal" ? (
+                    <TerminalPane lines={termLines} onCommand={handleTerminalCommand} onClear={() => setTermLines([])} />
+                  ) : (
+                    <ConsolePane logs={consoleLogs} onClear={() => setConsoleLogs([])} />
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -1081,6 +1190,8 @@ export default function Codespace({ isRepoMode = false }) {
                 onSend={handleSend}
                 onStop={stop}
                 onDebugAndTroubleshoot={handleJulesTroubleshoot}
+                pendingApproval={pendingApproval}
+                onDecide={decideApproval}
               />
             </motion.div>
           </>

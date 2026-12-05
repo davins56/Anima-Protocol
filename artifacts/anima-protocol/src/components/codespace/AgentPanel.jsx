@@ -9,6 +9,7 @@ const TOOL_ICON = {
   list_files: FileCode2,
   run_code: Play,
   scan_code: ScanLine,
+  run_terminal: Terminal,
 };
 
 const TOOL_VERB = {
@@ -18,12 +19,13 @@ const TOOL_VERB = {
   list_files: "listed files",
   run_code: "ran",
   scan_code: "scanned",
+  run_terminal: "ran in terminal:",
 };
 
 // The companion / Jules AI Engineer build console: a goal input plus an in-character transcript of
 // narration and the tool steps it takes (files changing, scans, runs), so the
 // agentic loop is visible in the workspace.
-export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot }) {
+export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot, pendingApproval, onDecide }) {
   const [input, setInput] = useState("");
   const endRef = useRef(null);
 
@@ -146,6 +148,37 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
         })}
         <div ref={endRef} />
       </div>
+
+      {pendingApproval && (
+        <div role="alertdialog" aria-label="Approval needed" className="border-t border-amber-400/40 bg-amber-500/5 p-3 space-y-2">
+          <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-amber-300">
+            {displayName} needs your OK
+          </p>
+          <p className="font-mono text-[11px] text-primary/90">{pendingApproval.title}</p>
+          {pendingApproval.detail && (
+            <p className="font-mono text-[10px] text-primary/50">{pendingApproval.detail}</p>
+          )}
+          {pendingApproval.preview && (
+            <pre className="max-h-32 overflow-auto bg-black/60 border border-primary/10 p-2 font-mono text-[10px] text-primary/70 whitespace-pre-wrap break-words">
+              {pendingApproval.preview}
+            </pre>
+          )}
+          <div className="flex gap-2">
+            <button
+              onClick={() => onDecide?.(true)}
+              className="flex-1 px-2 py-1.5 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/10 font-mono text-[10px] tracking-[0.15em] uppercase"
+            >
+              Approve
+            </button>
+            <button
+              onClick={() => onDecide?.(false)}
+              className="flex-1 px-2 py-1.5 border border-red-400/40 text-red-300 hover:bg-red-500/10 font-mono text-[10px] tracking-[0.15em] uppercase"
+            >
+              Deny
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="border-t border-primary/10 p-2">
         <div className="flex items-end gap-2">
