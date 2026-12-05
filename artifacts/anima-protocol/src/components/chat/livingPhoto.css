@@ -38,6 +38,8 @@
 
 .anima-living-photo-light {
   pointer-events: none;
+  /* Hidden unless the animation runs (reduced motion leaves it off). */
+  opacity: 0;
   background: linear-gradient(105deg, transparent 30%, rgba(255, 244, 220, 0.9) 50%, transparent 70%);
   mix-blend-mode: soft-light;
   animation: anima-living-photo-light 7s ease-in-out infinite;

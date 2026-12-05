@@ -31,8 +31,10 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
   const [editText, setEditText] = useState(message.content || "");
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
-  // "Animate" on a reply photo: an in-browser living-photo loop, off until tapped.
-  const [photoAnimated, setPhotoAnimated] = useState(false);
+  // "Animate" on a reply photo: an in-browser living-photo loop, off until
+  // tapped. Keyed to the photo so a reused bubble (list shifts after a delete)
+  // never starts another reply's photo moving on its own.
+  const [animatedPhotoKey, setAnimatedPhotoKey] = useState(null);
   const { isMemoryReference, memoryDetail } = useMemoryHighlight(message, characterMemories);
   const { loreContext } = useLoreDetection(message, sessionId);
 
@@ -44,6 +46,8 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
   const studioPhotos = (message.attachments || []).filter((a) => a.type === "image" && a.photo_id);
   // A photo the companion sent on request (server lib/companionPhotos) shows
   // as one larger picture in its own shape, not a square thumbnail.
+  const photoKey = message.id || message.timestamp || images[0] || null;
+  const photoAnimated = animatedPhotoKey != null && animatedPhotoKey === photoKey;
   const companionPhoto =
     images.length === 1
       ? (message.attachments || []).find((a) => a.type === "image" && a.source === "companion_photo")
@@ -311,7 +315,7 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
             content={message.content}
             hasPhoto={images.length > 0}
             animated={photoAnimated}
-            onToggleAnimate={() => setPhotoAnimated((v) => !v)}
+            onToggleAnimate={() => setAnimatedPhotoKey(photoAnimated ? null : photoKey)}
             characterId={character?.id}
             characterName={character?.name || message.character_name}
             characterEmotion={characterEmotion}

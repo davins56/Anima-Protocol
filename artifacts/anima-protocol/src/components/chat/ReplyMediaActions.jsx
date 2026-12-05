@@ -1,5 +1,5 @@
 import { Clapperboard, Loader, Mic, Square } from "lucide-react";
-import { useEmotionalVoice } from "@/hooks/useEmotionalVoice";
+import { speakableText, useEmotionalVoice } from "@/hooks/useEmotionalVoice";
 
 const PILL =
   "flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border font-mono text-[11px] tracking-widest uppercase transition-all touch-manipulation disabled:opacity-40";
@@ -21,7 +21,8 @@ export default function ReplyMediaActions({
   voiceId = null,
 }) {
   const { speakWithEmotion, isPlaying, isLoading, error, stop } = useEmotionalVoice();
-  const canVoice = Boolean(String(content || "").trim());
+  // Voice reads spoken words only; an actions-only reply has nothing to say.
+  const canVoice = Boolean(speakableText(String(content || "")));
   if (!canVoice && !hasPhoto) return null;
 
   const handleVoice = () => {
@@ -56,7 +57,7 @@ export default function ReplyMediaActions({
           type="button"
           data-testid="voice-reply"
           onClick={handleVoice}
-          aria-label={isPlaying ? "Stop voice" : `Hear ${characterName || "her"} say this`}
+          aria-label={isPlaying || isLoading ? "Stop voice" : `Hear ${characterName || "her"} say this`}
           title={error ? `Voice failed: ${error}` : undefined}
           className={`${PILL} ${
             isPlaying

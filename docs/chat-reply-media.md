@@ -1,7 +1,8 @@
 # Reply media row: Animate and Voice
 
-Every companion reply now has a row of finger-sized buttons under the bubble,
-always visible (no hover needed):
+Every finished companion reply that has spoken words or a photo gets a row of
+finger-sized buttons under the bubble, always visible (no hover needed). The
+row is hidden while a reply streams or is being edited.
 
 - **Voice** reads the reply aloud through the existing `POST /api/tts`
   (ElevenLabs, the companion's own `elevenlabs_voice_id` when set), falling

@@ -6,6 +6,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const speakWithEmotion = vi.fn();
 const stop = vi.fn();
+const voiceState = { isPlaying: false, isLoading: false };
+const roots = [];
 
 vi.mock("@/api/animaClient", () => ({
   animaClient: { entities: { WorldState: { list: vi.fn().mockResolvedValue([]) } } },
@@ -15,7 +17,8 @@ vi.mock("@/hooks/useMemoryHighlight", () => ({
 }));
 vi.mock("@/hooks/useLoreDetection", () => ({ useLoreDetection: () => ({ loreContext: [] }) }));
 vi.mock("@/hooks/useEmotionalVoice", () => ({
-  useEmotionalVoice: () => ({ speakWithEmotion, stop, isPlaying: false, isLoading: false, error: null }),
+  speakableText: (t) => String(t || "").replace(/\*[^*]*\*/g, "").trim(),
+  useEmotionalVoice: () => ({ speakWithEmotion, stop, ...voiceState, error: null }),
 }));
 vi.mock("./MediaLightbox", () => ({ default: () => null }));
 
@@ -25,6 +28,7 @@ function render(props) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
+  roots.push(root);
   act(() => {
     root.render(<MessageBubble {...props} />);
   });
@@ -39,8 +43,27 @@ const reply = {
 
 describe("MessageBubble Animate and Voice row", () => {
   afterEach(() => {
+    act(() => roots.splice(0).forEach((root) => root.unmount()));
     document.body.innerHTML = "";
     speakWithEmotion.mockClear();
+    stop.mockClear();
+    voiceState.isPlaying = false;
+    voiceState.isLoading = false;
+  });
+
+  it("stops the voice on a second tap while it plays", () => {
+    voiceState.isPlaying = true;
+    const container = render({ message: reply });
+    const voice = container.querySelector("[data-testid='voice-reply']");
+    expect(voice.textContent).toContain("Stop");
+    act(() => voice.click());
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(speakWithEmotion).not.toHaveBeenCalled();
+  });
+
+  it("hides Voice on an actions-only reply with nothing to say", () => {
+    const container = render({ message: { ...reply, content: "*smiles*" } });
+    expect(container.querySelector("[data-testid='voice-reply']")).toBeNull();
   });
 
   it("shows a visible Voice button under her reply that reads the line", () => {
