@@ -270,11 +270,14 @@ export function ErrandDesk({
     setRecipeNote(`Filled in "${r.label}". Check it, then hand it to chat.`);
   };
   const dropRecipe = (r: ErrandRecipe) => {
-    const storage = browserRecipeStorage();
-    // Storage gone since load: keep the list as shown rather than blanking it.
-    const next = storage ? removeRecipe(storage, who, r.id) : recipes;
+    const next = removeRecipe(browserRecipeStorage(), who, r.id);
+    if (!next) {
+      // Any storage error: keep the list as shown rather than blanking it.
+      setRecipeNote("Couldn't remove it: this device's storage is full or blocked.");
+      return;
+    }
     setRecipes(next);
-    setRecipeNote(!storage || next.some((x) => x.id === r.id) ? "Couldn't remove it: this device's storage is full or blocked." : null);
+    setRecipeNote(null);
   };
 
   const input = "w-full border border-pink-300/30 bg-black/60 px-2 py-1 text-[12px] text-slate-100 placeholder:text-slate-500";
