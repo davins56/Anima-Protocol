@@ -6,9 +6,10 @@
  * and window rows line up across every tower regardless of its size. Lambert
  * materials keep per-pixel cost low on phones (the city is mostly flat faces).
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Area, Zone } from "../layout";
 import { buildSkyline, buildUnderCity, buildVoxelArea, SETBACK_Y, TOWER_DEPTH, VOXEL, windowPattern, type SkylineTower, type VoxelBox } from "./voxel";
 
@@ -174,13 +175,6 @@ function makeFloorTiles() {
   return t;
 }
 
-function useDisposable<T extends { dispose: () => void }>(make: () => T, deps: unknown[]): T {
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are forwarded by the caller
-  const v = useMemo(make, deps);
-  useEffect(() => () => v.dispose(), [v]);
-  return v;
-}
-
 /**
  * Textures and materials are identical for every VoxelCity, so all instances
  * (the streamed Sprawl draws one per district) share one set. A reference
@@ -231,6 +225,77 @@ function useSharedCityMaterials(): CityMaterials {
 
 type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
 
+export type CityGeometries = { floor: THREE.BufferGeometry; wall: THREE.BufferGeometry; top: THREE.BufferGeometry; solid: THREE.BufferGeometry; glow: THREE.BufferGeometry };
+
+function inClip(t: SkylineTower, clip: Bounds): boolean {
+  return t.x - t.w / 2 >= clip.minX && t.x + t.w / 2 <= clip.maxX && t.z - t.d / 2 >= clip.minZ && t.z + t.d / 2 <= clip.maxZ;
+}
+
+/**
+ * The five merged geometries of one area (floor, walls, tops, solids, glows).
+ * Pure and React-free so a district can be built once, cached, and then
+ * concatenated with its neighbours (see StreamedCity). The caller owns disposal.
+ */
+export function buildCityGeometries(area: Area, accentFor: (zone: Zone) => string, skylineCount: number, clip?: Bounds): CityGeometries {
+  const vox = buildVoxelArea(area, accentFor);
+  const all = [...buildSkyline(area, skylineCount), ...buildUnderCity(area)];
+  const skyline = clip ? all.filter((t) => inClip(t, clip)) : all;
+
+  const floor = mergeBoxes(
+    vox.cells.map((c) => ({
+      p: [c.x, -0.25, c.z],
+      s: [VOXEL, 0.5, VOXEL],
+      color: c.corridor ? ROOF_COLORS.corridor : c.walk ? ((Math.floor(c.x) + Math.floor(c.z)) & 1 ? ROOF_COLORS.walkA : ROOF_COLORS.walkB) : ROOF_COLORS.band,
+    })),
+    ["py"],
+  );
+
+  const roof = new Set(vox.cells.map((c) => `${c.x},${c.z}`));
+  const sb = new Set(vox.setback.map((c) => `${c.x},${c.z}`));
+  const both = new Set([...roof, ...sb]);
+  const walls: GeoBox[] = [];
+  const tops: GeoBox[] = [];
+  const colH = TOWER_DEPTH;
+  for (const c of vox.columns) walls.push({ p: [c.x, -0.5 - colH / 2, c.z], s: [VOXEL, colH, VOXEL], faces: exposedSides(c.x, c.z, roof) });
+  const sbH = TOWER_DEPTH + SETBACK_Y;
+  for (const c of vox.setback) {
+    walls.push({ p: [c.x, SETBACK_Y - sbH / 2, c.z], s: [VOXEL, sbH, VOXEL], faces: exposedSides(c.x, c.z, both) });
+    tops.push({ p: [c.x, SETBACK_Y, c.z], s: [VOXEL, 0, VOXEL], faces: ["py"], color: TOP });
+  }
+  for (const t of skyline) {
+    walls.push({ p: [t.x, (t.top + STREET_Y) / 2, t.z], s: [t.w, t.top - STREET_Y, t.d], faces: SIDES });
+    tops.push({ p: [t.x, t.top, t.z], s: [t.w, 0, t.d], faces: ["py"], color: TOP });
+  }
+  return {
+    floor,
+    wall: mergeBoxes(walls),
+    top: mergeBoxes(tops),
+    solid: mergeBoxes(vox.solids),
+    glow: mergeBoxes([...vox.glows, ...skylineGlows(skyline)]),
+  };
+}
+
+function disposeCity(g: CityGeometries) {
+  g.floor.dispose();
+  g.wall.dispose();
+  g.top.dispose();
+  g.solid.dispose();
+  g.glow.dispose();
+}
+
+function CityMeshes({ geo, onFloorClick }: { geo: CityGeometries; onFloorClick: (e: ThreeEvent<MouseEvent>) => void }) {
+  const { wallMat, floorMat, plainMat, glowMat } = useSharedCityMaterials();
+  return (
+    <group>
+      <mesh geometry={geo.floor} material={floorMat} onClick={onFloorClick} />
+      <mesh geometry={geo.wall} material={wallMat} />
+      <mesh geometry={geo.top} material={plainMat} />
+      <mesh geometry={geo.solid} material={plainMat} />
+      <mesh geometry={geo.glow} material={glowMat} />
+    </group>
+  );
+}
+
 export function VoxelCity({
   area,
   accentFor,
@@ -242,68 +307,65 @@ export function VoxelCity({
   accentFor: (zone: Zone) => string;
   skylineCount: number;
   onFloorClick: (e: ThreeEvent<MouseEvent>) => void;
-  /** Keep only background towers fully inside this square (streamed districts, so neighbours never overlap). */
+  /** Keep only background towers fully inside this square. */
   clip?: Bounds;
 }) {
   // Hub accent can change with the real-world tint, so key the build on it.
   const accentKey = area.zones.map((z) => accentFor(z)).join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- accentKey captures accentFor's output
-  const vox = useMemo(() => buildVoxelArea(area, accentFor), [area, accentKey]);
-  const skyline = useMemo(() => {
-    const all = [...buildSkyline(area, skylineCount), ...buildUnderCity(area)];
-    return clip ? all.filter((t) => t.x - t.w / 2 >= clip.minX && t.x + t.w / 2 <= clip.maxX && t.z - t.d / 2 >= clip.minZ && t.z + t.d / 2 <= clip.maxZ) : all;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clip is compared by value
-  }, [area, skylineCount, clip?.minX, clip?.maxX, clip?.minZ, clip?.maxZ]);
-
-  const floorGeo = useDisposable(
-    () =>
-      mergeBoxes(
-        vox.cells.map((c) => ({
-          p: [c.x, -0.25, c.z],
-          s: [VOXEL, 0.5, VOXEL],
-          color: c.corridor ? ROOF_COLORS.corridor : c.walk ? ((Math.floor(c.x) + Math.floor(c.z)) & 1 ? ROOF_COLORS.walkA : ROOF_COLORS.walkB) : ROOF_COLORS.band,
-        })),
-        ["py"],
-      ),
-    [vox],
+  const geo = useMemo(
+    () => buildCityGeometries(area, accentFor, skylineCount, clip),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- accentKey captures accentFor's output; clip is compared by value
+    [area, accentKey, skylineCount, clip?.minX, clip?.maxX, clip?.minZ, clip?.maxZ],
   );
+  useEffect(() => () => disposeCity(geo), [geo]);
+  return <CityMeshes geo={geo} onFloorClick={onFloorClick} />;
+}
 
-  const { wallGeo, topGeo } = useMemo(() => {
-    const roof = new Set(vox.cells.map((c) => `${c.x},${c.z}`));
-    const sb = new Set(vox.setback.map((c) => `${c.x},${c.z}`));
-    const both = new Set([...roof, ...sb]);
-    const walls: GeoBox[] = [];
-    const tops: GeoBox[] = [];
-    const colH = TOWER_DEPTH;
-    for (const c of vox.columns) walls.push({ p: [c.x, -0.5 - colH / 2, c.z], s: [VOXEL, colH, VOXEL], faces: exposedSides(c.x, c.z, roof) });
-    const sbH = TOWER_DEPTH + SETBACK_Y;
-    for (const c of vox.setback) {
-      walls.push({ p: [c.x, SETBACK_Y - sbH / 2, c.z], s: [VOXEL, sbH, VOXEL], faces: exposedSides(c.x, c.z, both) });
-      tops.push({ p: [c.x, SETBACK_Y, c.z], s: [VOXEL, 0, VOXEL], faces: ["py"], color: TOP });
+/** One district's inputs for StreamedCity. `area` must be stable per district (districtArea caches it). */
+export type StreamedPart = { key: string; area: Area; clip: Bounds };
+
+/**
+ * The streamed Sprawl as five draw calls in total, however many districts are
+ * loaded. Each district's geometry is built once and cached by key; when the
+ * set of districts changes the cached pieces are concatenated per family
+ * (a cheap buffer copy, no re-meshing) and the previous merge is freed.
+ */
+export function StreamedCity({
+  parts,
+  accentFor,
+  onFloorClick,
+}: {
+  parts: readonly StreamedPart[];
+  accentFor: (zone: Zone) => string;
+  onFloorClick: (e: ThreeEvent<MouseEvent>) => void;
+}) {
+  const cache = useRef(new Map<string, { area: Area; geo: CityGeometries }>());
+  // Read through a ref so a new accentFor identity never forces a re-merge; only a change of districts does.
+  const accent = useRef(accentFor);
+  accent.current = accentFor;
+  const merged = useMemo(() => {
+    const next = new Map<string, { area: Area; geo: CityGeometries }>();
+    for (const p of parts) {
+      const hit = cache.current.get(p.key);
+      next.set(p.key, hit && hit.area === p.area ? hit : { area: p.area, geo: buildCityGeometries(p.area, accent.current, 0, p.clip) });
     }
-    for (const t of skyline) {
-      walls.push({ p: [t.x, (t.top + STREET_Y) / 2, t.z], s: [t.w, t.top - STREET_Y, t.d], faces: SIDES });
-      tops.push({ p: [t.x, t.top, t.z], s: [t.w, 0, t.d], faces: ["py"], color: TOP });
-    }
-    return { wallGeo: mergeBoxes(walls), topGeo: mergeBoxes(tops) };
-  }, [vox, skyline]);
-  useEffect(() => () => wallGeo.dispose(), [wallGeo]);
-  useEffect(() => () => topGeo.dispose(), [topGeo]);
-
-  const solidGeo = useDisposable(() => mergeBoxes(vox.solids), [vox]);
-  const glowGeo = useDisposable(() => mergeBoxes([...vox.glows, ...skylineGlows(skyline)]), [vox, skyline]);
-
-  const { wallMat, floorMat, plainMat, glowMat } = useSharedCityMaterials();
-
-  return (
-    <group>
-      <mesh geometry={floorGeo} material={floorMat} onClick={onFloorClick} />
-      <mesh geometry={wallGeo} material={wallMat} />
-      <mesh geometry={topGeo} material={plainMat} />
-      <mesh geometry={solidGeo} material={plainMat} />
-      <mesh geometry={glowGeo} material={glowMat} />
-    </group>
-  );
+    // Free districts that left (or were rebuilt) before the cache forgets them.
+    for (const [k, v] of cache.current) if (next.get(k) !== v) disposeCity(v.geo);
+    cache.current = next;
+    const list = [...next.values()].map((v) => v.geo);
+    const cat = (pick: (g: CityGeometries) => THREE.BufferGeometry) => mergeGeometries(list.map(pick)) ?? new THREE.BufferGeometry();
+    return { floor: cat((g) => g.floor), wall: cat((g) => g.wall), top: cat((g) => g.top), solid: cat((g) => g.solid), glow: cat((g) => g.glow) } satisfies CityGeometries;
+  }, [parts]);
+  useEffect(() => () => disposeCity(merged), [merged]);
+  // Cached per-district geometry is only referenced by the cache; free it all on unmount.
+  useEffect(() => {
+    const c = cache.current;
+    return () => {
+      for (const v of c.values()) disposeCity(v.geo);
+      c.clear();
+    };
+  }, []);
+  return <CityMeshes geo={merged} onFloorClick={onFloorClick} />;
 }
 
 /** Rooftop caps, antenna tips and vertical neon signs on skyline towers. */

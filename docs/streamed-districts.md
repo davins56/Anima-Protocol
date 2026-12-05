@@ -73,5 +73,5 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
 - Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
 - Districts beyond the loaded block are empty space, hidden partly by the fog.
   A cheap far-away skyline per district would fill the horizon.
-- Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
+- Draw calls are merged: `StreamedCity` (in `voxel/VoxelCity.tsx`) builds each district's five geometries once (`buildCityGeometries`), caches them by district key, and concatenates the cached pieces whenever the loaded set changes. The whole block is five city draw calls plus the walkways, however many districts are loaded. The cost moved to the moment a row of districts changes: one buffer concatenation per family, no re-meshing.
 - Building a new row happens in one frame. If the stats overlay shows a hitch when crossing a border, spread the work over a few frames.
