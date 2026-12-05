@@ -68,6 +68,12 @@ export function useErrandLog(characterId: string | null, enabled: boolean) {
     setNote(null);
     setListServer({ killed: false, disabled: false });
     void refresh();
+    return () => {
+      // Closing the desk or switching companion drops any late list response,
+      // so it can't refill the log or start following after the desk is off.
+      gen.current += 1;
+      pendingAdopt.current = [];
+    };
   }, [refresh]);
 
   const server = {
