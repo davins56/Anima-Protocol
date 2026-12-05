@@ -176,7 +176,8 @@ export type SearchHistoryItem = {
  * Empty when the search_audit table isn't there yet.
  */
 export async function searchHistory(userId: string, characterId: string, limit = 20): Promise<SearchHistoryItem[]> {
-  const n = Math.max(1, Math.min(50, Math.floor(Number(limit)) || 20));
+  const asked = Math.floor(Number(limit));
+  const n = Number.isNaN(asked) ? 20 : Math.max(1, Math.min(50, asked));
   try {
     const { rows } = await getPool().query<{ id: string; query: string; status: string; result_count: number; results: unknown; created_at: Date }>(
       `SELECT id, query, status, result_count, results, created_at FROM search_audit
@@ -190,12 +191,12 @@ export async function searchHistory(userId: string, characterId: string, limit =
       status: String(r.status || ""),
       result_count: Number(r.result_count) || 0,
       results: (Array.isArray(r.results) ? r.results : [])
-        .slice(0, 5)
         .map((x) => {
           const o = (x && typeof x === "object" ? x : {}) as { title?: unknown; url?: unknown };
           return { title: String(o.title || "").slice(0, 200), url: String(o.url || "") };
         })
-        .filter((x) => /^https?:\/\//i.test(x.url)),
+        .filter((x) => /^https?:\/\//i.test(x.url))
+        .slice(0, 5),
       created_at: new Date(r.created_at).toISOString(),
     }));
   } catch (err) {

@@ -54,7 +54,7 @@ router.get("/history", async (req, res) => {
   try {
     const c = await ownedCompanion(userId, id);
     if (!c) return void res.status(404).json({ error: "Companion not found" });
-    res.json({ searches: await searchHistory(userId, id, Number(req.query.limit) || 20) });
+    res.json({ searches: await searchHistory(userId, id, req.query.limit === undefined ? 20 : Number(req.query.limit)) });
   } catch (err) {
     console.warn("[search] history failed:", (err as Error)?.message);
     res.status(500).json({ error: "Search history failed" });

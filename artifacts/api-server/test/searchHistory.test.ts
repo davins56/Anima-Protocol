@@ -49,8 +49,20 @@ describe("searchHistory", () => {
     const [item] = await searchHistory("u1", "c1");
     expect(item).toMatchObject({ id: "a1", query: "tide tables", status: "ok", result_count: 7, created_at: "2026-12-05T10:00:00.000Z" });
     expect(item.results[0]).toEqual({ title: "Tides", url: "https://noaa.gov/t" });
-    expect(item.results.every((r) => r.url.startsWith("https://"))).toBe(true);
-    expect(item.results.length).toBeLessThanOrEqual(5);
+    // Unsafe links are dropped before the cap, so they don't use up a slot.
+    expect(item.results.map((r) => r.url)).toEqual([
+      "https://noaa.gov/t",
+      "https://e.example/0",
+      "https://e.example/1",
+      "https://e.example/2",
+      "https://e.example/3",
+    ]);
+  });
+
+  it("clamps an explicit limit of 0 to 1 and uses 20 when the limit isn't a number", async () => {
+    await searchHistory("u1", "c1", 0);
+    await searchHistory("u1", "c1", Number("abc"));
+    expect(queries.map((q) => q.params[2])).toEqual([1, 20]);
   });
 
   it("is empty when the table isn't there yet", async () => {

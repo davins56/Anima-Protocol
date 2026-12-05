@@ -25,6 +25,7 @@ describe("usePastSearches", () => {
     finishOld({ ok: true, searches: [{ id: "old", query: "q1", status: "ok", result_count: 0, results: [], created_at: "" }] });
     await new Promise((r) => setTimeout(r, 0));
     expect(result.current.searches.map((s) => s.id)).toEqual(["new"]);
+    expect(list.mock.calls.map((c) => c[0])).toEqual(["c1", "c2"]);
   });
 
   it("never shows the previous companion's searches after a switch", async () => {

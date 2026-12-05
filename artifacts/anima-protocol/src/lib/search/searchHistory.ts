@@ -56,13 +56,18 @@ export async function listPastSearches(
       return {
         ok: false,
         status: res.status,
-        message: res.status === 404 ? "Search history isn't available on this server yet." : "Couldn't load past searches.",
+        message: res.status === 404
+            ? "Couldn't find past searches for this Anima. It may not be yours, or this server doesn't list them yet."
+            : "Couldn't load past searches.",
       };
     }
     const json = (await res.json().catch(() => null)) as { searches?: unknown } | null;
-    const list = Array.isArray(json?.searches) ? json.searches : [];
-    return { ok: true, searches: list.map(clean).filter((s): s is PastSearch => !!s) };
-  } catch {
+    if (!Array.isArray(json?.searches)) return { ok: false, status: res.status, message: "Couldn't load past searches." };
+    return { ok: true, searches: json.searches.map(clean).filter((s): s is PastSearch => !!s) };
+  } catch (err) {
+    // A missing sign-in keeps its own message ("Not signed in…").
+    const e = err as { status?: number; message?: string } | null;
+    if (e?.status === 401 && e.message) return { ok: false, status: 401, message: e.message };
     return { ok: false, status: 0, message: "Couldn't reach the server." };
   }
 }

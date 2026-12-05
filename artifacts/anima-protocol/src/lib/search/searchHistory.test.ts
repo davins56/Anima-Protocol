@@ -45,7 +45,22 @@ describe("listPastSearches", () => {
   it("says when the server has no history route yet", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse(404, {}));
     const res = await listPastSearches("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
-    expect(res).toMatchObject({ ok: false, status: 404, message: expect.stringMatching(/isn't available/) });
+    expect(res).toMatchObject({ ok: false, status: 404, message: expect.stringMatching(/may not be yours/) });
+  });
+
+  it("treats a body without a searches list as an error, not an empty history", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { oops: true }));
+    const res = await listPastSearches("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res).toMatchObject({ ok: false });
+  });
+
+  it("keeps the sign-in message when the session has expired", async () => {
+    const { requireChatAuthHeaders } = await import("@/api/animaApi");
+    vi.mocked(requireChatAuthHeaders).mockRejectedValueOnce(Object.assign(new Error("Not signed in"), { status: 401 }));
+    const fetchImpl = vi.fn();
+    const res = await listPastSearches("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res).toEqual({ ok: false, status: 401, message: "Not signed in" });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("reports a network failure", async () => {
