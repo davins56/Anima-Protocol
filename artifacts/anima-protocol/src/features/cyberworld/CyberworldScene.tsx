@@ -34,7 +34,9 @@ import { pathEndpoints, zoneEdgeDistance, type Area, type AreaDecor, type Portal
 import { NEON, roofZone } from "./voxel/voxel";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mergeBoxes, STREET_Y, StreamedCity, VoxelCity, type StreamedPart } from "./voxel/VoxelCity";
-import { districtArea, districtBounds } from "./districts/districts";
+import { DISTRICT_SIZE, districtArea, districtBounds, districtCentre } from "./districts/districts";
+import { FarSkyline } from "./voxel/FarSkyline";
+import { buildFarSkyline } from "./voxel/farSkyline";
 import { useStreamedArea } from "./districts/useStreamedArea";
 import { nearestTraveller, type Traveller } from "./journey/journeys";
 import { FeatureBoundary } from "./gl/FeatureBoundary";
@@ -952,16 +954,26 @@ const CAMERA_FOV = 34;
 
 const SKYLINE_COUNT: Record<string, number> = { low: 60, medium: 120, high: 170 };
 
+/** How far the far skyline reaches past the loaded block, and where the fog ends so it stays visible. */
+const FAR_SKYLINE_DEPTH = 90;
+const STREAMED_FOG_FAR = 210;
+
 function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier, onStreamedArea }: SceneProps & { quality: Quality }) {
   const player = useRef<THREE.Group>(null);
   const pos = useRef<Vec2>(spawn);
   // Streamed areas swap in the districts around the player; everything below
   // (collision, routes, portals, rendering) uses `area`, the loaded part.
-  const { live: area, districts } = useStreamedArea(base, spawn, pos, onStreamedArea);
+  const { live: area, districts, centre } = useStreamedArea(base, spawn, pos, onStreamedArea);
   const streamParts = useMemo<StreamedPart[] | null>(
     () => districts?.map((d) => ({ key: d.key, area: districtArea(d, base.theme), clip: districtBounds(d) })) ?? null,
     [districts, base.theme],
   );
+  // Towers past the loaded block, rebuilt only when the block moves a district.
+  const farTowers = useMemo(() => {
+    if (!centre || !base.stream) return null;
+    const half = (base.stream.radius + 0.5) * DISTRICT_SIZE;
+    return buildFarSkyline({ seed: base.stream.seed, centre: districtCentre(centre[0], centre[1]), innerHalf: half, outerHalf: half + FAR_SKYLINE_DEPTH });
+  }, [centre, base.stream]);
   // Controller state: eased velocity, smoothed heading, ground speed for the body.
   const vel = useRef({ x: 0, z: 0 });
   const heading = useRef(Math.PI);
@@ -1135,7 +1147,7 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
   return (
     <>
       <color attach="background" args={[SKY]} />
-      <fog attach="fog" args={[haze, 40, 130]} />
+      <fog attach="fog" args={[haze, 40, districts ? STREAMED_FOG_FAR : 130]} />
       <hemisphereLight args={["#8C7CFF", "#FF8A4C", 1.1 * light]} />
       <ambientLight intensity={0.35 * light} color="#8B7BFF" />
       {/* Warm key from one side, cool rim from the other: the orange/violet split of the reference. */}
@@ -1155,6 +1167,7 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
       ) : (
         <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
       )}
+      {farTowers && farTowers.length > 0 && <FarSkyline towers={farTowers} />}
       {districts && <StreamedWalkways area={area} onFloorClick={onFloorClick} />}
       {!districts && area.paths.map((path) => {
         const ends = pathEndpoints(area, path);

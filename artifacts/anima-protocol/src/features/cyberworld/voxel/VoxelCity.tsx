@@ -205,7 +205,7 @@ function createCityMaterials(): CityMaterials {
   };
 }
 
-function useSharedCityMaterials(): CityMaterials {
+export function useSharedCityMaterials(): CityMaterials {
   shared ??= createCityMaterials();
   const mine = shared;
   useEffect(() => {
