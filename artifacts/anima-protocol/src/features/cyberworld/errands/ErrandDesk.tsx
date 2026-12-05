@@ -6,7 +6,7 @@
  *  - "Log": the companion's tool_action_log, newest first, with No / Stop, and
  *    Confirm behind a second review step for anything that changes the world.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ToolActionCard from "@/components/chat/ToolActionCard";
 import { animaClient } from "@/api/animaClient";
@@ -141,6 +141,10 @@ export function ErrandDesk({
   const [fields, setFields] = useState<ErrandFields>({});
   const [handing, setHanding] = useState(false);
   const [handError, setHandError] = useState<string | null>(null);
+  // The Anima currently picked; a hand-off that finishes after the pick changed is dropped.
+  const whoRef = useRef(who);
+  whoRef.current = who;
+  useEffect(() => setHandError(null), [who]);
   const [reviewing, setReviewing] = useState<string | null>(null);
 
   useEffect(() => {
@@ -166,6 +170,7 @@ export function ErrandDesk({
     setHandError(null);
     const sid = await errandSessionId(anima);
     setHanding(false);
+    if (whoRef.current !== anima.id) return;
     if (!sid) {
       setHandError(`Couldn't open a chat with ${anima.name}. Try again in a moment.`);
       return;
