@@ -22,7 +22,10 @@ export function useGamepadButtons(onPress: (code: string) => unknown): void {
     const tick = () => {
       raf = 0;
       const pads = connectedPads();
-      if (!pads.some((p) => p?.connected)) return; // Sleep until a pad connects.
+      if (!pads.some((p) => p?.connected)) {
+        held = new Set(); // A button still down when a pad reconnects counts as a new press.
+        return; // Sleep until a pad connects.
+      }
       const r = newPresses(pads, held);
       held = r.held;
       if (document.visibilityState !== "hidden") {
