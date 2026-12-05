@@ -5,7 +5,8 @@ import { createRoot } from "react-dom/client";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/api/animaClient", () => ({ animaClient: { entities: { Character: { update: vi.fn() } } } }));
+const stores = vi.hoisted(() => ({ Character: { update: vi.fn() }, Anima: { update: vi.fn() } }));
+vi.mock("@/api/animaClient", () => ({ animaClient: { entities: stores } }));
 vi.mock("@/lib/voice/elevenLabsVoices", () => ({
   fetchElevenLabsVoices: async () => ({ voices: [{ voice_id: "v1", name: "Rachel" }], error: null }),
 }));
@@ -46,7 +47,7 @@ describe("RosterVoiceButton", () => {
     await act(async () => {
       el.querySelector("[data-testid='pick-v1']").click();
     });
-    expect(update).toHaveBeenCalledWith("c1", { elevenlabs_voice_id: "v1" });
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }), { elevenlabs_voice_id: "v1" });
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: "c1", elevenlabs_voice_id: "v1" }));
   });
 
@@ -67,5 +68,21 @@ describe("RosterVoiceButton", () => {
       el.querySelector("[data-testid='roster-voice-toggle']").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
     expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("saves an Anima companion to the Anima store, not Character", async () => {
+    stores.Anima.update.mockResolvedValue({});
+    const el = render(<RosterVoiceButton character={{ id: "a1", name: "Serenity", _isAnima: true }} />);
+    act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    expect(stores.Anima.update).toHaveBeenCalledWith("a1", { elevenlabs_voice_id: "v1" });
+    expect(stores.Character.update).not.toHaveBeenCalled();
+  });
+
+  it("shows no voice button on bundled starters that have no saved row", () => {
+    const el = render(<RosterVoiceButton character={{ id: "s1", name: "Starter", _bundled: true }} />);
+    expect(el.querySelector("[data-testid='roster-voice']")).toBeNull();
   });
 });

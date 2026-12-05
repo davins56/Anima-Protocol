@@ -7,13 +7,20 @@ import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
 
 const stop = (e) => e.stopPropagation();
 
+/** Save to the store the row came from: Anima companions live in Anima, not Character. */
+function defaultUpdate(character, patch) {
+  const entity = character?._isAnima || character?._storeEntity === "Anima" ? "Anima" : "Character";
+  return animaClient.entities[entity].update(character.id, patch);
+}
+
 /**
  * "Voice" on a character card in the roster: pick an ElevenLabs voice for the
  * character without opening the full edit form. The picker's play buttons
  * preview each voice from ElevenLabs' own sample (no TTS cost). Choosing a
- * voice saves it at once.
+ * voice saves it at once. Bundled starters shown while the store is offline
+ * have no saved row, so they get no button (saving would create a bare row).
  */
-export default function RosterVoiceButton({ character, onSaved, update = animaClient.entities.Character.update }) {
+export default function RosterVoiceButton({ character, onSaved, update = defaultUpdate }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [voiceName, setVoiceName] = useState("");
@@ -40,7 +47,7 @@ export default function RosterVoiceButton({ character, onSaved, update = animaCl
     }
     setSaving(true);
     try {
-      await update(character.id, { elevenlabs_voice_id: nextId || "" });
+      await update(character, { elevenlabs_voice_id: nextId || "" });
       onSaved?.({ ...character, elevenlabs_voice_id: nextId || "" });
       toast.success(nextId ? `Voice saved for ${character.name}.` : `Voice removed from ${character.name}.`);
       setOpen(false);
@@ -50,6 +57,8 @@ export default function RosterVoiceButton({ character, onSaved, update = animaCl
       setSaving(false);
     }
   };
+
+  if (!character?.id || character._bundled) return null;
 
   return (
     <div

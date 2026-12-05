@@ -5,12 +5,16 @@ import { speakToAnima } from '@/components/voice/speakToAnima';
 // Say once per page load why the ElevenLabs voice was not used, so a robotic
 // device voice is never a silent mystery (missing key, quota, metering, …).
 let fallbackNoticeShown = false;
-export function noticeDeviceVoiceFallback(reason) {
+export function noticeDeviceVoiceFallback(reason, usedDevice = true) {
   if (fallbackNoticeShown) return;
   fallbackNoticeShown = true;
   const why = String(reason || 'unknown error').replace(/^TTS failed:\s*/, '').slice(0, 200);
   try {
-    toast.warning(`Couldn't use the ElevenLabs voice (${why}). Using your device's voice instead.`);
+    toast.warning(
+      usedDevice
+        ? `Couldn't use the ElevenLabs voice (${why}). Using your device's voice instead.`
+        : `Couldn't use the ElevenLabs voice (${why}).`,
+    );
   } catch {
     /* toasts unavailable */
   }
@@ -133,9 +137,10 @@ export function useEmotionalVoice() {
 
     const fallback = (reason) => {
       if (runRef.current !== run) return;
-      noticeDeviceVoiceFallback(reason);
       if (audioRef.current === audio) audioRef.current = null;
-      if (!speakOnDevice(text, run)) {
+      const usedDevice = speakOnDevice(text, run);
+      noticeDeviceVoiceFallback(reason, usedDevice);
+      if (!usedDevice) {
         setIsPlaying(false);
         setError(reason || 'Voice replay failed');
       }
