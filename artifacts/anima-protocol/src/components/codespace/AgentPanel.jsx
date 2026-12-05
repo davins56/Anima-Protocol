@@ -167,7 +167,7 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
             <p className="font-mono text-[10px] text-primary/50">{pendingApproval.detail}</p>
           )}
           {pendingApproval.preview && (
-            <pre className="max-h-32 overflow-auto bg-black/60 border border-primary/10 p-2 font-mono text-[10px] text-primary/70 whitespace-pre-wrap break-words">
+            <pre className="max-h-48 overflow-auto bg-black/60 border border-primary/10 p-2 font-mono text-[10px] text-primary/70 whitespace-pre-wrap break-words">
               {pendingApproval.preview}
             </pre>
           )}

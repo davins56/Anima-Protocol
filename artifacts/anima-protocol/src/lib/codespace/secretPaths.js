@@ -7,8 +7,7 @@ export function isSecretPath(path = "") {
     name === ".env" ||
     name.startsWith(".env.") ||
     /\.(pem|key|p12|pfx)$/.test(name) ||
-    name === "id_rsa" ||
-    name === "id_ed25519" ||
+    /^id_[a-z0-9_]+$/.test(name) ||
     name === ".npmrc" ||
     name === "credentials.json"
   );

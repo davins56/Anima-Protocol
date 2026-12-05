@@ -34,6 +34,7 @@ describe("approval gate", () => {
     for (const p of [".env", "app/.env.local", "id_rsa", "server.pem", "x/credentials.json", ".npmrc"]) {
       expect(isSecretPath(p)).toBe(true);
     }
+    for (const p of ["id_ecdsa", "id_dsa", "id_ed25519"]) expect(isSecretPath(p)).toBe(true);
     expect(isSecretPath("src/environment.js")).toBe(false);
   });
 });
@@ -52,5 +53,16 @@ describe("approval previews", () => {
     // never skipped, even when the file is not loaded or the text does not match
     expect(approvalFor("edit_file", { path: "a.js", old_text: "zzz", new_text: "2" }, files).kind).toBe("write");
     expect(approvalFor("edit_file", { path: "unloaded.js", old_text: "x", new_text: "y" }, files).kind).toBe("write");
+  });
+});
+
+describe("approval preview length", () => {
+  it("shows a long file in full and says plainly when something is cut", () => {
+    const long = "line\n".repeat(1000); // 5,000 chars: well over the old 1,200 cut
+    const card = approvalFor("write_file", { path: "n.js", content: long }, []);
+    expect(card.preview).toBe(long);
+    const huge = "x".repeat(30000);
+    const cut = approvalFor("write_file", { path: "n.js", content: huge }, []);
+    expect(cut.preview).toContain("10000 more characters not shown");
   });
 });
