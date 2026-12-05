@@ -37,8 +37,11 @@ export function useElevenLabsTTS() {
   const [isEnabled, setIsEnabled] = useState(false);
   const audioRef = useRef(null);
   const releaseTapRef = useRef(null);
+  // Each speak/stop bumps this, so a slow TTS reply for an older request is dropped.
+  const genRef = useRef(0);
 
   const stop = useCallback(() => {
+    genRef.current += 1;
     releaseTapRef.current?.();
     releaseTapRef.current = null;
     if (audioRef.current) {
@@ -52,6 +55,7 @@ export function useElevenLabsTTS() {
   const speak = useCallback(async (text, voiceId, intensity = 5, emotion = null) => {
     if (!isEnabled || !text) return;
     stop();
+    const gen = genRef.current;
 
     const clean = stripMarkup(text);
     if (!clean) return;
@@ -65,6 +69,7 @@ export function useElevenLabsTTS() {
         emotion,
       });
 
+      if (gen !== genRef.current) return; // Superseded by a newer speak or a stop.
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
