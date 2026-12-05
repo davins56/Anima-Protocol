@@ -21,8 +21,11 @@ router.use(["/tts", "/voices"], (req, res, next) => {
   next();
 });
 
-const DEFAULT_VOICE_ID =
-  process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+// Read per request: a Cloudflare Secrets Store binding reaches process.env only
+// during request handling, after this module was imported.
+function defaultVoiceId(): string {
+  return process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+}
 
 // Per-emotion expressiveness modifiers applied on top of intensity.
 const EMOTION_TUNE: Record<string, { stability: number; style: number }> = {
@@ -110,7 +113,7 @@ router.post("/tts", async (req, res) => {
   const charge = metered.charge;
   try {
     const r = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${voice_id || DEFAULT_VOICE_ID}`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${voice_id || defaultVoiceId()}`,
       {
         method: "POST",
         headers: {

@@ -61,8 +61,13 @@ export default function CharacterVoiceConfig({ sessionId }) {
       const { audioUrl } = await speakToAnima({ text: testDialogue, voiceId: selectedVoice });
       if (audioUrl) {
         const audio = new Audio(audioUrl);
-        audio.onended = () => URL.revokeObjectURL(audioUrl);
-        await audio.play();
+        const release = () => URL.revokeObjectURL(audioUrl);
+        audio.onended = release;
+        audio.onerror = release;
+        await audio.play().catch((err) => {
+          release();
+          throw err;
+        });
       }
     } catch (err) {
       console.error("Error playing voice:", err);
