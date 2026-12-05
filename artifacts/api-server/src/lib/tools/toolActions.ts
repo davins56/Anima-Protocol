@@ -515,8 +515,6 @@ export async function decideAction(
     if (args.requestHash !== conf.request_hash) return { ok: false, http: 412, error: "changed", action: cur.frame };
     const kill = await killState(store, args.userId, env);
     if (kill.killed) return { ok: false, http: 423, error: "killed", killed: true, action: cur.frame };
-    const executor = getToolExecutor(last.tool);
-    if (!executor) return { ok: false, http: 501, error: "not_available", action: cur.frame };
     // Permission and the daily limit may have changed while the card was open.
     const perm = (await store.getPermissions(args.userId, conf.character_id)).find((p) => p.tool === last.tool);
     let refusal: string | null = null;
@@ -539,6 +537,8 @@ export async function decideAction(
       const after = await currentFrame(store, args.userId, args.actionId);
       return { ok: false, http: 409, error: "already_decided", action: after?.frame };
     }
+    const executor = getToolExecutor(last.tool);
+    if (!executor) return { ok: false, http: 501, error: "not_available", action: cur.frame };
     const decided = await store.decideConfirmation(args.userId, conf.id, "confirmed");
     if (!decided) {
       const after = await currentFrame(store, args.userId, args.actionId);

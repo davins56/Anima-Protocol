@@ -340,6 +340,7 @@ describe("review fixes", () => {
     expect((await call("PUT", "/settings", { character_id: CHAR, tools: { tool: "web_read" } })).status).toBe(400);
     const dup = await call("PUT", "/settings", { character_id: CHAR, tools: [{ tool: "web_read", enabled: true }, { tool: "web_read", daily_limit: 2 }] });
     expect(dup).toMatchObject({ status: 400, json: { error: "duplicate_tool" } });
+    expect((await call("PUT", "/settings", { character_id: CHAR, tools: [{ tool: "web_read", enabled: "false" }] })).status).toBe(400);
   });
 });
 

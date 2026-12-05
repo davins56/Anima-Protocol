@@ -456,11 +456,18 @@ export function createMemoryToolStore(now: () => number = Date.now): MemoryToolS
           (k) => first[k] !== row[k],
         )
       ) {
-        throw new Error("memory store: event must keep the opening row's user, turn and tool");
+        throw new ToolLogConflictError("anima: event must keep the opening row's user, turn and tool");
       }
       const needsTurn = row.trigger_kind !== "settings_test";
-      if (needsTurn ? !row.turn_id || !row.conversation_id || row.user_message_id !== `${row.turn_id}:user` : row.turn_id || row.tool !== "webhook") {
+      if (
+        needsTurn
+          ? !row.turn_id || !row.conversation_id || row.user_message_id !== `${row.turn_id}:user`
+          : row.turn_id || row.conversation_id || row.user_message_id || row.tool !== "webhook"
+      ) {
         throw new Error("memory store: tool_action_log_needs_turn");
+      }
+      if (row.event === "confirmation_required" && !row.confirmation_id) {
+        throw new Error("memory store: tool_action_log_confirmation_link");
       }
       if (row.confirmation_id) {
         const c = store.confirmations.find((x) => x.id === row.confirmation_id);

@@ -48,7 +48,7 @@ Client: `artifacts/anima-protocol/src/lib/tools/toolsApi.ts`. Off unless the Wor
 
 Frame: `{ action_id, tool, turn_id, user_message_id, character_id, seq, event, summary, reason, confirmation?, result?, created_at }`. `confirmation` (webhook and browser only) is `{ id, action_kind, expires_at, request_hash, target, payload_summary, amount, currency, status }`.
 
-Errors: `400 character_id_required`, `invalid_tool`, `duplicate_tool`, `invalid_daily_limit` or `invalid` for a bad body; `401 auth`; `503 tools_disabled`; `503 tools_schema_missing` until the migration is applied; `404 not_found` (also for another user's action); `409 already_decided`; `410 expired`; `412 changed` (hash differs or is malformed); `423 killed` with `killed: true` (confirm only: deny and stop still work); `501 not_available` when no executor is registered for the tool; `500 error` otherwise.
+Errors: `400 character_id_required`, `invalid_tool`, `duplicate_tool`, `invalid_daily_limit` or `invalid` for a bad body; `401 auth`; `503 tools_disabled`; `503 tools_schema_missing` until the migration is applied; `404 not_found` (also for another user's action); `409 already_decided`; `410 expired`; `412 changed` (on confirm: hash differs or is malformed; deny ignores the hash); `423 killed` with `killed: true` (confirm only: deny and stop still work); `501 not_available` when no executor is registered for the tool; `500 error` otherwise.
 
 A confirm re-checks the companion's permission and daily limit; if either fails now, the action is denied (`not_allowed` or `limit`) instead of run. Stop also reaches a run on another Worker isolate: the executor checks the log every second and aborts once it sees `stopped`.
 

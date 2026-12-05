@@ -178,6 +178,9 @@ export function createToolsRouter(deps: ToolsRouterDeps = {}): IRouter {
         const tool = String(u.tool ?? "") as ToolName;
         if (!(TOOL_NAMES as readonly string[]).includes(tool)) return void res.status(400).json({ error: "invalid_tool" });
         if (planned.some((p) => p.tool === tool)) return void res.status(400).json({ error: "duplicate_tool" });
+        if ((u.enabled !== undefined && typeof u.enabled !== "boolean") || (u.confirm_all !== undefined && typeof u.confirm_all !== "boolean")) {
+          return void res.status(400).json({ error: "invalid" });
+        }
         const prev = current.find((p) => p.tool === tool);
         const limit = u.daily_limit === undefined ? (prev?.daily_limit ?? null) : u.daily_limit;
         if (limit !== null && !(Number.isInteger(limit) && (limit as number) >= 0 && (limit as number) <= 500)) {
