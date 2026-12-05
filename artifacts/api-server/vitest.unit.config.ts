@@ -68,6 +68,7 @@ export default defineConfig({
       "test/characterResearch.test.ts",
       "test/dialogueVariety.test.ts",
       "test/replyFormatting.test.ts",
+      "test/actTags.test.ts",
       // Deepnet slice rules (#757): pure, no Postgres.
       "test/deepnetCore.test.ts",
       "test/deepnetRoute.test.ts",

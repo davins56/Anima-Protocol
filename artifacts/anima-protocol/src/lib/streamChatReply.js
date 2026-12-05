@@ -8,6 +8,7 @@ import {
   stripStageMarkers,
   stripStageMarkersStreaming,
 } from "./machineTags";
+import { normalizeAct, stripActTags, stripActTagsStreaming } from "./actTags";
 
 const EMPTY_REPLY_MESSAGE =
   "The companion returned an empty reply. Please try again.";
@@ -64,9 +65,13 @@ function rememberChatClientTrace(err, trace) {
  * `{ tool }` frame is handed to the caller. Off by default; today's client
  * ignores those frames, as before.
  *
- * @param {{ onDelta?: (accumulated: string) => void, onFirstToken?: (accumulated: string) => void, onStatus?: (event: object) => void, onAffect?: (frame: unknown) => void, stripTags?: boolean, stripStage?: boolean, onScene?: (frame: { scene_plan?: unknown, scene_event?: unknown }) => void, onTool?: (frame: unknown) => void }} [hooks]
+ * With `onAct` each `{ act }` frame (ACT expression tag, ANIMA_ACT_TAGS) is
+ * handed over as `{ expression, duration, motion?, at }`, in order with the
+ * text, so the caller can change the face on that sentence.
+ *
+ * @param {{ onDelta?: (accumulated: string) => void, onFirstToken?: (accumulated: string) => void, onStatus?: (event: object) => void, onAffect?: (frame: unknown) => void, stripTags?: boolean, stripStage?: boolean, onScene?: (frame: { scene_plan?: unknown, scene_event?: unknown }) => void, onTool?: (frame: unknown) => void, onAct?: (act: import("./actTags").Act) => void }} [hooks]
  */
-export async function streamChatReply(events, { onDelta, onFirstToken, onStatus, onAffect, stripTags = false, stripStage = false, onScene, onTool } = {}) {
+export async function streamChatReply(events, { onDelta, onFirstToken, onStatus, onAffect, stripTags = false, stripStage = false, onScene, onTool, onAct } = {}) {
   let content = "";
   let doneEvent = null;
   let crisisResource = null;
@@ -124,10 +129,16 @@ export async function streamChatReply(events, { onDelta, onFirstToken, onStatus,
     rafId = requestAnimationFrame(flush);
   };
 
-  const streamView = (text) =>
-    stripTags ? stripMachineTagsStreaming(text) : stripStage ? stripStageMarkersStreaming(text) : text;
-  const finalView = (text) =>
-    stripTags ? stripMachineTags(text) : stripStage ? stripStageMarkers(text) : text;
+  // ACT tags (`<|ACT {…}|>`) are always hidden: the server normally sends
+  // `{ act }` frames instead, this catches any that slip through.
+  const streamView = (text) => {
+    const shown = stripActTagsStreaming(text);
+    return stripTags ? stripMachineTagsStreaming(shown) : stripStage ? stripStageMarkersStreaming(shown) : shown;
+  };
+  const finalView = (text) => {
+    const shown = stripActTags(text);
+    return stripTags ? stripMachineTags(shown) : stripStage ? stripStageMarkers(shown) : shown;
+  };
   // #763: the server plan for this turn picked nobody (natural mode / narrator).
   let sceneNoSpeaker = false;
   let sawSceneEvent = false;
@@ -200,6 +211,16 @@ export async function streamChatReply(events, { onDelta, onFirstToken, onStatus,
           // Tool cards are UI around the reply; they never break it.
         }
       }
+      if (onAct && !event?.done && event?.act) {
+        const act = normalizeAct(event.act);
+        if (act) {
+          try {
+            onAct(act);
+          } catch {
+            // An expression is decoration; it never breaks the reply.
+          }
+        }
+      }
       if (event?.content && !event?.done) {
         replyFilter.push(event.content);
         paintVisible(streamView(replyFilter.peek()));
@@ -234,6 +255,7 @@ export async function streamChatReply(events, { onDelta, onFirstToken, onStatus,
     finished.visible,
     content,
   );
+  content = stripActTags(content);
   if (stripTags) content = stripMachineTags(content).trim();
   else if (stripStage) content = stripStageMarkers(content).trim();
   if (content && onDelta) onDelta(content);
@@ -337,6 +359,7 @@ function defaultMintTurnId() {
  *   stripStage?: boolean,
  *   onScene?: (frame: { scene_plan?: unknown, scene_event?: unknown }) => void,
  *   onTool?: (frame: unknown) => void,
+ *   onAct?: (act: import("./actTags").Act) => void,
  * }} args
  */
 export async function streamChatReplyWithTurnRetry({
@@ -352,6 +375,7 @@ export async function streamChatReplyWithTurnRetry({
   stripStage = false,
   onScene,
   onTool,
+  onAct,
 }) {
   let currentTurnId = turnId;
   let retried = false;
@@ -366,6 +390,7 @@ export async function streamChatReplyWithTurnRetry({
         ...(stripStage ? { stripStage: true } : {}),
         ...(onScene ? { onScene } : {}),
         ...(onTool ? { onTool } : {}),
+        ...(onAct ? { onAct } : {}),
       });
       if (result?.replayed && !retried) {
         retried = true;

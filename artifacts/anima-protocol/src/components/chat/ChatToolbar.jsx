@@ -22,6 +22,7 @@ export default function ChatToolbar({
   activeSession,
   characters,
   currentMood,
+  actExpression = null,
   moodIntensity,
   characterEmotions,
   inventoryItems,
@@ -122,6 +123,7 @@ export default function ChatToolbar({
             session={activeSession}
             characters={characters}
             mood={currentMood}
+            actExpression={actExpression}
             moodIntensity={moodIntensity}
             characterEmotions={characterEmotions}
             onToggleDeepMode={onToggleDeepMode}

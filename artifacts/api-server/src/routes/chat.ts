@@ -12,6 +12,7 @@ import {
   type SceneTurnStart,
 } from "../lib/scenes/scenePlanStore";
 import { StageMarkerFilter, extractStageMarkers, type StageMarker } from "../lib/scenes/scenePlan";
+import { ActTagFilter, stripActTags, type ActSegment } from "../lib/actTags";
 import {
   heardByCharacter,
   historyForCharacter,
@@ -3123,6 +3124,8 @@ router.post("/messages", async (req, res) => {
   if (sceneTurn?.frame) writeSse(res, { scene_plan: sceneTurn.frame });
   // Stage markers are held back across chunks and never shown (M9).
   const stageFilter = sceneTurn?.frame ? new StageMarkerFilter() : null;
+  // ACT tags (`<|ACT {…}|>`) never reach the bubble or the stored reply.
+  const actFilter = new ActTagFilter();
   let clientLeft: () => boolean = () => false;
   const clientWatch = watchClientLeave(res);
   clientLeft = clientWatch.left;
@@ -3961,9 +3964,27 @@ router.post("/messages", async (req, res) => {
     else telemetry.markFirstToken();
     sse.markStreaming();
     telemetry.markVisibleDelta(delta);
-    const shown = stageFilter ? stageFilter.push(delta) : delta;
+    const segments = actFilter.push(delta);
+    if (!segments.length) {
+      // Empty first-token frame, or text held back as a possible ACT tag.
+      if (!delta) writeVisible(delta);
+      return;
+    }
+    writeActSegments(segments);
+  };
+  // Stage markers come off after ACT tags; only text goes through them.
+  const writeVisible = (text: string) => {
+    const shown = stageFilter ? stageFilter.push(text) : text;
     if (stageFilter && !shown) return;
     writeSse(res, { content: shown });
+  };
+  // `{ act }` frames go out in order with the text, so the client changes
+  // the companion's face on the sentence the tag stood before.
+  const writeActSegments = (segments: ActSegment[]) => {
+    for (const segment of segments) {
+      if ("act" in segment) writeSse(res, { act: segment.act });
+      else writeVisible(segment.text);
+    }
   };
   const emitReasoning = () => writeSse(res, { status: "thinking" });
   const freeTierCascade = usesFreeTierOpenBudget();
@@ -4610,6 +4631,8 @@ router.post("/messages", async (req, res) => {
     // same ones), then the check. A reply that was only markers is a valid
     // marker-only turn: `done.visible: ""` plus its scene_event rows. The
     // stream filter's markers count too, in case the settled text lost them.
+    writeActSegments(actFilter.finish());
+    fullResponse = stripActTags(fullResponse);
     let stageMarkers: StageMarker[] = [];
     if (stageFilter) {
       const tail = stageFilter.finish();
