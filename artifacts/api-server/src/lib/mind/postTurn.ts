@@ -7,6 +7,7 @@
  * 2. Roll the conversation summary forward when enough history aged out.
  * 3. Book of Echoes: a short journal entry when the companion is the
  *    user's Anima and enough new conversation has built up.
+ * 4. Mood reading for Personal Insights on the same cadence.
  */
 import { createChatCompletionWithFailover, localOnlyProviderChain } from "../llmFailover";
 import type { MindProfile } from "./profile";
@@ -26,6 +27,13 @@ import {
   planEchoEntry,
   storeEchoEntry,
 } from "./echoJournal";
+import {
+  buildMoodMessages,
+  loadLastMoodReading,
+  parseMoodReading,
+  planMoodReading,
+  storeMoodReading,
+} from "./moodReading";
 import {
   buildFactExtractionMessages,
   loadUserFacts,
@@ -174,6 +182,29 @@ export async function writeEchoEntry(input: MindPostTurnInput): Promise<boolean>
   return true;
 }
 
+/** Personal Insights: how the user felt over the last stretch of this session. */
+export async function writeMoodReading(input: MindPostTurnInput): Promise<boolean> {
+  const [rows, last] = await Promise.all([input.loadRecentMessages(40), loadLastMoodReading(input.userId, input.sessionId)]);
+  const messages = toSummaryMessages(rows);
+  if (last === null) return false; // a reading without a seq: never guess
+  const plan = planMoodReading(messages, last ?? null);
+  if (!plan) return false;
+  const raw = await backgroundComplete(buildMoodMessages({ userName: input.userName, messages: plan.messages }), 120);
+  const reading = parseMoodReading(raw);
+  if (!reading) return false;
+  const again = await loadLastMoodReading(input.userId, input.sessionId);
+  if (typeof again === "number" && again >= plan.throughSeq) return false;
+  await storeMoodReading({
+    userId: input.userId,
+    characterId: input.characterId,
+    companionName: input.companionName || "",
+    sessionId: input.sessionId,
+    reading,
+    throughSeq: plan.throughSeq,
+  });
+  return true;
+}
+
 /** True when a background model exists to do this work. */
 export function mindPostTurnAvailable(): boolean {
   return localOnlyProviderChain().length > 0;
@@ -184,15 +215,17 @@ export async function runMindPostTurn(
   log: (msg: string, meta: Record<string, unknown>) => void = () => {},
 ): Promise<void> {
   if (!mindPostTurnAvailable()) return;
-  const [facts, summary, echo] = await Promise.allSettled([
+  const [facts, summary, echo, mood] = await Promise.allSettled([
     extractAndStoreFacts(input),
     rollSummaryForward(input),
     writeEchoEntry(input),
+    writeMoodReading(input),
   ]);
   log("chat mind post-turn", {
     turnId: input.turnId,
     factsStored: facts.status === "fulfilled" ? facts.value : `error: ${String((facts as PromiseRejectedResult).reason)}`,
     summaryRolled: summary.status === "fulfilled" ? summary.value : `error: ${String((summary as PromiseRejectedResult).reason)}`,
+    moodRead: mood.status === "fulfilled" ? mood.value : `error: ${String((mood as PromiseRejectedResult).reason)}`,
     echoWritten: echo.status === "fulfilled" ? echo.value : `error: ${String((echo as PromiseRejectedResult).reason)}`,
   });
 }

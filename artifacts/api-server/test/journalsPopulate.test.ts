@@ -7,6 +7,7 @@ import {
   planEchoEntry,
 } from "../src/lib/mind/echoJournal";
 import type { SummaryMessage } from "../src/lib/mind/rollingSummary";
+import { parseMoodReading, buildMoodMessages } from "../src/lib/mind/moodReading";
 import { recentDreamCluster, type DreamMemory } from "../src/lib/dreams/dreamCore";
 
 function convo(n: number, start = 0): SummaryMessage[] {
@@ -81,5 +82,28 @@ describe("dream fallback over recent memories", () => {
     expect(c.members.some((m) => m.content === "memory 15")).toBe(true);
     const times = c.members.map((m) => m.occurredAt);
     expect([...times].sort()).toEqual(times);
+  });
+});
+
+describe("Personal Insights mood readings", () => {
+  it("parses a reading and clamps it to the page's scale", () => {
+    expect(parseMoodReading('{"mood":"Hopeful","intensity":14,"tags":["breakthrough","bogus"],"note":"you decided to call your sister"}')).toEqual({
+      mood: "hopeful",
+      intensity: 10,
+      tags: ["breakthrough"],
+      note: "you decided to call your sister",
+    });
+  });
+
+  it("maps unknown moods to neutral and rejects unusable replies", () => {
+    expect(parseMoodReading('{"mood":"wistful","intensity":4}')?.mood).toBe("neutral");
+    expect(parseMoodReading('{"mood":"calm"}')).toBeNull();
+    expect(parseMoodReading("no idea")).toBeNull();
+  });
+
+  it("asks about the user, not the companion", () => {
+    const [sys, user] = buildMoodMessages({ userName: "Sam", messages: [{ seq: 1, role: "user", content: "rough day" }] });
+    expect(sys.content).toContain("Judge only the user");
+    expect(user.content).toBe("User: rough day");
   });
 });
