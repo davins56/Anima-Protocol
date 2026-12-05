@@ -1163,7 +1163,7 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
       ) : (
         <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
       )}
-      {farTowers && farTowers.length > 0 && <FarSkyline towers={farTowers} />}
+      {farTowers && farTowers.length > 0 && <FarSkyline towers={farTowers} facing={districtCentre(centre![0], centre![1])} />}
       {districts && <StreamedWalkways area={area} onFloorClick={onFloorClick} />}
       {!districts && area.paths.map((path) => {
         const ends = pathEndpoints(area, path);

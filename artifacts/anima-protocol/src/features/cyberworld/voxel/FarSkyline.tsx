@@ -8,15 +8,15 @@ import { mergeBoxes, skylineGlows, STREET_Y, useSharedCityMaterials } from "./Vo
 
 const TOP = "#241D48";
 
-export function FarSkyline({ towers }: { towers: readonly SkylineTower[] }) {
+export function FarSkyline({ towers, facing }: { towers: readonly SkylineTower[]; /** World point the signs face: the loaded block's centre. */ facing: readonly [number, number] }) {
   const { wallMat, plainMat, glowMat } = useSharedCityMaterials();
   const geo = useMemo(
     () => ({
       wall: mergeBoxes(towers.map((t) => ({ p: [t.x, (t.top + STREET_Y) / 2, t.z], s: [t.w, t.top - STREET_Y, t.d], faces: ["px", "nx", "pz", "nz"] }))),
       top: mergeBoxes(towers.map((t) => ({ p: [t.x, t.top, t.z], s: [t.w, 0, t.d], faces: ["py"], color: TOP }))),
-      glow: mergeBoxes(skylineGlows(towers)),
+      glow: mergeBoxes(skylineGlows(towers, facing)),
     }),
-    [towers],
+    [towers, facing],
   );
   useEffect(
     () => () => {
