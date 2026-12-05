@@ -50,3 +50,14 @@ describe("VoiceInputPanel hands-free", () => {
     expect(onSubmit).toHaveBeenCalledWith("I had a long day");
   });
 });
+
+describe("VoiceInputPanel hands-free switched on mid-sentence", () => {
+  it("feeds the words already said to the new detector", () => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    speech.transcript = "I already said this ";
+    render(<VoiceInputPanel isOpen onClose={() => {}} onSubmit={vi.fn()} isLoading={false} />);
+    fireEvent.click(screen.getByTestId("voice-hands-free"));
+    expect(detector.update).toHaveBeenLastCalledWith("I already said this ");
+  });
+});

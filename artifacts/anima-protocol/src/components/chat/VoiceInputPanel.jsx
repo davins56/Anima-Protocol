@@ -55,7 +55,8 @@ export default function VoiceInputPanel({ isOpen, onClose, onSubmit, isLoading }
       return;
     }
     detector.update(transcript + interimTranscript);
-  }, [transcript, interimTranscript, isListening, isLoading]);
+    // handsFree: switching it on mid-sentence feeds what was already said.
+  }, [transcript, interimTranscript, isListening, isLoading, handsFree]);
 
   const toggleHandsFree = () => {
     setHandsFree((on) => {
