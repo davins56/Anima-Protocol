@@ -102,6 +102,13 @@ export default function Characters() {
     [characters],
   );
 
+  // A voice picked on a card or in the bio sheet shows up in both at once.
+  const applySavedVoice = (next) => {
+    const patch = (c) => (c && c.id === next.id ? { ...c, elevenlabs_voice_id: next.elevenlabs_voice_id } : c);
+    setCharacters((prev) => prev.map(patch));
+    setBioCharacter(patch);
+  };
+
   const loadCharacters = async ({ retrySeed = false } = {}) => {
     setLoadError(null);
     setUsingBundledSeed(false);
@@ -570,12 +577,7 @@ export default function Characters() {
                   {char.personality && (
                     <p className="mt-2 text-[10px] font-mono text-primary/30 line-clamp-2 leading-relaxed">{char.personality}</p>
                   )}
-                  <RosterVoiceButton
-                    character={char}
-                    onSaved={(next) =>
-                      setCharacters((prev) => prev.map((c) => (c.id === next.id ? { ...c, elevenlabs_voice_id: next.elevenlabs_voice_id } : c)))
-                    }
-                  />
+                  <RosterVoiceButton character={char} onSaved={applySavedVoice} />
                 </div>
               </div>
             ))}
@@ -760,6 +762,7 @@ export default function Characters() {
         character={bioCharacter}
         open={!!bioCharacter}
         onClose={() => setBioCharacter(null)}
+        onVoiceSaved={applySavedVoice}
       />
     </div>
   );

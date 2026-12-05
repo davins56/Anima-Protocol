@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Fingerprint, BookOpen, ScrollText, Sparkles } from "lucide-react";
+import { X, Fingerprint, BookOpen, ScrollText, Sparkles, Mic } from "lucide-react";
 import CompanionLoreFiles from "@/components/pdf/CompanionLoreFiles";
+import RosterVoiceButton from "@/components/voice/RosterVoiceButton";
 import { motion, AnimatePresence } from "framer-motion";
 
 const CATEGORY_COLORS = {
@@ -68,7 +69,7 @@ function normalizeTraits(traits) {
  * Dossier overlay opened by tapping a character photo.
  * Surfaces biological makeup, backstory, rap-sheet, and unique details.
  */
-export default function CharacterBioSheet({ character, open = true, onClose }) {
+export default function CharacterBioSheet({ character, open = true, onClose, onVoiceSaved }) {
   useEffect(() => {
     if (!open || !character) return undefined;
     const onKey = (e) => {
@@ -95,6 +96,9 @@ export default function CharacterBioSheet({ character, open = true, onClose }) {
     traits.length > 0 ||
     character.tagline;
   const hasRapSheet = character.personality || character.speaking_style;
+  // Only where the caller can apply the saved voice (Character Library), so
+  // the sheet never shows a stale voice after a save.
+  const showVoice = Boolean(onVoiceSaved && character.id && !character._bundled);
   const uniques = [
     character.creation_method && { label: "Origin", value: String(character.creation_method).replace(/_/g, " ") },
     character.memory_depth != null && { label: "Memory Depth", value: String(character.memory_depth) },
@@ -217,6 +221,12 @@ export default function CharacterBioSheet({ character, open = true, onClose }) {
                 </Section>
               )}
 
+              {showVoice && (
+                <Section icon={Mic} title="Voice" accent="primary">
+                  <RosterVoiceButton character={character} onSaved={onVoiceSaved} />
+                </Section>
+              )}
+
               <CompanionLoreFiles
                 characterId={character.id}
                 characterName={character.name}
@@ -255,7 +265,7 @@ export default function CharacterBioSheet({ character, open = true, onClose }) {
                 </Section>
               )}
 
-              {!hasMakeup && !character.backstory && !hasRapSheet && uniques.length === 0 && !character.system_prompt && (
+              {!showVoice && !hasMakeup && !character.backstory && !hasRapSheet && uniques.length === 0 && !character.system_prompt && (
                 <p className="text-[11px] font-mono text-primary/40 text-center py-8 tracking-widest uppercase">
                   No dossier entries on file.
                 </p>

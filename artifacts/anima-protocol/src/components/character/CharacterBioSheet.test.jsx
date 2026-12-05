@@ -30,7 +30,18 @@ vi.mock("@/api/pdfDocuments", () => ({
   deletePdfDocument: vi.fn(),
 }));
 
+vi.mock("@/components/voice/RosterVoiceButton", () => ({
+  default: ({ character, onSaved }) => (
+    <button type="button" data-testid="bio-voice" onClick={() => onSaved?.({ ...character, elevenlabs_voice_id: "v1" })}>
+      voice for {character.name}
+    </button>
+  ),
+}));
+
 import CharacterBioSheet from "./CharacterBioSheet";
+
+const voiceHeading = () =>
+  Array.from(document.body.querySelectorAll("h3")).find((h) => h.textContent.trim() === "Voice");
 
 const sampleCharacter = {
   id: "char_1",
@@ -99,5 +110,27 @@ describe("CharacterBioSheet", () => {
   it("returns nothing without a character", () => {
     const { container } = renderSheet({ character: null });
     expect(document.body.textContent).toBe("");
+  });
+
+  it("shows a Voice section and passes saves to the caller", () => {
+    const onVoiceSaved = vi.fn();
+    renderSheet({ onVoiceSaved });
+    expect(voiceHeading()).toBeTruthy();
+    const picker = document.body.querySelector("[data-testid='bio-voice']");
+    expect(picker?.textContent).toContain("Korra");
+    act(() => picker.click());
+    expect(onVoiceSaved).toHaveBeenCalledWith(expect.objectContaining({ id: "char_1", elevenlabs_voice_id: "v1" }));
+  });
+
+  it("hides the Voice section for bundled starters with no saved row", () => {
+    renderSheet({ character: { ...sampleCharacter, _bundled: true }, onVoiceSaved: vi.fn() });
+    expect(voiceHeading()).toBeUndefined();
+    expect(document.body.querySelector("[data-testid='bio-voice']")).toBeNull();
+  });
+
+  it("hides the Voice section where the caller cannot apply a saved voice", () => {
+    renderSheet();
+    expect(voiceHeading()).toBeUndefined();
+    expect(document.body.querySelector("[data-testid='bio-voice']")).toBeNull();
   });
 });
