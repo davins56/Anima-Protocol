@@ -64,5 +64,7 @@ describe("helpers", () => {
     expect(fmtCount(950)).toBe("950");
     expect(fmtCount(12_340)).toBe("12.3k");
     expect(fmtCount(2_500_000)).toBe("2.5M");
+    expect(fmtCount(999_960)).toBe("1M");
+    expect(fmtCount(999.6)).toBe("1k");
   });
 });

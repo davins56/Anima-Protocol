@@ -10,7 +10,7 @@ import type { FrameStats, RenderCounters } from "./perfStats";
 export type PerfShared = {
   stats: FrameStats;
   counters: RenderCounters;
-  /** performance.now() of the first rendered frame, or null until then. */
+  /** performance.now() when the first frame starts (scene built, about to draw), or null until then. */
   firstFrameAt: number | null;
   dpr: number;
 };

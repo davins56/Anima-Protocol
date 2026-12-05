@@ -8,6 +8,16 @@ import { track } from "@/lib/analytics";
 import { budgetLevel, fmtCount, FrameStats, initialStatsOpen, shouldReportSession, STATS_STORAGE_KEY, type FrameSnapshot, type RenderCounters } from "./perfStats";
 import type { PerfShared } from "./PerfProbe";
 
+/** The page load (not an in-app navigation) was for the cyberworld itself. */
+function openedHere(): boolean {
+  try {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return !!nav && new URL(nav.name).pathname.replace(/\/+$/, "").endsWith("/cyberworld");
+  } catch {
+    return false;
+  }
+}
+
 const EMPTY_COUNTERS: RenderCounters = { calls: 0, triangles: 0, geometries: 0, textures: 0, programs: 0, heapMb: null };
 
 function readStored(): string | null {
@@ -30,18 +40,24 @@ export function usePerfSession(meta: { tier: () => string; area: () => string })
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.code !== "Backquote" || e.repeat || (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable))) return;
-      setOpen((o) => {
-        try {
-          window.localStorage.setItem(STATS_STORAGE_KEY, o ? "0" : "1");
-        } catch {
-          /* storage off: toggle still works for this visit */
-        }
-        return !o;
-      });
+      setOpen((o) => !o);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const firstOpen = useRef(true);
+  useEffect(() => {
+    // Persist only real toggles, not the initial value (which may come from ?stats).
+    if (firstOpen.current) {
+      firstOpen.current = false;
+      return;
+    }
+    try {
+      window.localStorage.setItem(STATS_STORAGE_KEY, open ? "1" : "0");
+    } catch {
+      /* storage off: toggle still works for this visit */
+    }
+  }, [open]);
 
   useEffect(() => {
     let sent = false;
@@ -53,8 +69,8 @@ export function usePerfSession(meta: { tier: () => string; area: () => string })
       sent = true;
       track("cyberworld_session_ended", {
         first_frame_ms: s.firstFrameAt == null ? null : Math.round(s.firstFrameAt - mountedAt.current),
-        // Only for a visit that opened the app here; after in-app navigation it would count time spent elsewhere.
-        page_load_ms: s.firstFrameAt == null || mountedAt.current > 15_000 ? null : Math.round(s.firstFrameAt),
+        // Only when the document itself was loaded at the world's URL; after in-app navigation it would count time spent elsewhere.
+        page_load_ms: s.firstFrameAt == null || !openedHere() ? null : Math.round(s.firstFrameAt),
         avg_fps: sum.avgFps,
         avg_frame_ms: sum.avgMs,
         over_budget_share: sum.overBudget,

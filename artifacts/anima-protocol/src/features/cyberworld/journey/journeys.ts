@@ -238,6 +238,12 @@ export function tickTraveller(world: World, t0: Traveller, ctx: TickContext): { 
     case "home": {
       // Resting at home quietly satisfies rest.
       t = { ...t, motives: satisfy(t.motives, { rest: 1 }, Math.min(1, ctx.dt / 60)) };
+      // On an errand but the desk couldn't be reached: work from home, try the desk again later.
+      if (t.errand) {
+        if (now < t.until) return { t: { ...t, thought: errandThought(t.errand), thoughtUntil: now + HOME_CHECK_MS }, events: [] };
+        const retried = goToDesk(world, t, { ...t.errand, tool: "" }, now);
+        return { t: retried.plan ? retried : { ...retried, until: now + HOME_CHECK_MS }, events: [] };
+      }
       if (now < t.until) return { t, events: [] };
       const choice = choose(world, t, ctx);
       if (!choice || choice.destination.id === t.homeZoneId) return { t: { ...t, until: now + HOME_CHECK_MS, decisions: t.decisions + 1 }, events: [] };

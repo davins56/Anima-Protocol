@@ -45,7 +45,7 @@ type Ctx = AudioContext;
 /** Where a sound comes from, and where (and which way) the player hears it from. */
 export type Ear = { x: number; z: number; /** Camera forward on the ground (unit-ish). */ fx: number; fz: number };
 
-/** Voices farther than this aren't worth playing (the panner would make them inaudible anyway). */
+/** Voices farther than this aren't played at all (the panner alone only fades them, to about 1/8 at this range). */
 export const VOICE_MAX_DISTANCE = 22;
 
 /** Stable voice pitch per companion id: 165–330 Hz, so each resident sounds like themselves. */
@@ -78,6 +78,7 @@ export class CyberworldAudio {
   private master: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private padGain: GainNode | null = null;
+  private ambienceAbort: AbortController | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private chirpTimer: ReturnType<typeof setTimeout> | null = null;
   private muted: boolean;
@@ -127,6 +128,8 @@ export class CyberworldAudio {
     if (this.chirpTimer) clearTimeout(this.chirpTimer);
     this.chirpTimer = null;
     void this.ctx?.close();
+    this.ambienceAbort?.abort();
+    this.ambienceAbort = null;
     this.ctx = this.master = this.sfxBus = this.padGain = null;
   }
 
@@ -203,7 +206,8 @@ export class CyberworldAudio {
     const url = ambienceUrl();
     if (!url) return;
     try {
-      const res = await fetch(url);
+      this.ambienceAbort = new AbortController();
+      const res = await fetch(url, { signal: this.ambienceAbort.signal });
       if (!res.ok) throw new Error(`ambience ${res.status}`);
       const data = await ctx.decodeAudioData(await res.arrayBuffer());
       if (this.ctx !== ctx) return; // disposed meanwhile

@@ -103,4 +103,5 @@ export function shouldReportSession(s: SessionSummary): boolean {
 /** Renderer counters the overlay shows (from three's WebGLRenderer.info). */
 export type RenderCounters = { calls: number; triangles: number; geometries: number; textures: number; programs: number; heapMb: number | null };
 
-export const fmtCount = (n: number) => (n >= 1e6 ? `${round1(n / 1e6)}M` : n >= 1e3 ? `${round1(n / 1e3)}k` : String(n));
+// Thresholds sit where rounding would roll over (999,950 → "1M", not "1000k").
+export const fmtCount = (n: number) => (n >= 999_950 ? `${round1(n / 1e6)}M` : n >= 999.5 ? `${round1(n / 1e3)}k` : String(n));
