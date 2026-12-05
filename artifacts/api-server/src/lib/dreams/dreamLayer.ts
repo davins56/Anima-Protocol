@@ -4,7 +4,7 @@
  *
  * For each companion whose last memory is older than the inactivity window
  * (default 30 min) and who hasn't dreamt since, cluster recent embedded
- * memories, synthesize one abstract, non-literal dream and append it to
+ * memories (or, with no tight cluster, take the strongest recent ones), synthesize one abstract, non-literal dream and append it to
  * `dreams`, linked to the current identity core. Nothing is updated or deleted.
  */
 import { getPool } from "@workspace/db";
@@ -22,6 +22,7 @@ import {
   parseDreamCompletion,
   parseVector,
   pickDreamCluster,
+  recentDreamCluster,
   templateDream,
   type DreamConfig,
   type DreamMemory,
@@ -70,13 +71,12 @@ async function loadDreamMemories(userId: string, characterId: string, cfg: Dream
      FROM memory_events e
      WHERE e.user_id = $1 AND e.character_id = $2
        AND e.occurred_at > now() - ($3::float8 * interval '1 hour')
-       AND e.embedding IS NOT NULL
        AND e.event_type = ANY($4::text[])
        AND NOT EXISTS (
          SELECT 1 FROM memory_events r
          WHERE r.event_type = 'retraction' AND r.user_id = e.user_id
            AND r.payload ->> 'target_event_id' = e.id::text)
-     ORDER BY e.occurred_at ASC
+     ORDER BY e.occurred_at DESC
      LIMIT 160`,
     [userId, characterId, cfg.lookbackHours, DREAMABLE_TYPES],
   );
@@ -88,7 +88,8 @@ async function loadDreamMemories(userId: string, characterId: string, cfg: Dream
       emotionalWeight: Number(r.emotional_weight) || 0.5,
       occurredAt: new Date(r.occurred_at).toISOString(),
     }))
-    .filter((m) => m.embedding.length);
+    .filter((m) => m.content)
+    .reverse();
 }
 
 /** Per-companion "Let her dream" setting. No row (or no table yet) means enabled. */
@@ -110,7 +111,10 @@ export async function dreamFor(userId: string, characterId: string, cfg = dreamC
   if (!(await dreamingEnabledFor(userId, characterId))) return null;
   const memories = await loadDreamMemories(userId, characterId, cfg);
   if (memories.length < cfg.minEvents) return null;
-  const cluster = pickDreamCluster(clusterMemories(memories, cfg.clusterThreshold));
+  // Embedded memories cluster by meaning; without a tight cluster (or before
+  // the embedder has caught up) she dreams over her strongest recent ones.
+  const cluster =
+    pickDreamCluster(clusterMemories(memories, cfg.clusterThreshold)) ?? recentDreamCluster(memories, cfg.minEvents);
   if (!cluster) return null;
   const sources = cluster.members.map((m) => m.content);
   const themes = extractThemes(sources);

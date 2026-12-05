@@ -123,6 +123,30 @@ export function pickDreamCluster(clusters: DreamCluster[]): DreamCluster | null 
   return [...ok].sort((a, b) => b.weight - a.weight || b.cohesion - a.cohesion)[0];
 }
 
+/**
+ * When no two memories are close enough to cluster (or none are embedded
+ * yet), dream over the strongest of the most recent ones instead, so a
+ * companion with something to dream about always can. Members stay in time
+ * order; cohesion is 0 because nothing was clustered.
+ */
+export function recentDreamCluster(memories: DreamMemory[], minEvents: number, size = 6): DreamCluster | null {
+  const recent = [...memories]
+    .filter((m) => String(m.content || "").trim())
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+    .slice(-Math.max(size * 2, minEvents));
+  if (recent.length < minEvents) return null;
+  const strongest = new Set(
+    [...recent].sort((a, b) => b.emotionalWeight - a.emotionalWeight || b.occurredAt.localeCompare(a.occurredAt)).slice(0, size),
+  );
+  const members = recent.filter((m) => strongest.has(m));
+  return {
+    members,
+    centroid: [],
+    cohesion: 0,
+    weight: members.reduce((a, m) => a + 0.5 + m.emotionalWeight, 0),
+  };
+}
+
 const STOP = new Set(
   ("a an and are as at be been but by can could did do does for from had has have he her hers him his how i if in into is it its " +
     "just me my no not of on or our she so some that the their them then there they this to too up us was we were what when where " +

@@ -5,6 +5,8 @@
  *
  * 1. Extract durable user facts → memory_events notes (kind user_fact).
  * 2. Roll the conversation summary forward when enough history aged out.
+ * 3. Book of Echoes: a short journal entry when the companion is the
+ *    user's Anima and enough new conversation has built up.
  */
 import { createChatCompletionWithFailover, localOnlyProviderChain } from "../llmFailover";
 import type { MindProfile } from "./profile";
@@ -16,6 +18,14 @@ import {
   storeSessionSummary,
   type SummaryMessage,
 } from "./rollingSummary";
+import {
+  buildEchoMessages,
+  loadAnima,
+  loadLastEcho,
+  parseEchoEntry,
+  planEchoEntry,
+  storeEchoEntry,
+} from "./echoJournal";
 import {
   buildFactExtractionMessages,
   loadUserFacts,
@@ -127,6 +137,43 @@ export async function rollSummaryForward(input: MindPostTurnInput): Promise<bool
   return Boolean(id);
 }
 
+/**
+ * Book of Echoes entry for this stretch of conversation. Only for the user's
+ * own Animas, and never for therapy / adult / out-of-earshot turns
+ * (`factScope: "companion"` marks those as private).
+ */
+export async function writeEchoEntry(input: MindPostTurnInput): Promise<boolean> {
+  if ((input.factScope ?? "user") !== "user") return false;
+  const anima = await loadAnima(input.userId, input.characterId);
+  if (!anima) return false;
+  const [rows, last] = await Promise.all([input.loadRecentMessages(40), loadLastEcho(input.userId, input.sessionId)]);
+  const messages = toSummaryMessages(rows);
+  // Entries the old client wrote carry a message count, not a seq: start after the newest of them.
+  const lastSeq = last ? (last.throughSeq ?? (messages.length ? Math.max(...messages.map((m) => m.seq)) - 1 : null)) : null;
+  const plan = planEchoEntry(messages, lastSeq);
+  if (!plan) return false;
+  const raw = await backgroundComplete(
+    buildEchoMessages({ companionName: anima.name || input.companionName, messages: plan.messages }),
+    200,
+  );
+  const parsed = parseEchoEntry(raw);
+  if (!parsed) return false;
+  // Re-check: a parallel turn may have written this stretch meanwhile.
+  const again = await loadLastEcho(input.userId, input.sessionId);
+  if (again?.throughSeq != null && again.throughSeq >= plan.throughSeq) return false;
+  await storeEchoEntry({
+    userId: input.userId,
+    animaId: input.characterId,
+    animaName: anima.name || input.companionName || "",
+    sessionId: input.sessionId,
+    entry: parsed.entry,
+    theme: parsed.theme,
+    throughSeq: plan.throughSeq,
+    messageCount: messages.length,
+  });
+  return true;
+}
+
 /** True when a background model exists to do this work. */
 export function mindPostTurnAvailable(): boolean {
   return localOnlyProviderChain().length > 0;
@@ -137,10 +184,15 @@ export async function runMindPostTurn(
   log: (msg: string, meta: Record<string, unknown>) => void = () => {},
 ): Promise<void> {
   if (!mindPostTurnAvailable()) return;
-  const [facts, summary] = await Promise.allSettled([extractAndStoreFacts(input), rollSummaryForward(input)]);
+  const [facts, summary, echo] = await Promise.allSettled([
+    extractAndStoreFacts(input),
+    rollSummaryForward(input),
+    writeEchoEntry(input),
+  ]);
   log("chat mind post-turn", {
     turnId: input.turnId,
     factsStored: facts.status === "fulfilled" ? facts.value : `error: ${String((facts as PromiseRejectedResult).reason)}`,
     summaryRolled: summary.status === "fulfilled" ? summary.value : `error: ${String((summary as PromiseRejectedResult).reason)}`,
+    echoWritten: echo.status === "fulfilled" ? echo.value : `error: ${String((echo as PromiseRejectedResult).reason)}`,
   });
 }
