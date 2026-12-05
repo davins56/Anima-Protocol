@@ -129,6 +129,23 @@ export default function CyberworldPage() {
     if (nearId) sfx.near();
   }, [nearId, sfx]);
 
+  // Residents "speak" in 3D when a new thought appears or they turn to greet you: heard from where they stand.
+  const lastThought = useRef<Record<string, string | null>>({});
+  const greeting = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const p = telemetry.current;
+    const ear = { x: p.x, z: p.z, fx: p.view?.x ?? -1, fz: p.view?.z ?? -1 };
+    for (const v of journeyViews) {
+      const newThought = !!v.thought && v.thought !== lastThought.current[v.id];
+      lastThought.current[v.id] = v.thought;
+      const greets = v.mode === "greet";
+      const newGreet = greets && !greeting.current.has(v.id);
+      if (greets) greeting.current.add(v.id);
+      else greeting.current.delete(v.id);
+      if (v.areaId === area.id && (newThought || newGreet)) sfx.voice(v.id, { x: v.pos[0], z: v.pos[1] }, ear, v.thought ?? "hello there");
+    }
+  }, [journeyViews, area.id, telemetry, sfx]);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2200);

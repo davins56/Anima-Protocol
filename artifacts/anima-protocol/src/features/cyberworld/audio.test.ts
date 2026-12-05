@@ -62,3 +62,29 @@ describe("cyberworld audio prefs", () => {
     }
   });
 });
+
+describe("3D voices", () => {
+  it("gives each resident a stable pitch in the voice range", async () => {
+    const { voicePitch } = await import("./audio");
+    expect(voicePitch("echo")).toBe(voicePitch("echo"));
+    expect(voicePitch("echo")).not.toBe(voicePitch("nova"));
+    for (const id of ["a", "bb", "serenity", "x".repeat(40)]) {
+      expect(voicePitch(id)).toBeGreaterThanOrEqual(165);
+      expect(voicePitch(id)).toBeLessThanOrEqual(330);
+    }
+  });
+
+  it("babbles 3 to 6 syllables by line length", async () => {
+    const { syllablesFor } = await import("./audio");
+    expect(syllablesFor("")).toBe(3);
+    expect(syllablesFor("x".repeat(60))).toBe(5);
+    expect(syllablesFor("x".repeat(500))).toBe(6);
+  });
+
+  it("uses a licensed ambience track only when one is configured", async () => {
+    const { ambienceUrl } = await import("./audio");
+    expect(ambienceUrl({})).toBeNull();
+    expect(ambienceUrl({ VITE_CYBERWORLD_AMBIENCE_URL: "  " })).toBeNull();
+    expect(ambienceUrl({ VITE_CYBERWORLD_AMBIENCE_URL: "/audio/night-city.ogg" })).toBe("/audio/night-city.ogg");
+  });
+});

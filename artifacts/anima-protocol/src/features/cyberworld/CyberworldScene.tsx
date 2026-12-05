@@ -60,7 +60,7 @@ const PLATFORM_Y = 0;
 export type MoveInput = { x: number; z: number };
 
 /** Live player state the scene writes every frame (read by the minimap HUD). */
-export type PlayerTelemetry = { x: number; z: number; heading: number; moving: boolean; speed?: number };
+export type PlayerTelemetry = { x: number; z: number; heading: number; moving: boolean; speed?: number; /** Camera forward on the ground, for 3D sound. */ view?: { x: number; z: number } };
 
 export type SceneTint = { accent: string; gridCell: string; gridSection: string; fog: string; light: number };
 export type SceneNode = { id: string; position: Vec2; color: string; revealed: boolean; big: boolean };
@@ -948,7 +948,8 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
     }
     g.rotation.y = heading.current;
     pos.current = next;
-    telemetry.current = { x: next[0], z: next[1], heading: heading.current, moving, speed: groundSpeed.current };
+    camera.getWorldDirection(tmpForward);
+    telemetry.current = { x: next[0], z: next[1], heading: heading.current, moving, speed: groundSpeed.current, view: { x: tmpForward.x, z: tmpForward.z } };
     g.position.set(next[0], PLATFORM_Y, next[1]);
     if (controls.current) {
       controls.current.target.set(next[0], 1, next[1]);

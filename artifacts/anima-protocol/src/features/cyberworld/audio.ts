@@ -42,6 +42,30 @@ export function footstepInterval(speed: number): number {
 
 type Ctx = AudioContext;
 
+/** Where a sound comes from, and where (and which way) the player hears it from. */
+export type Ear = { x: number; z: number; /** Camera forward on the ground (unit-ish). */ fx: number; fz: number };
+
+/** Voices farther than this aren't worth playing (the panner would make them inaudible anyway). */
+export const VOICE_MAX_DISTANCE = 22;
+
+/** Stable voice pitch per companion id: 165–330 Hz, so each resident sounds like themselves. */
+export function voicePitch(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return 165 + ((h >>> 0) % 1000) * 0.165;
+}
+
+/** Number of babble syllables for a line (3–6), from its length. */
+export function syllablesFor(text: string): number {
+  return Math.max(3, Math.min(6, Math.round(text.trim().length / 12)));
+}
+
+/** Licensed ambience track (optional): a build-time URL; procedural pad only when unset. */
+export function ambienceUrl(env: Record<string, unknown> | undefined = import.meta.env): string | null {
+  const raw = String(env?.VITE_CYBERWORLD_AMBIENCE_URL ?? "").trim();
+  return raw ? raw : null;
+}
+
 /** AudioContext constructor if this browser has one (Safari < 14.1 only has webkitAudioContext); null otherwise. */
 export function audioContextCtor(win: unknown): (new () => AudioContext) | null {
   const w = win as { AudioContext?: unknown; webkitAudioContext?: unknown } | undefined;
@@ -53,6 +77,7 @@ export class CyberworldAudio {
   private ctx: Ctx | null = null;
   private master: GainNode | null = null;
   private sfxBus: GainNode | null = null;
+  private padGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private chirpTimer: ReturnType<typeof setTimeout> | null = null;
   private muted: boolean;
@@ -102,7 +127,7 @@ export class CyberworldAudio {
     if (this.chirpTimer) clearTimeout(this.chirpTimer);
     this.chirpTimer = null;
     void this.ctx?.close();
-    this.ctx = this.master = this.sfxBus = null;
+    this.ctx = this.master = this.sfxBus = this.padGain = null;
   }
 
   private build() {
@@ -169,7 +194,98 @@ export class CyberworldAudio {
     sfxBus.gain.value = 0.5;
     sfxBus.connect(master);
 
-    Object.assign(this, { ctx, master, sfxBus, noiseBuf: buf });
+    Object.assign(this, { ctx, master, sfxBus, noiseBuf: buf, padGain });
+    void this.loadAmbience(ctx, master);
+  }
+
+  /** Loop the licensed ambience track (if configured) and tuck the synth pad under it. */
+  private async loadAmbience(ctx: AudioContext, master: GainNode) {
+    const url = ambienceUrl();
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`ambience ${res.status}`);
+      const data = await ctx.decodeAudioData(await res.arrayBuffer());
+      if (this.ctx !== ctx) return; // disposed meanwhile
+      const src = ctx.createBufferSource();
+      src.buffer = data;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g).connect(master);
+      src.start();
+      g.gain.setTargetAtTime(0.35, ctx.currentTime, 1.5);
+      this.padGain?.gain.setTargetAtTime(0.012, ctx.currentTime, 1.5);
+    } catch (e) {
+      console.warn("[cyberworld] ambience track unavailable, using the synth pad:", e);
+    }
+  }
+
+  /**
+   * A resident "speaks": a short synthesized babble at their spot in the
+   * world, placed in 3D (HRTF) relative to the player and the camera, so it
+   * comes from the left / right / behind and fades with distance.
+   */
+  voice(id: string, at: { x: number; z: number }, ear: Ear, text = "") {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus || this.muted || ctx.state !== "running") return;
+    if (Math.hypot(at.x - ear.x, at.z - ear.z) > VOICE_MAX_DISTANCE) return;
+    const t0 = ctx.currentTime;
+    this.placeListener(ctx, ear);
+    const panner = ctx.createPanner();
+    panner.panningModel = "HRTF";
+    panner.distanceModel = "inverse";
+    panner.refDistance = 3;
+    panner.maxDistance = VOICE_MAX_DISTANCE;
+    panner.rolloffFactor = 1.1;
+    setPos(panner, at.x, 1.6, at.z, t0);
+    panner.connect(this.sfxBus);
+    const base = voicePitch(id);
+    const n = syllablesFor(text);
+    const SYL = 0.085;
+    for (let i = 0; i < n; i++) {
+      const t = t0 + i * (SYL + 0.025);
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      // Gentle sentence contour: rises, then falls at the end.
+      const contour = 1 + 0.12 * Math.sin((i / Math.max(1, n - 1)) * Math.PI) - (i === n - 1 ? 0.08 : 0);
+      o.frequency.setValueAtTime(base * contour * (0.96 + Math.random() * 0.08), t);
+      const formant = ctx.createBiquadFilter();
+      formant.type = "bandpass";
+      formant.Q.value = 6;
+      formant.frequency.setValueAtTime(650 + Math.random() * 1300, t);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.18, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + SYL);
+      o.connect(formant).connect(g).connect(panner);
+      o.start(t);
+      o.stop(t + SYL + 0.02);
+    }
+    // Free the panner once the line is over.
+    setTimeout(() => panner.disconnect(), (n * (SYL + 0.025) + 0.3) * 1000);
+  }
+
+  private placeListener(ctx: AudioContext, ear: Ear) {
+    const L = ctx.listener;
+    const fl = Math.hypot(ear.fx, ear.fz) || 1;
+    const fx = ear.fx / fl, fz = ear.fz / fl;
+    const t = ctx.currentTime;
+    if (L.positionX) {
+      L.positionX.setValueAtTime(ear.x, t);
+      L.positionY.setValueAtTime(1.6, t);
+      L.positionZ.setValueAtTime(ear.z, t);
+      L.forwardX.setValueAtTime(fx, t);
+      L.forwardY.setValueAtTime(0, t);
+      L.forwardZ.setValueAtTime(fz, t);
+      L.upX.setValueAtTime(0, t);
+      L.upY.setValueAtTime(1, t);
+      L.upZ.setValueAtTime(0, t);
+    } else {
+      // Older Safari / Firefox: the deprecated setters.
+      (L as unknown as { setPosition(x: number, y: number, z: number): void }).setPosition(ear.x, 1.6, ear.z);
+      (L as unknown as { setOrientation(...a: number[]): void }).setOrientation(fx, 0, fz, 0, 1, 0);
+    }
   }
 
   private scheduleChirp() {
@@ -254,4 +370,12 @@ export class CyberworldAudio {
     this.tone(180, 0.6, 0.04, "sawtooth", 1400);
     this.noiseBurst(0.7, 0.08, 300, 4000);
   }
+}
+
+function setPos(p: PannerNode, x: number, y: number, z: number, t: number) {
+  if (p.positionX) {
+    p.positionX.setValueAtTime(x, t);
+    p.positionY.setValueAtTime(y, t);
+    p.positionZ.setValueAtTime(z, t);
+  } else (p as unknown as { setPosition(x: number, y: number, z: number): void }).setPosition(x, y, z);
 }
