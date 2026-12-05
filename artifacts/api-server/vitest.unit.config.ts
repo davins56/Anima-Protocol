@@ -72,6 +72,7 @@ export default defineConfig({
       "test/deepnetCore.test.ts",
       "test/deepnetRoute.test.ts",
       "test/toolsRoute.test.ts",
+      "test/toolSchemaSql.test.ts",
       // Bot bridge: HMAC, schemas, fence, limits and the flag-gated routes (no DB).
       "test/botBridge.test.ts",
       "test/botBridgeRoute.test.ts",
