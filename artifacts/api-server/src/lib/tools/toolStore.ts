@@ -257,7 +257,6 @@ export function createPostgresToolStore(
   const now = opts.now ?? Date.now;
   let ready: boolean | null = null;
   let lastCreateFailure = 0;
-  let creating: Promise<void> | null = null;
   const countTables = async () => {
     const { rows } = await pool().query<{ n: number }>(TOOL_TABLES_PRESENT_SQL);
     return Number(rows[0]?.n);
@@ -269,18 +268,17 @@ export function createPostgresToolStore(
       // Cache only the positive answer so applying the migration needs no restart.
       if ((await countTables()) === 4) return (ready = true);
       if (!autoCreate || now() - lastCreateFailure < SCHEMA_RETRY_MS) return false;
-      creating ??= (async () => {
-        try {
-          await pool().query(TOOLS_SCHEMA_BOOTSTRAP_SQL);
-          console.info("[tools] created the tool tables (20261111020000_tools_guardrails.sql)");
-        } catch (err) {
-          lastCreateFailure = now();
-          console.warn("[tools] could not create the tool tables:", (err as Error)?.message);
-        } finally {
-          creating = null;
-        }
-      })();
-      await creating;
+      // No promise shared between requests: on Workers a promise begun by
+      // one request can hang for another if the first is cancelled. The
+      // advisory lock serialises concurrent creates; a second run is a no-op.
+      try {
+        await pool().query(TOOLS_SCHEMA_BOOTSTRAP_SQL);
+        console.info("[tools] created the tool tables (20261111020000_tools_guardrails.sql)");
+      } catch (err) {
+        lastCreateFailure = now();
+        console.warn("[tools] could not create the tool tables:", (err as Error)?.message);
+        return false;
+      }
       if ((await countTables()) === 4) return (ready = true);
       return false;
     },
