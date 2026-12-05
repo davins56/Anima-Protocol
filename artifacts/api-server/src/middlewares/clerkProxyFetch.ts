@@ -58,7 +58,8 @@ function normalizeHostname(host: string | undefined): string {
 export function resolveClerkUpstreamPath(
   req: IncomingMessage & { originalUrl?: string },
 ): string {
-  const url = req.url || "";
+  // `//v1/…` from a proxy URL saved with a trailing slash → `/v1/…`.
+  const url = (req.url || "").replace(/^\/{2,}/, "/");
   if (
     url.startsWith("/v1/") ||
     url.startsWith("/v1") ||
@@ -71,7 +72,9 @@ export function resolveClerkUpstreamPath(
   const marker = CLERK_PROXY_PATH;
   const markerIndex = original.indexOf(marker);
   if (markerIndex >= 0) {
-    const suffix = original.slice(markerIndex + marker.length);
+    const suffix = original
+      .slice(markerIndex + marker.length)
+      .replace(/^\/{2,}/, "/");
     return suffix.startsWith("/") ? suffix : `/${suffix}`;
   }
 

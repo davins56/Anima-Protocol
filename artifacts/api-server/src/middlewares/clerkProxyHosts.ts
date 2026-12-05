@@ -8,6 +8,19 @@ import { readRuntimeEnv } from "../lib/cloudflareEnv";
 
 export const CLERK_PROXY_PATH = "/api/__clerk";
 
+/**
+ * Clerk Dashboard → Domains → Proxy URL is saved as `…/api/__clerk/` (with a
+ * trailing slash, matching the Clerk-Proxy-Url header we send). Clerk then
+ * builds OAuth callbacks as `/api/__clerk//v1/oauth_callback`. Collapse the
+ * slashes right after the proxy prefix so that path reaches FAPI as
+ * `/api/__clerk/v1/oauth_callback`. Returns null when nothing changes.
+ */
+export function collapseClerkProxyPathname(pathname: string): string | null {
+  const prefix = `${CLERK_PROXY_PATH}//`;
+  if (!pathname.startsWith(prefix)) return null;
+  return `${CLERK_PROXY_PATH}/${pathname.slice(prefix.length).replace(/^\/+/, "")}`;
+}
+
 /** Apex host — Clerk custom domain FAPI is clerk.anima-protocol.com. */
 export const ANIMA_APEX_HOST = "anima-protocol.com";
 
