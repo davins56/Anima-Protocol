@@ -94,7 +94,7 @@ export function classifyCommand(line = "") {
   return "unknown";
 }
 
-function lineDiff(before = "", after = "") {
+export function lineDiff(before = "", after = "") {
   const a = before.split("\n");
   const b = after.split("\n");
   const out = [];

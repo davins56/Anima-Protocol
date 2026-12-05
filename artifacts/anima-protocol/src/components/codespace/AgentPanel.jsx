@@ -10,6 +10,7 @@ const TOOL_ICON = {
   run_code: Play,
   scan_code: ScanLine,
   run_terminal: Terminal,
+  edit_file: FileCode2,
 };
 
 const TOOL_VERB = {
@@ -20,12 +21,13 @@ const TOOL_VERB = {
   run_code: "ran",
   scan_code: "scanned",
   run_terminal: "ran in terminal:",
+  edit_file: "edited",
 };
 
 // The companion / Jules AI Engineer build console: a goal input plus an in-character transcript of
 // narration and the tool steps it takes (files changing, scans, runs), so the
 // agentic loop is visible in the workspace.
-export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot, pendingApproval, onDecide }) {
+export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot, pendingApproval, onDecide, canUndo, onUndo }) {
   const [input, setInput] = useState("");
   const endRef = useRef(null);
 
@@ -177,9 +179,28 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
               Deny
             </button>
           </div>
+          {pendingApproval.kind === "write" && (
+            <button
+              onClick={() => onDecide?.(true, { allEdits: true })}
+              className="w-full px-2 py-1 border border-primary/20 text-primary/60 hover:text-primary font-mono text-[9px] tracking-[0.12em] uppercase"
+              title="Edits to workspace files only. Deletes, runs and terminal commands still ask."
+            >
+              Approve edits for the rest of this task
+            </button>
+          )}
         </div>
       )}
 
+      {canUndo && (
+        <div className="border-t border-primary/10 px-2 pt-2">
+          <button
+            onClick={onUndo}
+            className="w-full px-2 py-1 border border-amber-400/30 text-amber-300/80 hover:bg-amber-500/10 font-mono text-[9px] tracking-[0.12em] uppercase"
+          >
+            Undo this task&apos;s file changes
+          </button>
+        </div>
+      )}
       <div className="border-t border-primary/10 p-2">
         <div className="flex items-end gap-2">
           <textarea

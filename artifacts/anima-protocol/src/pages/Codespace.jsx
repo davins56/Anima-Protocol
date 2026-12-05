@@ -100,6 +100,7 @@ export default function Codespace({ isRepoMode = false }) {
   const [termLines, setTermLines] = useState([]);
   const [bottomTab, setBottomTab] = useState("console"); // console | terminal
   const [pendingApproval, setPendingApproval] = useState(null);
+  const [canUndo, setCanUndo] = useState(false);
   // Outcome of the most recent run, so a failed run can offer self-repair.
   const [lastRun, setLastRun] = useState(null);
 
@@ -110,6 +111,8 @@ export default function Codespace({ isRepoMode = false }) {
   const runSeqRef = useRef(0);
   const gateRef = useRef(null);
   const approvalRef = useRef(null);
+  const autoApproveRef = useRef(false);
+  const taskSnapshotRef = useRef(null);
   const baselineRef = useRef([]);
   const saveTimerRef = useRef(null);
   const dirtyRef = useRef(false);
@@ -508,9 +511,9 @@ export default function Codespace({ isRepoMode = false }) {
     else setTermLines((prev) => [...prev, ...res.lines].slice(-400));
   }, [runTerminalLine]);
 
-  const executeToolRaw = useCallback(async (name, args = {}) => {
+  const executeToolRaw = useCallback(async function raw(name, args = {}) {
     const findFile = (p) => filesRef.current.find((f) => f.path === p);
-    if (/^(read|write|delete|scan)_/.test(name) && isSecretPath(args.path)) {
+    if (/^(read|write|edit|delete|scan)_/.test(name) && isSecretPath(args.path)) {
       return { error: "That looks like a secret file. The assistant never reads or edits these." };
     }
     switch (name) {
@@ -556,6 +559,18 @@ export default function Codespace({ isRepoMode = false }) {
         });
         return { ok: true, path };
       }
+      case "edit_file": {
+        const path = String(args.path || "").trim();
+        const from = String(args.old_text ?? "");
+        const to = String(args.new_text ?? "");
+        const loaded = await ensureFileLoaded(path);
+        if (!loaded) return { error: "File not found." };
+        if (!from) return { error: "old_text is required." };
+        const count = loaded.content.split(from).length - 1;
+        if (count === 0) return { error: "old_text was not found. Read the file again and copy the passage exactly." };
+        if (count > 1) return { error: `old_text matches ${count} places. Include more surrounding lines so it is unique.` };
+        return raw("write_file", { path, content: loaded.content.replace(from, () => to) });
+      }
       case "scan_code": {
         const f = await ensureFileLoaded(args.path) || findFile(args.path);
         if (!f) return { error: "File not found." };
@@ -578,7 +593,8 @@ export default function Codespace({ isRepoMode = false }) {
   }, [applyFiles, ensureFileLoaded, runCode, runTerminalLine]);
 
   // Every write, delete, run and terminal command waits for the person's OK.
-  const decideApproval = useCallback((approved) => {
+  const decideApproval = useCallback((approved, opts = {}) => {
+    if (approved && opts.allEdits && !repoLiveRef.current) autoApproveRef.current = true;
     const r = approvalRef.current;
     approvalRef.current = null;
     setPendingApproval(null);
@@ -587,7 +603,10 @@ export default function Codespace({ isRepoMode = false }) {
 
   const executeTool = useCallback(async (name, args = {}) => {
     const card = approvalFor(name, args, filesRef.current);
-    if (card) {
+    // "Approve edits for this task" covers file edits in a pulled workspace only,
+    // never deletes, runs, terminal commands, or the live host tree.
+    const autoOk = card && card.kind === "write" && autoApproveRef.current && !repoLiveRef.current;
+    if (card && !autoOk) {
       const approved = await new Promise((resolve) => {
         approvalRef.current = resolve;
         setPendingApproval(card);
@@ -601,7 +620,24 @@ export default function Codespace({ isRepoMode = false }) {
     return executeToolRaw(name, args);
   }, [executeToolRaw, appendAgentLog]);
 
+  const undoTask = useCallback(() => {
+    const snap = taskSnapshotRef.current;
+    if (!snap || repoLiveRef.current) return;
+    const sessions = filesRef.current.filter((f) => isSessionPath(f.path));
+    applyFiles([...snap.map((f) => ({ ...f })), ...sessions]);
+    taskSnapshotRef.current = null;
+    setCanUndo(false);
+    appendAgentLog({ type: "msg", role: "assistant", content: "(Undid the last task's file changes.)" });
+  }, [applyFiles, appendAgentLog]);
+
   const { running, runGoal, stop: stopAgent } = useCodespaceAgent({
+    onGoalStart: () => {
+      autoApproveRef.current = false;
+      if (!repoLiveRef.current) {
+        taskSnapshotRef.current = filesRef.current.filter((f) => !isSessionPath(f.path)).map((f) => ({ ...f }));
+        setCanUndo(true);
+      }
+    },
     character: companion,
     executeTool,
     getFiles: () => filesRef.current,
@@ -1192,6 +1228,8 @@ export default function Codespace({ isRepoMode = false }) {
                 onDebugAndTroubleshoot={handleJulesTroubleshoot}
                 pendingApproval={pendingApproval}
                 onDecide={decideApproval}
+                canUndo={canUndo && !running}
+                onUndo={undoTask}
               />
             </motion.div>
           </>

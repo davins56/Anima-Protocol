@@ -12,7 +12,7 @@ import { animaClient } from "@/api/animaClient";
 import { JULES_PERSONA, executeAgentStep as executeJulesStep } from "./julesApi";
 import { toCodespaceAgentCharacter } from "./companionPicker";
 
-const MAX_STEPS = 18;
+const MAX_STEPS = 30;
 
 export function useCodespaceAgent({
   character,
@@ -21,6 +21,7 @@ export function useCodespaceAgent({
   onAssistantMessage,
   onToolEvent,
   onError,
+  onGoalStart,
 }) {
   const [running, setRunning] = useState(false);
   const stopRef = useRef(false);
@@ -33,6 +34,7 @@ export function useCodespaceAgent({
     async (goal) => {
       if (!goal || !goal.trim()) return;
       stopRef.current = false;
+      onGoalStart?.(goal);
       setRunning(true);
 
       const messages = [{ role: "user", content: goal.trim() }];
@@ -112,7 +114,7 @@ export function useCodespaceAgent({
         stopRef.current = false;
       }
     },
-    [character, executeTool, getFiles, onAssistantMessage, onToolEvent, onError],
+    [character, executeTool, getFiles, onAssistantMessage, onToolEvent, onError, onGoalStart],
   );
 
   return { running, runGoal, stop };

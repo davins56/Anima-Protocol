@@ -4,7 +4,7 @@
 // does, every single time (no "always allow"). Secret-looking files are never
 // readable by the agent at all.
 
-import { classifyCommand } from "./terminal";
+import { classifyCommand, lineDiff } from "./terminal";
 
 const READ_TOOLS = new Set([
   "list_files", "list_repo_files", "read_file", "read_repo_file", "scan_code",
@@ -35,11 +35,23 @@ export function approvalFor(name, args = {}, files = []) {
 
   if (name === "write_file" || name === "write_repo_file") {
     const content = String(args.content ?? "");
+    const diff = existing ? lineDiff(existing.content ?? "", content) : [];
     return {
       kind: "write",
       title: existing ? `Edit ${path}` : `Create ${path}`,
-      detail: `${content.split("\n").length} lines`,
-      preview: content.slice(0, 1200),
+      detail: existing ? `${diff.length} changed lines` : `${content.split("\n").length} new lines`,
+      preview: (existing ? diff.join("\n") : content).slice(0, 1500),
+    };
+  }
+  if (name === "edit_file") {
+    const from = String(args.old_text ?? "");
+    const to = String(args.new_text ?? "");
+    if (!existing || !from || !(existing.content ?? "").includes(from)) return null; // the edit itself will refuse
+    return {
+      kind: "write",
+      title: `Edit ${path}`,
+      detail: "Replace one passage",
+      preview: `- ${from.split("\n").join("\n- ")}\n+ ${to.split("\n").join("\n+ ")}`.slice(0, 1500),
     };
   }
   if (name === "delete_file" || name === "delete_repo_file") {

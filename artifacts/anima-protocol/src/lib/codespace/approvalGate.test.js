@@ -31,3 +31,18 @@ describe("approval gate", () => {
     expect(isSecretPath("src/environment.js")).toBe(false);
   });
 });
+
+describe("approval previews", () => {
+  const files = [{ path: "a.js", content: "one\ntwo\n" }];
+  it("shows a real diff for edits to an existing file", () => {
+    const card = approvalFor("write_file", { path: "a.js", content: "one\nTWO\n" }, files);
+    expect(card.preview).toContain("- 2: two");
+    expect(card.preview).toContain("+ 2: TWO");
+  });
+  it("previews edit_file and skips cards for edits that cannot apply", () => {
+    const card = approvalFor("edit_file", { path: "a.js", old_text: "two", new_text: "2" }, files);
+    expect(card.kind).toBe("write");
+    expect(card.preview).toContain("+ 2");
+    expect(approvalFor("edit_file", { path: "a.js", old_text: "zzz", new_text: "2" }, files)).toBeNull();
+  });
+});
