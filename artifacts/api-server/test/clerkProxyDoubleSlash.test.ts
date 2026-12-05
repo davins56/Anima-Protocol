@@ -61,3 +61,28 @@ describe("GitHub OAuth callback Referer", () => {
     ).toBe("preview.vercel.app");
   });
 });
+
+describe("trusted browser hosts (review follow-ups)", () => {
+  it("does not trust a 127.0.0.1.* lookalike Referer", () => {
+    expect(
+      getClerkProxyHost({
+        headers: {
+          host: "anima-protocol.com",
+          referer: "https://127.0.0.1.attacker.example/",
+        },
+      }),
+    ).toBe("anima-protocol.com");
+  });
+
+  it("prefers the known public host over a Replit backend host after a GitHub Referer", () => {
+    expect(
+      getClerkProxyHost({
+        headers: {
+          "x-forwarded-host": "anima-protocol.replit.app",
+          "x-anima-public-host": "anima-protocol.com",
+          referer: "https://github.com/",
+        },
+      }),
+    ).toBe("anima-protocol.com");
+  });
+});

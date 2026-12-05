@@ -175,8 +175,9 @@ function trustedBrowserHost(
   if (
     KNOWN_PUBLIC_HOSTS.has(normalized) ||
     isAnimaProductionHost(normalized) ||
-    isLocalDevHost(normalized) ||
-    isBackendProxyHost(normalized)
+    normalized === "localhost" ||
+    normalized.endsWith(".localhost") ||
+    normalized === "127.0.0.1"
   ) {
     return host;
   }
@@ -208,11 +209,16 @@ export function getClerkProxyHost(req: {
   if (forwarded && !isBackendProxyHost(normalizeHostname(forwarded))) {
     return forwarded;
   }
-  if (forwarded && !originHost && !refererHost) {
+  const publicHost = headerValue(req.headers["x-anima-public-host"]);
+  if (
+    forwarded &&
+    !originHost &&
+    !refererHost &&
+    !(publicHost && KNOWN_PUBLIC_HOSTS.has(normalizeHostname(publicHost)))
+  ) {
     return forwarded;
   }
 
-  const publicHost = headerValue(req.headers["x-anima-public-host"]);
   if (publicHost) {
     const normalized = normalizeHostname(publicHost);
     if (KNOWN_PUBLIC_HOSTS.has(normalized)) {
