@@ -271,6 +271,71 @@ describe("decisions", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("confirm re-checks permission and the daily limit", async () => {
+    const a = await pendingWebhook();
+    await store.upsertPermission(OWNER, CHAR, { tool: "webhook", allowed: false, confirm_all: false, daily_limit: null });
+    const c = a.frame.confirmation!;
+    const res = await call("POST", `/actions/${a.actionId}/confirm`, { confirmation_id: c.id, decision: "confirm", request_hash: c.request_hash });
+    expect(res.json).toMatchObject({ status: "denied", action: { event: "denied", reason: "not_allowed" } });
+    expect(store.log.some((r) => r.action_id === a.actionId && r.event === "started")).toBe(false);
+
+    const b = await pendingWebhook();
+    await allow("webhook", { daily_limit: 0 });
+    const cb = b.frame.confirmation!;
+    const res2 = await call("POST", `/actions/${b.actionId}/confirm`, { confirmation_id: cb.id, decision: "confirm", request_hash: cb.request_hash });
+    expect(res2.json).toMatchObject({ status: "denied", action: { reason: "limit" } });
+  });
+
+  it("later frames keep the confirmation in lists and replays", async () => {
+    const a = await pendingWebhook(async () => ({ ok: true }));
+    const c = a.frame.confirmation!;
+    await call("POST", `/actions/${a.actionId}/confirm`, { confirmation_id: c.id, decision: "confirm", request_hash: c.request_hash });
+    await new Promise((r) => setTimeout(r, 20));
+    const list = await call("GET", `/actions?character_id=${CHAR}`);
+    expect(list.json!.actions[0]).toMatchObject({ event: "succeeded", confirmation: { id: c.id, status: "confirmed" } });
+  });
+
+  it("hashes the stored (truncated) target and summary", async () => {
+    registerToolExecutor("webhook", async () => ({ ok: true }));
+    await allow("webhook");
+    const out = await startToolAction(
+      { store, env, now },
+      { userId: OWNER, characterId: CHAR, ...turn, tool: "webhook", request: {}, summary: "x", confirm: { actionKind: "send", target: "t".repeat(400), payloadSummary: "p".repeat(5000) } },
+    );
+    const { requestHash } = await import("../src/lib/tools/toolActions");
+    expect(out.frame.confirmation!.request_hash).toBe(
+      requestHash({ tool: "webhook", action_kind: "send", target: "t".repeat(300), payload_summary: "p".repeat(4000), amount: null, currency: null, request: { summary: "x" } }),
+    );
+  });
+
+  it("a stop logged elsewhere aborts the running executor", async () => {
+    let aborted = false;
+    const { actionId, frame } = await pendingWebhook(
+      ({ signal }) =>
+        new Promise((resolve) => {
+          signal.addEventListener("abort", () => {
+            aborted = true;
+            resolve({ ok: false, reason: "user_stop" });
+          });
+        }),
+    );
+    await call("POST", `/actions/${actionId}/confirm`, { confirmation_id: frame.confirmation!.id, decision: "confirm", request_hash: frame.confirmation!.request_hash });
+    // Another instance logs the stop straight into the store.
+    const rows = store.log.filter((r) => r.action_id === actionId);
+    const first = rows[0];
+    await store.appendEvent({ ...first, seq: rows.length + 1, event: "stopped", reason: "user_stop", request: {}, confirmation_id: null });
+    await new Promise((r) => setTimeout(r, 1300));
+    expect(aborted).toBe(true);
+  });
+
+  it("PUT rejects a non-array tools value and duplicate tools", async () => {
+    expect((await call("PUT", "/settings", { character_id: CHAR, tools: { tool: "web_read" } })).status).toBe(400);
+    const dup = await call("PUT", "/settings", { character_id: CHAR, tools: [{ tool: "web_read", enabled: true }, { tool: "web_read", daily_limit: 2 }] });
+    expect(dup).toMatchObject({ status: 400, json: { error: "duplicate_tool" } });
+  });
+});
+
 describe("list and preview", () => {
   it("lists the latest frame per action, newest first, scoped to the companion", async () => {
     const a = await pendingWebhook();
