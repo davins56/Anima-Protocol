@@ -1,12 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { applyToolFrame } from "@/lib/tools/toolFrames";
 
 const navigate = vi.fn();
 vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
-vi.mock("@/api/animaClient", () => ({
-  animaClient: { entities: { ChatSession: { filter: vi.fn(async () => [{ id: "s1" }]) } } },
+const sessions = vi.hoisted(() => ({
+  filter: vi.fn(async () => [{ id: "s1", character_id: "c1", mode: "solo" }] as Array<Record<string, string>>),
+  create: vi.fn(async () => ({ id: "new1" })),
 }));
+vi.mock("@/api/animaClient", () => ({ animaClient: { entities: { ChatSession: sessions } } }));
 vi.mock("@/lib/tools/toolFrames", async (orig) => ({
   ...(await orig<typeof import("@/lib/tools/toolFrames")>()),
   toolsUiEnabled: () => true,
@@ -37,7 +39,7 @@ vi.mock("./useErrandLog", () => ({
   }),
 }));
 
-import { ErrandDesk } from "./ErrandDesk";
+import { ErrandDesk, errandSessionId } from "./ErrandDesk";
 
 const animas = [{ id: "c1", name: "Nova" }];
 
@@ -57,6 +59,25 @@ describe("ErrandDesk", () => {
     expect(decide).not.toHaveBeenCalled();
   });
 
+  it("never reuses a group chat or another Anima's chat; makes one for the chosen Anima", async () => {
+    sessions.filter.mockResolvedValueOnce([
+      { id: "g1", character_id: "c1", mode: "group" },
+      { id: "x1", character_id: "c2", mode: "solo" },
+    ]);
+    expect(await errandSessionId({ id: "c1", name: "Nova" })).toBe("new1");
+    expect(sessions.create).toHaveBeenCalledWith(expect.objectContaining({ mode: "solo", character_id: "c1" }));
+  });
+
+  it("stays on the desk when no chat can be opened", async () => {
+    sessions.filter.mockResolvedValueOnce([]);
+    sessions.create.mockRejectedValueOnce(new Error("offline"));
+    render(<ErrandDesk open animas={animas} companionId={null} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Web address"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByTestId("errand-hand"));
+    await screen.findByText(/Couldn't open a chat with Nova/);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("needs a second, ticked approval before a purchase is confirmed", () => {
     render(<ErrandDesk open animas={animas} companionId="c1" onClose={() => {}} />);
     fireEvent.click(screen.getByText(/^Log/));
@@ -69,6 +90,24 @@ describe("ErrandDesk", () => {
     expect(go.disabled).toBe(false);
     fireEvent.click(go);
     expect(decide).toHaveBeenCalledWith("a1", "confirm");
+  });
+
+  it("locks Confirm once the request expires while the review is open", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "Date"] });
+    try {
+      render(<ErrandDesk open animas={animas} companionId="c1" onClose={() => {}} />);
+      fireEvent.click(screen.getByText(/^Log/));
+      fireEvent.click(screen.getByTestId("tool-confirm"));
+      fireEvent.click(screen.getByTestId("errand-confirm-tick"));
+      expect((screen.getByTestId("errand-confirm-go") as HTMLButtonElement).disabled).toBe(false);
+      act(() => {
+        vi.advanceTimersByTime(121_000);
+      });
+      expect((screen.getByTestId("errand-confirm-go") as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByTestId("errand-confirm-blocked").textContent).toMatch(/expired/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("lets No through at once", () => {

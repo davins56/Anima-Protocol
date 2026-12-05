@@ -119,11 +119,12 @@ export function buildErrandCommand(kind: ErrandKind, fields: ErrandFields): Erra
 }
 
 /**
- * Where "Hand to <Anima>" goes: the companion's latest chat when known, else
- * the chat page, with the command waiting in the box. Never sent from here.
+ * Where "Hand to <Anima>" goes: that companion's own chat, with the command
+ * waiting in the box. Never sent from here. A session id is required, since
+ * the bare /chat page would put the command in whatever chat opens next.
  */
-export function errandChatPath(command: string, characterId: string | null, sessionId?: string | null): string {
-  return dreamJournalChatPath({ sessionId: sessionId || null, characterId, prompt: command });
+export function errandChatPath(command: string, characterId: string, sessionId: string): string {
+  return dreamJournalChatPath({ sessionId, characterId, prompt: command });
 }
 
 // ── The review step before Confirm ─────────────────────────────────────────

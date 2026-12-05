@@ -26,15 +26,28 @@ import { useErrandLog } from "./useErrandLog";
 
 type Tab = "new" | "log";
 
-/** Latest chat with this companion, so the command lands in the right box. */
-async function latestSessionId(characterId: string): Promise<string | null> {
+type SessionStore = {
+  filter?: (q: Record<string, unknown>, sort?: string, limit?: number) => Promise<Array<{ id?: string; mode?: string; character_id?: string }>>;
+  create?: (row: Record<string, unknown>) => Promise<{ id?: string } | null>;
+};
+
+/**
+ * This companion's latest one-to-one chat, or a new one, so the command
+ * always lands in a chat with the Anima the person picked. Null if neither
+ * works; the desk then stays put instead of opening some other chat.
+ */
+export async function errandSessionId(anima: { id: string; name: string }): Promise<string | null> {
+  const store = (animaClient.entities as unknown as Record<string, SessionStore>).ChatSession;
   try {
-    const entities = animaClient.entities as unknown as Record<
-      string,
-      { filter?: (q: Record<string, unknown>, sort?: string, limit?: number) => Promise<Array<{ id?: string }>> }
-    >;
-    const rows = await entities.ChatSession?.filter?.({ character_id: characterId }, "-updated_date", 1);
-    return rows?.[0]?.id ?? null;
+    const rows = (await store?.filter?.({ character_id: anima.id }, "-updated_date", 5)) ?? [];
+    const solo = rows.find((r) => r?.id && r.character_id === anima.id && r.mode !== "group");
+    if (solo?.id) return solo.id;
+  } catch {
+    // Fall through to creating one.
+  }
+  try {
+    const made = await store?.create?.({ mode: "solo", character_id: anima.id, title: `Errands · ${anima.name}`, messages: [] });
+    return made?.id ?? null;
   } catch {
     return null;
   }
@@ -54,7 +67,13 @@ function ConfirmReviewBox({
   onCancel: () => void;
 }) {
   const [ticked, setTicked] = useState(false);
-  const review = confirmReview(action);
+  // Re-check expiry every second while open, so the button locks on time.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const review = confirmReview(action, now);
   if (!review) return null;
   const purchase = review.kind === "purchase";
   const locked = !ticked || !!review.blocked || killed || disabled || !!action.pending;
@@ -121,6 +140,7 @@ export function ErrandDesk({
   const [kind, setKind] = useState<ErrandKind>("read");
   const [fields, setFields] = useState<ErrandFields>({});
   const [handing, setHanding] = useState(false);
+  const [handError, setHandError] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
 
   useEffect(() => {
@@ -143,8 +163,13 @@ export function ErrandDesk({
   const hand = async () => {
     if (!built.ok || !anima || handing) return;
     setHanding(true);
-    const sid = await latestSessionId(anima.id);
+    setHandError(null);
+    const sid = await errandSessionId(anima);
     setHanding(false);
+    if (!sid) {
+      setHandError(`Couldn't open a chat with ${anima.name}. Try again in a moment.`);
+      return;
+    }
     navigate(errandChatPath(built.command, anima.id, sid));
   };
 
@@ -243,7 +268,11 @@ export function ErrandDesk({
               >
                 {handing ? "Opening chat…" : `Hand to ${anima.name} in chat`}
               </button>
+              {handError && <p className="text-red-300">{handError}</p>}
               <p className="text-[10px] text-slate-500">The errand waits in the chat box. It only starts when you press send there.</p>
+              {kind === "search" && (
+                <p className="text-[10px] text-slate-500">Search results and their sources appear in the chat itself, not in this log.</p>
+              )}
             </div>
           )}
 
