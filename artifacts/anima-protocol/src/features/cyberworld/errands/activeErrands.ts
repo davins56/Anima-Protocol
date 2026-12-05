@@ -13,17 +13,23 @@ export type ActiveErrand = {
   waiting: boolean;
 };
 
-/** Newest-first frames → one live errand per companion (the newest one). */
+/**
+ * Newest-first frames → one live errand per companion. One waiting for the
+ * person's OK wins over a running one (as on the Errand Desk); otherwise the
+ * newest wins.
+ */
 export function activeErrandsFrom(raw: readonly unknown[], now = Date.now()): Map<string, ActiveErrand> {
   const out = new Map<string, ActiveErrand>();
   for (const item of raw) {
     const f = parseToolFrame(item);
     if (!f || TERMINAL_EVENTS.has(f.event)) continue;
     const characterId = item && typeof item === "object" ? (item as Record<string, unknown>).character_id : null;
-    if (typeof characterId !== "string" || !characterId || out.has(characterId)) continue;
+    if (typeof characterId !== "string" || !characterId) continue;
     // A confirmation past its expiry is over (the Talk panel shows "Expired"), not an errand in progress.
     const waiting = f.event === "confirmation_required";
     if (waiting && !isWaitingForUser(f as ToolAction, now)) continue;
+    const seen = out.get(characterId);
+    if (seen && (seen.waiting || !waiting)) continue;
     out.set(characterId, { actionId: f.action_id, tool: f.tool, summary: f.summary, waiting });
   }
   return out;

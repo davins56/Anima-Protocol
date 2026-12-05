@@ -171,7 +171,7 @@ describe("journeys state machine", () => {
     expect(started.errand?.actionId).toBe("a1");
     expect(started.resume).toBe("travel");
     const waiting = tickTraveller(world, started, { now: T0 + 250, dt: 0.25, errand: { ...errand, waiting: true }, ...near }).t;
-    expect(statusLine(waiting, world)).toMatch(/Errand Desk|Waiting for your OK/);
+    expect(statusLine(waiting, world)).toBe("Waiting for your OK on: Read the bus timetable.");
     expect(waiting.errand?.waiting).toBe(true);
     const done = tickTraveller(world, waiting, { now: T0 + 500, dt: 0.25, errand: null, ...near }).t;
     expect(done.errand).toBeNull();

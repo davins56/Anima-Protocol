@@ -317,6 +317,7 @@ export function nearestTraveller(ts: readonly Traveller[], areaId: string, p: Ve
 /** One line for the Talk panel: what they're up to and why. */
 export function statusLine(t: Traveller, world: World): string {
   const where = areaOf(world, t.areaId)?.label ?? t.areaId;
+  if (t.errand?.waiting) return `Waiting for your OK on: ${t.errand.summary}.`;
   if (t.errand && t.plan?.destination.id === ERRAND_DESK_ID && (t.mode === "travel" || t.resume === "travel")) return "On the way to the Errand Desk to run your errand.";
   if (t.errand) return t.errand.waiting ? `Waiting for your OK on: ${t.errand.summary}.` : `Running your errand: ${t.errand.summary}.`;
   if (t.plan && (t.mode === "travel" || t.resume === "travel")) return `On the way to ${t.plan.destination.label} — ${t.plan.reason}.`;

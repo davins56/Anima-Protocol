@@ -33,7 +33,7 @@ export function PerfProbe({ shared }: { shared: MutableRefObject<PerfShared> }) 
       gl.info.autoReset = prev;
     };
   }, [gl]);
-  // Measure wall-clock between frames (dt from the clock is clamped by R3F on some paths).
+  // Measure wall-clock between frames, independent of the scene's own clamped dt.
   useFrame((_, dt) => {
     const now = performance.now();
     const s = shared.current;

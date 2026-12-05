@@ -32,6 +32,14 @@ describe("activeErrandsFrom", () => {
     expect([...m.keys()]).toEqual(["c2"]);
   });
 
+  it("prefers an older errand waiting for OK over a newer running one", () => {
+    const m = activeErrandsFrom([
+      frame({ action_id: "a2", character_id: "c1", event: "progress", summary: "Running" }),
+      frame({ action_id: "a1", character_id: "c1", tool: "webhook", event: "confirmation_required", summary: "Needs OK", confirmation: { id: "k", request_hash: "h", expires_at: "2999-01-01T00:00:00Z" } }),
+    ]);
+    expect(m.get("c1")).toMatchObject({ actionId: "a1", waiting: true });
+  });
+
   it("writes a short thought", () => {
     expect(errandThought({ summary: "Find cheap flights", waiting: false })).toBe("⌨ On your errand: Find cheap flights");
     expect(errandThought({ summary: "x".repeat(60), waiting: true })).toMatch(/^⏸ Needs your OK: x{39}…$/);

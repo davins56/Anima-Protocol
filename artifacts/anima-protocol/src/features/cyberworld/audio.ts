@@ -1,9 +1,12 @@
 /**
- * Procedural Web Audio for the cyberworld — no audio assets. A low detuned
+ * Procedural Web Audio for the cyberworld. By default no audio assets: a low detuned
  * synth pad through a slowly swept lowpass, a faint filtered-noise "data
  * hum", sparse random data chirps, plus one-shot SFX (footstep ticks,
  * proximity chime, UI blip, portal sweep). The AudioContext is only created
  * from a user gesture (autoplay policy), and muting suspends it entirely.
+ * Optionally, VITE_CYBERWORLD_AMBIENCE_URL names one looping ambience track
+ * that plays under a ducked pad; residents' voices are procedural and placed
+ * in 3D with an HRTF panner.
  */
 
 export const MUTE_STORAGE_KEY = "anima.cyberworld.muted";
@@ -210,6 +213,8 @@ export class CyberworldAudio {
       const res = await fetch(url, { signal: this.ambienceAbort.signal });
       if (!res.ok) throw new Error(`ambience ${res.status}`);
       const data = await ctx.decodeAudioData(await res.arrayBuffer());
+      // Old callback-only Safari returns nothing here; keep the pad audible then.
+      if (!data) throw new Error("decodeAudioData returned no buffer");
       if (this.ctx !== ctx) return; // disposed meanwhile
       const src = ctx.createBufferSource();
       src.buffer = data;
