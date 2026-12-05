@@ -8,9 +8,9 @@
  * plazas and rooftops in any loaded district.
  *
  * Two things follow, both handled here as pure helpers:
- * - Destinations in the Sprawl are limited to the districts next to the
- *   player (a 3×3 block), so a destination does not unload while someone is
- *   walking to it, and the whole far edge of the block stays empty.
+ * - Destinations in the Sprawl are limited, when chosen, to the districts
+ *   next to the player (a 3×3 block), so they rarely unload mid-trip. If one
+ *   does, the resident drops that plan (dropUnloadedPlan) and chooses again.
  * - A resident whose spot is no longer walkable (their district unloaded, or
  *   the player left and only the origin district remains) is taken home.
  *   Nobody can see that, because it only happens away from the player.
