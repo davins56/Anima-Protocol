@@ -15,7 +15,7 @@ import { useFrame } from "@react-three/fiber";
 import type { Area, Portal, Vec2 } from "../layout";
 import { composeSprawl, districtOf, recentre, type District, type DistrictCoord } from "./districts";
 
-export type StreamedArea = { live: Area; districts: District[] | null };
+export type StreamedArea = { live: Area; districts: District[] | null; /** District the loaded block is centred on. */ centre: DistrictCoord | null };
 
 export function useStreamedArea(area: Area, spawn: Vec2, pos: MutableRefObject<Vec2>, onChange?: (live: Area) => void): StreamedArea {
   const [centre, setCentre] = useState<DistrictCoord>(() => districtOf(spawn));
@@ -33,7 +33,7 @@ export function useStreamedArea(area: Area, spawn: Vec2, pos: MutableRefObject<V
 
   const result = useMemo<StreamedArea>(() => {
     // Plain areas pass through untouched.
-    if (!area.stream) return { live: area, districts: null };
+    if (!area.stream) return { live: area, districts: null, centre: null };
     // The registry area carries the home portal; districts place it themselves.
     const home: Omit<Portal, "position" | "radius"> | undefined = area.portals[0] && { id: area.portals[0].id, label: area.portals[0].label, color: area.portals[0].color, to: area.portals[0].to };
     const keep = area.stream.radius + 1;
@@ -41,7 +41,7 @@ export function useStreamedArea(area: Area, spawn: Vec2, pos: MutableRefObject<V
       if (Math.max(Math.abs(d.cx - centre[0]), Math.abs(d.cz - centre[1])) > keep) cache.current.delete(d.key);
     }
     const { districts, ...live } = composeSprawl({ ...area, stream: area.stream }, centre, home, cache.current);
-    return { live, districts };
+    return { live, districts, centre };
   }, [area, centre]);
 
   const notify = useRef(onChange);
