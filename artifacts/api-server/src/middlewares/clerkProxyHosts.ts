@@ -12,8 +12,8 @@ export const CLERK_PROXY_PATH = "/api/__clerk";
  * Clerk Dashboard → Domains → Proxy URL is saved as `…/api/__clerk/` (with a
  * trailing slash, matching the Clerk-Proxy-Url header we send). Clerk then
  * builds OAuth callbacks as `/api/__clerk//v1/oauth_callback`. Collapse the
- * slashes right after the proxy prefix so that path reaches FAPI as
- * `/api/__clerk/v1/oauth_callback`. Returns null when nothing changes.
+ * slashes right after the proxy prefix so it routes like
+ * `/api/__clerk/v1/oauth_callback` (FAPI then sees `/v1/oauth_callback`). Returns null when nothing changes.
  */
 export function collapseClerkProxyPathname(pathname: string): string | null {
   const prefix = `${CLERK_PROXY_PATH}//`;
@@ -160,25 +160,65 @@ export function resolveRuntimePublishableKey(req: {
   return undefined;
 }
 
+/**
+ * Origin / Referer can name a third party: GitHub's OAuth redirect lands on
+ * `/api/__clerk/v1/oauth_callback` with `Referer: https://github.com/`.
+ * Advertising that host in Clerk-Proxy-Url makes Clerk answer host_invalid.
+ * Only trust a browser-supplied host that is ours or is the request's own host.
+ */
+function trustedBrowserHost(
+  host: string | undefined,
+  req: { headers: IncomingHttpHeaders },
+): string | undefined {
+  if (!host) return undefined;
+  const normalized = normalizeHostname(host);
+  if (
+    KNOWN_PUBLIC_HOSTS.has(normalized) ||
+    isAnimaProductionHost(normalized) ||
+    normalized === "localhost" ||
+    normalized.endsWith(".localhost") ||
+    normalized === "127.0.0.1"
+  ) {
+    return host;
+  }
+  const own = [
+    headerValue(req.headers.host),
+    headerValue(req.headers["x-forwarded-host"]),
+    headerValue(req.headers["x-anima-public-host"]),
+  ].map((h) => normalizeHostname(h));
+  return own.includes(normalized) ? host : undefined;
+}
+
 export function getClerkProxyHost(req: {
   headers: IncomingHttpHeaders;
 }): string | undefined {
-  const originHost = hostFromUrl(
-    typeof req.headers.origin === "string" ? req.headers.origin : undefined,
+  const originHost = trustedBrowserHost(
+    hostFromUrl(
+      typeof req.headers.origin === "string" ? req.headers.origin : undefined,
+    ),
+    req,
   );
-  const refererHost = hostFromUrl(
-    typeof req.headers.referer === "string" ? req.headers.referer : undefined,
+  const refererHost = trustedBrowserHost(
+    hostFromUrl(
+      typeof req.headers.referer === "string" ? req.headers.referer : undefined,
+    ),
+    req,
   );
 
   const forwarded = headerValue(req.headers["x-forwarded-host"]);
   if (forwarded && !isBackendProxyHost(normalizeHostname(forwarded))) {
     return forwarded;
   }
-  if (forwarded && !originHost && !refererHost) {
+  const publicHost = headerValue(req.headers["x-anima-public-host"]);
+  if (
+    forwarded &&
+    !originHost &&
+    !refererHost &&
+    !(publicHost && KNOWN_PUBLIC_HOSTS.has(normalizeHostname(publicHost)))
+  ) {
     return forwarded;
   }
 
-  const publicHost = headerValue(req.headers["x-anima-public-host"]);
   if (publicHost) {
     const normalized = normalizeHostname(publicHost);
     if (KNOWN_PUBLIC_HOSTS.has(normalized)) {
