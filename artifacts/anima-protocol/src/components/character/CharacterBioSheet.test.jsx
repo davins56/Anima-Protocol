@@ -106,13 +106,18 @@ describe("CharacterBioSheet", () => {
   });
 
   it("shows a Voice section with the voice picker for saved characters", () => {
-    renderSheet();
+    renderSheet({ onVoiceSaved: vi.fn() });
     expect(document.body.textContent).toContain("Voice");
     expect(document.body.querySelector("[data-testid='bio-voice']")?.textContent).toContain("Korra");
   });
 
   it("hides the Voice section for bundled starters with no saved row", () => {
-    renderSheet({ character: { ...sampleCharacter, _bundled: true } });
+    renderSheet({ character: { ...sampleCharacter, _bundled: true }, onVoiceSaved: vi.fn() });
+    expect(document.body.querySelector("[data-testid='bio-voice']")).toBeNull();
+  });
+
+  it("hides the Voice section where the caller cannot apply a saved voice", () => {
+    renderSheet();
     expect(document.body.querySelector("[data-testid='bio-voice']")).toBeNull();
   });
 });

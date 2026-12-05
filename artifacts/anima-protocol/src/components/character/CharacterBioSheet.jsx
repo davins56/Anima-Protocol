@@ -96,6 +96,9 @@ export default function CharacterBioSheet({ character, open = true, onClose, onV
     traits.length > 0 ||
     character.tagline;
   const hasRapSheet = character.personality || character.speaking_style;
+  // Only where the caller can apply the saved voice (Character Library), so
+  // the sheet never shows a stale voice after a save.
+  const showVoice = Boolean(onVoiceSaved && character.id && !character._bundled);
   const uniques = [
     character.creation_method && { label: "Origin", value: String(character.creation_method).replace(/_/g, " ") },
     character.memory_depth != null && { label: "Memory Depth", value: String(character.memory_depth) },
@@ -218,7 +221,7 @@ export default function CharacterBioSheet({ character, open = true, onClose, onV
                 </Section>
               )}
 
-              {character.id && !character._bundled && (
+              {showVoice && (
                 <Section icon={Mic} title="Voice" accent="primary">
                   <RosterVoiceButton character={character} onSaved={onVoiceSaved} />
                 </Section>
@@ -262,7 +265,7 @@ export default function CharacterBioSheet({ character, open = true, onClose, onV
                 </Section>
               )}
 
-              {!hasMakeup && !character.backstory && !hasRapSheet && uniques.length === 0 && !character.system_prompt && (
+              {!showVoice && !hasMakeup && !character.backstory && !hasRapSheet && uniques.length === 0 && !character.system_prompt && (
                 <p className="text-[11px] font-mono text-primary/40 text-center py-8 tracking-widest uppercase">
                   No dossier entries on file.
                 </p>
