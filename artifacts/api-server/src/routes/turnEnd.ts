@@ -28,7 +28,7 @@ router.post("/", (req: Request, res: Response) => {
   }
   return limitChecks(req, res, async () => {
     const raw = (req.body as { text?: unknown } | undefined)?.text;
-    if (typeof raw !== "string" || raw.length > TURN_END_MAX_CHARS * 20) {
+    if (typeof raw !== "string" || !raw.trim() || raw.length > TURN_END_MAX_CHARS * 20) {
       res.status(400).json({ error: "text is required" });
       return;
     }

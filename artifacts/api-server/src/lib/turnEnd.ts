@@ -109,8 +109,8 @@ export async function judgeTurnEnd(
   if (!complete) return { finished: true, source: "fallback" };
   try {
     const answer = (await complete(value, timeoutMs)).trim().toUpperCase();
-    if (answer.startsWith("NO")) return { finished: false, source: "model" };
-    if (answer.startsWith("YES")) return { finished: true, source: "model" };
+    if (/^NO[.!?]*$/.test(answer)) return { finished: false, source: "model" };
+    if (/^YES[.!?]*$/.test(answer)) return { finished: true, source: "model" };
   } catch {
     // Timeout or Workers AI error: fall through.
   }

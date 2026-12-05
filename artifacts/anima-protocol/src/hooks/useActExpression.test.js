@@ -24,6 +24,8 @@ describe("useActExpression", () => {
     rtlAct(() => result.current.applyAct({ expression: "sad", duration: 3, at: 9 }, "c1"));
     rtlAct(() => vi.advanceTimersByTime(1500));
     expect(result.current.actExpression?.expression).toBe("sad");
+    rtlAct(() => vi.advanceTimersByTime(1500));
+    expect(result.current.actExpression).toBeNull();
   });
 
   it("sends gesture-only acts to the world without changing the face", () => {
@@ -31,9 +33,10 @@ describe("useActExpression", () => {
     const listener = (e) => seen.push(e.detail);
     window.addEventListener(ACT_EVENT, listener);
     const { result } = renderHook(() => useActExpression());
-    rtlAct(() => result.current.applyAct({ expression: null, motion: "wave", duration: 4, at: 0 }, "c2"));
+    rtlAct(() => result.current.applyAct({ expression: "happy", duration: 6, at: 0 }, "c2"));
+    rtlAct(() => result.current.applyAct({ expression: null, motion: "wave", duration: 4, at: 5 }, "c2"));
     window.removeEventListener(ACT_EVENT, listener);
-    expect(result.current.actExpression).toBeNull();
-    expect(seen).toEqual([{ expression: null, motion: "wave", duration: 4, at: 0, characterId: "c2" }]);
+    expect(result.current.actExpression).toEqual({ characterId: "c2", expression: "happy" });
+    expect(seen[1]).toEqual({ expression: null, motion: "wave", duration: 4, at: 5, characterId: "c2" });
   });
 });

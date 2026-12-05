@@ -50,6 +50,8 @@ describe("judgeTurnEnd", () => {
   it("counts an unclear turn as finished when the model is missing, slow or odd", async () => {
     expect(await judgeTurnEnd(unclear, null)).toEqual({ finished: true, source: "fallback" });
     expect(await judgeTurnEnd(unclear, async () => "maybe")).toEqual({ finished: true, source: "fallback" });
+    expect(await judgeTurnEnd(unclear, async () => "NOISE")).toEqual({ finished: true, source: "fallback" });
+    expect(await judgeTurnEnd(unclear, async () => "Yesterday")).toEqual({ finished: true, source: "fallback" });
     expect(
       await judgeTurnEnd(unclear, async () => {
         throw new Error("down");
@@ -112,14 +114,20 @@ describe("POST /chat/turn-end", () => {
     expect((await post({ text: "hi" }, null)).status).toBe(401);
   });
 
-  it("rejects a missing text", async () => {
+  it("rejects a missing or blank text", async () => {
     expect((await post({})).status).toBe(400);
+    expect((await post({ text: "   " })).status).toBe(400);
   });
 
   it("answers with the verdict", async () => {
-    setAiBinding({ run: async () => ({ response: "NO" }) });
-    const res = await post({ text: "I had a really long day at work today" });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ finished: false, source: "model" });
+    vi.stubEnv("ANIMA_TURN_END_MODEL", "");
+    try {
+      setAiBinding({ run: async () => ({ response: "NO" }) });
+      const res = await post({ text: "I had a really long day at work today" });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ finished: false, source: "model" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

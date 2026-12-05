@@ -32,9 +32,18 @@ describe("VoiceInputPanel hands-free", () => {
   });
 
   it("is off by default and sends nothing on its own", () => {
-    render(<VoiceInputPanel isOpen onClose={() => {}} onSubmit={vi.fn()} isLoading={false} />);
-    expect(screen.getByTestId("voice-hands-free").checked).toBe(false);
-    expect(detectorOpts).toBeNull();
+    vi.useFakeTimers();
+    try {
+      const onSubmit = vi.fn();
+      speech.transcript = "I am done talking. ";
+      render(<VoiceInputPanel isOpen onClose={() => {}} onSubmit={onSubmit} isLoading={false} />);
+      expect(screen.getByTestId("voice-hands-free").checked).toBe(false);
+      expect(detectorOpts).toBeNull();
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(onSubmit).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("when on, feeds the transcript to the detector and sends when it says they are done", () => {

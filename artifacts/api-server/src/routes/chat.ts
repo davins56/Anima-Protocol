@@ -12,7 +12,7 @@ import {
   type SceneTurnStart,
 } from "../lib/scenes/scenePlanStore";
 import { StageMarkerFilter, extractStageMarkers, type StageMarker } from "../lib/scenes/scenePlan";
-import { ACT_TAG_MAX, ActTagFilter, replyKeepsStreamedOpening, stripActTags, type ActSegment } from "../lib/actTags";
+import { ACT_TAG_MAX, ActTagFilter, extractActTags, replyKeepsStreamedOpening, stripActTags, type ActSegment } from "../lib/actTags";
 import {
   heardByCharacter,
   historyForCharacter,
@@ -4639,11 +4639,15 @@ router.post("/messages", async (req, res) => {
     // marker-only turn: `done.visible: ""` plus its scene_event rows. The
     // stream filter's markers count too, in case the settled text lost them.
     writeActSegments(actFilter.finish());
-    fullResponse = stripActTags(fullResponse);
-    // A guard replaced the streamed reply (regenerate or deflection): its
-    // expressions belong to text the person will not keep, so clear them.
-    if (actFilter.acts.length && !replyKeepsStreamedOpening(fullResponse, streamedVisible)) {
-      writeSse(res, { act_clear: true });
+    const settled = extractActTags(fullResponse);
+    fullResponse = settled.visible;
+    // A guard replaced the streamed reply (regenerate or deflection) without
+    // streaming it: the old expressions belong to text the person will not
+    // keep, so clear them and show the replacement's opening expression.
+    if (!replyKeepsStreamedOpening(fullResponse, streamedVisible)) {
+      if (actFilter.acts.length) writeSse(res, { act_clear: true });
+      const opening = settled.acts[0];
+      if (opening) writeSse(res, { act: { ...opening, at: 0 } });
     }
     let stageMarkers: StageMarker[] = [];
     if (stageFilter) {
