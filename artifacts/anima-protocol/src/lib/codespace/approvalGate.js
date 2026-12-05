@@ -35,7 +35,7 @@ export function approvalFor(name, args = {}, files = []) {
   if (name === "edit_file") {
     const from = String(args.old_text ?? "");
     const to = String(args.new_text ?? "");
-    if (!existing || !from || !(existing.content ?? "").includes(from)) return null; // the edit itself will refuse
+    // Always ask: in live host mode the file may not be loaded yet, so we cannot tell here whether the edit applies.
     return {
       kind: "write",
       title: `Edit ${path}`,

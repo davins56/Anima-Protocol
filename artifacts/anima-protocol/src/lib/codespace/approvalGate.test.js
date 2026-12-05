@@ -45,10 +45,12 @@ describe("approval previews", () => {
     expect(card.preview).toContain("- 2: two");
     expect(card.preview).toContain("+ 2: TWO");
   });
-  it("previews edit_file and skips cards for edits that cannot apply", () => {
+  it("previews edit_file and always asks", () => {
     const card = approvalFor("edit_file", { path: "a.js", old_text: "two", new_text: "2" }, files);
     expect(card.kind).toBe("write");
     expect(card.preview).toContain("+ 2");
-    expect(approvalFor("edit_file", { path: "a.js", old_text: "zzz", new_text: "2" }, files)).toBeNull();
+    // never skipped, even when the file is not loaded or the text does not match
+    expect(approvalFor("edit_file", { path: "a.js", old_text: "zzz", new_text: "2" }, files).kind).toBe("write");
+    expect(approvalFor("edit_file", { path: "unloaded.js", old_text: "x", new_text: "y" }, files).kind).toBe("write");
   });
 });
