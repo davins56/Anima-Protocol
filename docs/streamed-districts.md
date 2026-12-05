@@ -77,10 +77,11 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
 
 ## Far skyline
 
-`voxel/farSkyline.ts` (pure) fills the ring of space past the loaded block with towers, and `voxel/FarSkyline.tsx` draws it in three draw calls.
+`farSkyline.ts` (pure) and `FarSkyline.tsx`, both in `artifacts/anima-protocol/src/features/cyberworld/voxel/`, fill the ring of space past the loaded block with towers; the second one draws it in three draw calls.
 
 - Towers live on a world-fixed grid of 10-unit cells. Cell (i, j) always holds the same tower, built from `seed|far|i|j`, so the horizon never shuffles as you walk.
-- Only the ring outside the loaded block is kept. When the block moves one district the ring is rebuilt around the new centre (about 400 towers, a few thousand quads).
+- Only the ring outside the loaded block is kept. When the block moves one district the ring is rebuilt around the new centre (about 650 towers, a few thousand quads).
+- Signs on the towers face the loaded block's centre, so they stay on the side you can see.
 - Height depends on distance from the world's centre, not from the player, so a tower keeps its height when the block moves.
 - For streamed areas the fog ends at 210 instead of 130 (`STREAMED_FOG_FAR`), otherwise the far towers would fade out completely.
 
