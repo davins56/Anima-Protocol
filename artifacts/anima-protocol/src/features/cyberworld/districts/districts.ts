@@ -60,6 +60,8 @@ export type District = {
   paths: DataPath[];
   decor: AreaDecor[];
   portals: Portal[];
+  /** Bridge to each neighbour's gate, whether or not that neighbour is loaded (see districtArea). */
+  bridges: { a: Vec2; b: Vec2; width: number }[];
   /** Gate zone id per side; missing at the edge of the world. */
   gates: Partial<Record<Side, string>>;
 };
@@ -158,12 +160,14 @@ export function buildDistrict(seed: string, cx: number, cz: number, homePortal?:
 
   // Gates: one per side that has a neighbour inside the world.
   const gates: District["gates"] = {};
+  const bridges: District["bridges"] = [];
   for (const side of SIDES) {
     const [dx, dz] = SIDE_STEP[side];
     if (!inWorld(cx + dx, cz + dz)) continue;
     const gate = gateZone(seed, cx, cz, side, color);
     zones.push(gate);
     gates[side] = gate.id;
+    bridges.push({ a: gate.center, b: gateZone(seed, cx + dx, cz + dz, OPPOSITE[side], color).center, width: BRIDGE_WIDTH });
     paths.push({ id: `${id}:walk-${side}`, from: plaza.id, to: gate.id, width: PATH_WIDTH, color });
   }
 
@@ -181,7 +185,7 @@ export function buildDistrict(seed: string, cx: number, cz: number, homePortal?:
   const portals: Portal[] = [];
   if (origin && homePortal) portals.push({ ...homePortal, position: clearSpot(plaza, zones, paths), radius: PORTAL_RADIUS });
 
-  return { key: districtKey(cx, cz), cx, cz, name, color, zones, paths, decor, portals, gates };
+  return { key: districtKey(cx, cz), cx, cz, name, color, zones, paths, decor, portals, bridges, gates };
 }
 
 /**
@@ -289,11 +293,13 @@ const districtAreas = new WeakMap<District, Area>();
  * One district as its own small Area, for the renderer: each district gets
  * its own VoxelCity, so walking into a new row only builds that row's
  * geometry. Cached per District object, so React sees the same Area again.
+ * The bridges to its neighbours' gates ride along as `corridors`, so rooftop
+ * props and parapets stay off the bridge approaches.
  */
 export function districtArea(d: District, theme: Area["theme"]): Area {
   let a = districtAreas.get(d);
   if (!a) {
-    a = { id: `district:${d.key}`, label: d.name, kind: "site", theme, zones: d.zones, paths: d.paths, portals: d.portals, decor: [], spawn: d.zones[0].center };
+    a = { id: `district:${d.key}`, label: d.name, kind: "site", theme, zones: d.zones, paths: d.paths, portals: d.portals, decor: [], corridors: d.bridges, spawn: d.zones[0].center };
     districtAreas.set(d, a);
   }
   return a;

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { inZone, isWalkable, planRoute, zoneContaining } from "../collision";
-import { roofZone } from "../voxel/voxel";
+import { buildVoxelArea, roofZone } from "../voxel/voxel";
 import { buildSprawlArea, SPRAWL_HOME_PORTAL, SPRAWL_SEED } from "./area";
 import {
   buildDistrict,
   composeSprawl,
   DISTRICT_SIZE,
+  districtArea,
   districtCentre,
   districtOf,
   districtsAround,
@@ -86,6 +87,19 @@ describe("composeSprawl", () => {
         expect(isWalkable(area, [(at[0] + w[0]) / 2, (at[1] + w[1]) / 2], 0), `${d.key} leg`).toBe(true);
         at = w;
       }
+    }
+  });
+
+  it("keeps rooftop props off the bridge approaches", () => {
+    const d = buildDistrict(SEED, 0, 0);
+    const a = districtArea(d, base.theme);
+    expect(a.corridors).toHaveLength(4);
+    const vox = buildVoxelArea(a);
+    for (const c of a.corridors!) {
+      // Nothing solid within a cell of the first stretch of the bridge leaving the gate.
+      const t = 3 / Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]);
+      const p: [number, number] = [c.a[0] + (c.b[0] - c.a[0]) * t, c.a[1] + (c.b[1] - c.a[1]) * t];
+      expect(vox.solids.some((b) => Math.abs(b.p[0] - p[0]) < 0.5 && Math.abs(b.p[2] - p[1]) < 0.5)).toBe(false);
     }
   });
 

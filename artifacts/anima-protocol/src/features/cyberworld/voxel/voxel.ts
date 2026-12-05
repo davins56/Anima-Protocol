@@ -86,6 +86,7 @@ function corridorDistance(area: Area, p: Vec2): number {
     if (!ends) continue;
     best = Math.min(best, distanceToSegment(p, ends[0], ends[1]) - path.width / 2);
   }
+  for (const c of area.corridors ?? []) best = Math.min(best, distanceToSegment(p, c.a, c.b) - c.width / 2);
   return best;
 }
 
