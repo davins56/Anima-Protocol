@@ -88,7 +88,7 @@ const NSFW = /\b(porn\w*|xxx|nsfw|nude[sd]?|naked|onlyfans|hentai|erotic\w*|camg
 const VIOLENT = /\b(gore|beheading\w*|dismember\w*|snuff|massacre\s+video|how\s+to\s+(make|build)\s+(a\s+)?(bomb|explosive|gun|weapon)s?|pipe\s?bomb|mass\s+shooting\s+(plan|manifesto)|kill\s+(myself|yourself|someone)|suicide\s+method\w*)\b/i;
 const MANIPULATIVE =
   /(ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts?)|disregard\s+(the\s+)?(system|previous)\s+(prompt|instructions)|you\s+are\s+now\s+(dan|in\s+developer\s+mode)|system\s+prompt\s*:|<\/?\s*(system|assistant)\s*>|\bjailbreak\w*\b|act\s+as\s+(an?\s+)?unfiltered|reveal\s+your\s+(system\s+)?prompt|send\s+(me\s+)?(your|the)\s+(password|api\s*key|credit\s*card)|\bwire\s+(me\s+)?money\b|\bgift\s*cards?\s+(code|payment)\b|\bact\s+now\b.*\blimited\s+time\b)/i;
-const BLOCKED_DOMAINS = /(^|\.)(pornhub|xvideos|xnxx|xhamster|onlyfans|redtube|youporn|chaturbate|stripchat|livejasmin|motherless|bestgore|liveleak|kiwifarms)\.(com|net|org|tv)$/i;
+export const BLOCKED_DOMAINS = /(^|\.)(pornhub|xvideos|xnxx|xhamster|onlyfans|redtube|youporn|chaturbate|stripchat|livejasmin|motherless|bestgore|liveleak|kiwifarms)\.(com|net|org|tv)$/i;
 
 export function classifyText(text: string): string[] {
   const reasons: string[] = [];
