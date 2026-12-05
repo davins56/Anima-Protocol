@@ -39,13 +39,19 @@ function pressed(pad: PadLike, i: number): boolean {
   return !!b && (b.pressed || b.value > 0.5);
 }
 
-/** Radial deadzone, rescaled so movement starts at 0 just past the edge. */
+/**
+ * The world ignores movement input below this (CyberworldScene), so a stick
+ * just past the deadzone starts here instead of at 0, and moves at once.
+ */
+export const STICK_MIN_OUTPUT = 0.06;
+
+/** Radial deadzone, rescaled from STICK_MIN_OUTPUT just past the edge to 1 at full tilt. */
 export function stick(x: number, y: number, deadzone = STICK_DEADZONE): { x: number; y: number } {
   const fx = Number.isFinite(x) ? x : 0;
   const fy = Number.isFinite(y) ? y : 0;
   const m = Math.hypot(fx, fy);
   if (m <= deadzone) return { x: 0, y: 0 };
-  const scaled = Math.min(1, (m - deadzone) / (1 - deadzone));
+  const scaled = Math.min(1, STICK_MIN_OUTPUT + (1 - STICK_MIN_OUTPUT) * ((m - deadzone) / (1 - deadzone)));
   return { x: (fx / m) * scaled, y: (fy / m) * scaled };
 }
 
