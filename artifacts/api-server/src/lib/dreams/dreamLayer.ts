@@ -8,6 +8,7 @@
  * `dreams`, linked to the current identity core. Nothing is updated or deleted.
  */
 import { getPool } from "@workspace/db";
+import { ensureDreamJournalSchema } from "./dreamJournalSchema";
 import { createChatCompletionWithFailover } from "../llmFailover";
 import { acquireLocalLlmBackground } from "../localLlmSlot";
 import { localChatActivityActive } from "../localLlmPriority";
@@ -187,8 +188,21 @@ export async function runDreamCycle(cfg = dreamConfig()): Promise<DreamRunSummar
   try {
     candidates = await findDreamCandidates(cfg);
   } catch (err) {
-    if (isMissingDreamSchema(err)) return summary;
-    throw err;
+    if (!isMissingDreamSchema(err)) throw err;
+    // The dream tables used to appear only when someone opened the journal
+    // page, so with the app closed the cron skipped forever. Create them here
+    // (idempotent) and try once more. memory_events is not created here: with
+    // no memory core there is nothing to dream over yet.
+    try {
+      await ensureDreamJournalSchema();
+      candidates = await findDreamCandidates(cfg);
+    } catch (retryErr) {
+      if (isMissingDreamSchema(retryErr)) {
+        logger.warn({ err: (retryErr as Error)?.message }, "dream: schema missing, cycle skipped");
+        return summary;
+      }
+      throw retryErr;
+    }
   }
   summary.candidates = candidates.length;
   for (const c of candidates) {
