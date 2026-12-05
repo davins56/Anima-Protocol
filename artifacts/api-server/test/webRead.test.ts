@@ -260,7 +260,7 @@ describe("helpers", () => {
   });
 
   it("htmlToText stays linear on hostile markup", () => {
-    for (const unit of ["<script", "<p", "<!--", "<a href='x"]) {
+    for (const unit of ["<script", "<p", "<!--", "<a href='x", "<script>", "<p>", "<!--x-->", "<a href='x'>", "<style></stylex>"]) {
       const html = unit.repeat(Math.floor(900_000 / unit.length));
       const t0 = performance.now();
       htmlToText(html);
@@ -273,6 +273,11 @@ describe("helpers", () => {
     expect(r.text).not.toContain("secret");
     expect(r.text).toContain("ok");
     expect(r.title).toBe("A");
+  });
+
+  it("htmlToText ignores look-alike end tags and prototype entity names", () => {
+    expect(htmlToText("<script>a</scriptx>secret()</script><p>ok</p>").text).toBe("ok");
+    expect(htmlToText("<p>&constructor; &toString;</p>").text).toBe("&constructor; &toString;");
   });
 
   it("htmlToText skips script bodies and handles unterminated skip tags", () => {

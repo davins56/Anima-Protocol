@@ -269,7 +269,8 @@ function decodeEntities(s: string): string {
       const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return n > 31 && n < 0x110000 && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : " ";
     }
-    return ENTITIES[e.toLowerCase()] ?? m;
+    const key = e.toLowerCase();
+    return Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : m;
   });
 }
 
@@ -314,7 +315,15 @@ export function htmlToText(html: string): { title: string; text: string } {
     const closing = lower[lt + 1] === "/";
     i = gt + 1;
     if (!closing && SKIP_TAGS.has(name) && lower[gt - 1] !== "/") {
-      const endTag = lower.indexOf(`</${name}`, i);
+      // A real end tag needs `>`, `/` or whitespace after the name, so `</scriptx>` doesn't count.
+      let endTag = i;
+      for (;;) {
+        endTag = lower.indexOf(`</${name}`, endTag);
+        if (endTag === -1) break;
+        const after = lower[endTag + name.length + 2];
+        if (after === undefined || after === ">" || after === "/" || /\s/.test(after)) break;
+        endTag += name.length + 2;
+      }
       if (endTag === -1) break;
       const endGt = html.indexOf(">", endTag);
       i = endGt === -1 ? n : endGt + 1;
