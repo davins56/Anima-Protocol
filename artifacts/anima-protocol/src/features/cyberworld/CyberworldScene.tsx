@@ -30,6 +30,8 @@ import { footstepInterval } from "./audio";
 import { pathEndpoints, zoneEdgeDistance, type Area, type AreaDecor, type Portal, type Vec2, type WorldAnima, type Zone } from "./layout";
 import { NEON, roofZone } from "./voxel/voxel";
 import { STREET_Y, VoxelCity } from "./voxel/VoxelCity";
+import { districtArea, districtBounds } from "./districts/districts";
+import { useStreamedArea } from "./districts/useStreamedArea";
 import { nearestTraveller, type Traveller } from "./journey/journeys";
 import { FeatureBoundary } from "./gl/FeatureBoundary";
 import { clampDpr, GL_TIERS, isIOSLike, type GLTier } from "./gl/glLadder";
@@ -96,6 +98,8 @@ type SceneProps = {
   glTier?: GLTier;
   /** Context lost and not restored: the host remounts on the next tier. */
   onGLLost?: (reason: string) => void;
+  /** Streamed areas (Neon Sprawl): called with the loaded part each time it changes, for the minimap. */
+  onStreamedArea?: (live: Area) => void;
   /** Live on-screen joystick / d-pad vector, camera-relative (x right, z forward). */
   touchMove: MutableRefObject<MoveInput>;
   /** On-screen RUN toggle (Shift does the same on a keyboard). */
@@ -811,9 +815,12 @@ const CAMERA_FOV = 34;
 
 const SKYLINE_COUNT: Record<string, number> = { low: 60, medium: 120, high: 170 };
 
-function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier }: SceneProps & { quality: Quality }) {
+function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier, onStreamedArea }: SceneProps & { quality: Quality }) {
   const player = useRef<THREE.Group>(null);
   const pos = useRef<Vec2>(spawn);
+  // Streamed areas swap in the districts around the player; everything below
+  // (collision, routes, portals, rendering) uses `area`, the loaded part.
+  const { live: area, districts } = useStreamedArea(base, spawn, pos, onStreamedArea);
   // Controller state: eased velocity, smoothed heading, ground speed for the body.
   const vel = useRef({ x: 0, z: 0 });
   const heading = useRef(Math.PI);
@@ -846,11 +853,11 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
     vel.current = { x: 0, z: 0 };
     heading.current = Math.PI;
     groundSpeed.current = 0;
-    armed.current = !portalAt(area, spawn);
+    armed.current = !portalAt(base, spawn);
     camera.position.set(spawn[0] + CAMERA_OFFSET[0], CAMERA_OFFSET[1], spawn[1] + CAMERA_OFFSET[2]);
     camera.lookAt(spawn[0], 1, spawn[1]);
     telemetry.current = { x: spawn[0], z: spawn[1], heading: Math.PI, moving: false };
-  }, [area, spawn, camera, telemetry]);
+  }, [base, spawn, camera, telemetry]);
   const walkTo = (p: Vec2) => {
     route.current = planRoute(area, pos.current, p);
     let length = 0;
@@ -998,7 +1005,12 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
         <meshBasicMaterial color={haze} />
       </mesh>
 
-      <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
+      {districts ? (
+        // One VoxelCity per district, keyed, so walking on only builds the new ones.
+        districts.map((d) => <VoxelCity key={d.key} area={districtArea(d, area.theme)} accentFor={accentFor} skylineCount={0} clip={districtBounds(d)} onFloorClick={onFloorClick} />)
+      ) : (
+        <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
+      )}
       {area.paths.map((path) => {
         const ends = pathEndpoints(area, path);
         if (!ends) return null;

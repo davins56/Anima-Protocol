@@ -22,6 +22,7 @@ import {
   type WorldAnima,
 } from "./layout";
 import { buildMarketArea, HUB_MARKET_GATE_ID, MARKET_AREA_ID, MARKET_GATE_ID } from "./market/area";
+import { buildSprawlArea, HUB_SPRAWL_GATE_ID, SPRAWL_AREA_ID, SPRAWL_GATE_ID } from "./districts/area";
 
 export const LANDING_AREA_ID = "landing";
 /** Where the errand desk terminal stands; Inspect within DESK_RADIUS opens the Errand Desk. */
@@ -35,9 +36,35 @@ export function nearErrandDesk(areaId: string, p: Vec2): boolean {
 
 export const HUB_GATE_RADIUS = 4.2;
 
+const angleGap = (x: number, y: number) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+
+/**
+ * Angle for the third plaza gate. The next between-spoke gap when there is a
+ * good one; with 0-3 homes there isn't (too few gaps, or the gap faces the
+ * south spawn), so take the angle farthest from every spoke, the other two
+ * gates and the spawn.
+ */
+function sprawlGateAngle(homeCount: number, a: number, b: number, c: number | undefined): number {
+  const south = Math.PI / 2;
+  if (c !== undefined && angleGap(c, south) > Math.PI / 6) return c;
+  const n = Math.min(Math.max(0, homeCount), MAX_HOMES);
+  const marks = [...Array.from({ length: n }, (_, i) => -Math.PI / 2 + (i / n) * Math.PI * 2), a, b, south];
+  let best = 0;
+  let bestGap = -1;
+  for (let deg = -180; deg < 180; deg++) {
+    const t = (deg * Math.PI) / 180;
+    const gap = Math.min(...marks.map((m) => angleGap(t, m)));
+    if (gap > bestGap + 1e-9) {
+      bestGap = gap;
+      best = t;
+    }
+  }
+  return best;
+}
+
 /** Gates in the plaza, placed between spokes (see hubFreeAngle). */
 function hubPortals(homeCount: number): Portal[] {
-  const [a, b] = hubFreeAngles(homeCount);
+  const [a, b, c] = hubFreeAngles(homeCount);
   const at = (ang: number): Vec2 => [Math.round(Math.cos(ang) * HUB_GATE_RADIUS * 1000) / 1000, Math.round(Math.sin(ang) * HUB_GATE_RADIUS * 1000) / 1000];
   return [
     {
@@ -55,6 +82,14 @@ function hubPortals(homeCount: number): Portal[] {
       radius: PORTAL_RADIUS,
       color: "#FF9A3C",
       to: { area: MARKET_AREA_ID, portal: MARKET_GATE_ID },
+    },
+    {
+      id: HUB_SPRAWL_GATE_ID,
+      label: "Neon Sprawl",
+      position: at(sprawlGateAngle(homeCount, a, b ?? a + Math.PI, c)),
+      radius: PORTAL_RADIUS,
+      color: "#39E6FF",
+      to: { area: SPRAWL_AREA_ID, portal: SPRAWL_GATE_ID },
     },
   ];
 }
@@ -129,7 +164,7 @@ export function buildLandingArea(): Area {
 
 export type AreaBuilder = (animas: readonly WorldAnima[]) => Area;
 
-export const AREA_BUILDERS: readonly AreaBuilder[] = [(animas) => buildWorldLayout(animas, hubPortals(Math.min(animas.length, MAX_HOMES))), () => buildLandingArea(), () => buildMarketArea()];
+export const AREA_BUILDERS: readonly AreaBuilder[] = [(animas) => buildWorldLayout(animas, hubPortals(Math.min(animas.length, MAX_HOMES))), () => buildLandingArea(), () => buildMarketArea(), () => buildSprawlArea()];
 
 export function buildWorld(animas: readonly WorldAnima[]): World {
   return { areas: AREA_BUILDERS.map((b) => b(animas)), start: HUB_AREA_ID };

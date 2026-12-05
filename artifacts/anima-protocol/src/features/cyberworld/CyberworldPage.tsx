@@ -12,7 +12,7 @@ import { animaClient } from "@/api/animaClient";
 import { companionLookHref, updateCompanionRecord } from "@/lib/listPersonalAnimas";
 import { GLHost } from "./gl/GLHost";
 import { areaById, buildWorld, travel } from "./areas";
-import { homeZoneId, type Portal, type Vec2, type WorldAnima } from "./layout";
+import { homeZoneId, type Area, type Portal, type Vec2, type WorldAnima } from "./layout";
 import Minimap from "./Minimap";
 import { useCyberworldAnimas } from "./useCyberworldAnimas";
 import { useCyberworldAudio } from "./useCyberworldAudio";
@@ -48,8 +48,15 @@ export default function CyberworldPage() {
   const { animas, source } = useCyberworldAnimas();
   const world = useMemo(() => buildWorld(animas), [animas]);
   // Current area + where we arrived (null = that area's own spawn).
-  const [visit, setVisit] = useState<{ areaId: string; spawn: Vec2 | null }>({ areaId: world.start, spawn: null });
+  // `?area=sprawl` (any area id) starts there instead of the plaza; unknown ids fall back to the plaza.
+  const [visit, setVisit] = useState<{ areaId: string; spawn: Vec2 | null }>(() => {
+    const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("area");
+    return { areaId: asked && areaById(world, asked) ? asked : world.start, spawn: null };
+  });
   const area = areaById(world, visit.areaId) ?? world.areas[0];
+  // Streamed areas (Neon Sprawl): the scene reports the loaded districts so the minimap can show them.
+  const [streamed, setStreamed] = useState<Area | null>(null);
+  const mapArea = streamed && streamed.id === area.id ? streamed : area;
   const spawn = visit.spawn ?? area.spawn;
   const [nearId, setNearId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -329,6 +336,7 @@ export default function CyberworldPage() {
             <Suspense fallback={<div className="absolute inset-0 grid place-items-center font-mono text-xs text-cyan-300/60">Jacking in…</div>}>
               <CyberworldScene
                 area={area}
+                onStreamedArea={setStreamed}
                 spawn={spawn}
                 animas={animas}
                 touchMove={touchMove}
@@ -395,7 +403,7 @@ export default function CyberworldPage() {
 
         {/* Minimap: top-right under the bar, clear of the bottom-right d-pad. */}
         <Minimap
-          area={area}
+          area={mapArea}
           animas={animas}
           travellers={journeyViews}
           areaLabels={areaLabels}

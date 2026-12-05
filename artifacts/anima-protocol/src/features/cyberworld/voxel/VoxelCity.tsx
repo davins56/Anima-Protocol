@@ -183,12 +183,31 @@ function useDisposable<T extends { dispose: () => void }>(make: () => T, deps: u
 
 /* ── Component ────────────────────────────────────────────────────────── */
 
-export function VoxelCity({ area, accentFor, skylineCount, onFloorClick }: { area: Area; accentFor: (zone: Zone) => string; skylineCount: number; onFloorClick: (e: ThreeEvent<MouseEvent>) => void }) {
+type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
+
+export function VoxelCity({
+  area,
+  accentFor,
+  skylineCount,
+  onFloorClick,
+  clip,
+}: {
+  area: Area;
+  accentFor: (zone: Zone) => string;
+  skylineCount: number;
+  onFloorClick: (e: ThreeEvent<MouseEvent>) => void;
+  /** Keep only background towers fully inside this square (streamed districts, so neighbours never overlap). */
+  clip?: Bounds;
+}) {
   // Hub accent can change with the real-world tint, so key the build on it.
   const accentKey = area.zones.map((z) => accentFor(z)).join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps -- accentKey captures accentFor's output
   const vox = useMemo(() => buildVoxelArea(area, accentFor), [area, accentKey]);
-  const skyline = useMemo(() => [...buildSkyline(area, skylineCount), ...buildUnderCity(area)], [area, skylineCount]);
+  const skyline = useMemo(() => {
+    const all = [...buildSkyline(area, skylineCount), ...buildUnderCity(area)];
+    return clip ? all.filter((t) => t.x - t.w / 2 >= clip.minX && t.x + t.w / 2 <= clip.maxX && t.z - t.d / 2 >= clip.minZ && t.z + t.d / 2 <= clip.maxZ) : all;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clip is compared by value
+  }, [area, skylineCount, clip?.minX, clip?.maxX, clip?.minZ, clip?.maxZ]);
 
   const floorGeo = useDisposable(
     () =>

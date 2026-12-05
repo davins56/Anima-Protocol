@@ -79,6 +79,9 @@ export type WorldLayout = {
   spawn: Vec2;
 };
 
+/** A streamed area (the Neon Sprawl): the scene rebuilds the districts around the player from this. */
+export type StreamSpec = { seed: string; radius: number };
+
 export type Area = WorldLayout & {
   id: string;
   label: string;
@@ -86,6 +89,8 @@ export type Area = WorldLayout & {
   portals: Portal[];
   decor: AreaDecor[];
   theme: AreaTheme;
+  /** Set on streamed areas; this Area then holds only the part around the origin (see districts/). */
+  stream?: StreamSpec;
 };
 
 export type World = { areas: Area[]; start: string };
