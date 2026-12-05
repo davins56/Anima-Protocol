@@ -268,6 +268,13 @@ describe("helpers", () => {
     }
   });
 
+  it("htmlToText keeps offsets aligned when the page has length-changing characters", () => {
+    const r = htmlToText("<title>A</title>" + "İ".repeat(50) + "<script>secret()</script><p>ok</p>");
+    expect(r.text).not.toContain("secret");
+    expect(r.text).toContain("ok");
+    expect(r.title).toBe("A");
+  });
+
   it("htmlToText skips script bodies and handles unterminated skip tags", () => {
     expect(htmlToText("<p>a</p><script>x<y</script><p>b</p><style>never closed").text).toBe("a\n\nb");
   });

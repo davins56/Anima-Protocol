@@ -234,7 +234,10 @@ async function checkHost(url: URL, resolveHost: ResolveHost, signal: AbortSignal
 
 async function readCapped(res: Response, maxBytes: number): Promise<{ bytes: Uint8Array } | { tooLarge: true }> {
   const declared = Number(res.headers.get("content-length") || 0);
-  if (declared > maxBytes) return { tooLarge: true };
+  if (declared > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    return { tooLarge: true };
+  }
   if (!res.body) return { bytes: new Uint8Array() };
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -279,7 +282,8 @@ const BLOCK_TAGS = new Set(["br", "hr", "p", "div", "section", "article", "main"
  * (thousands of unterminated tags) stays linear in the body size.
  */
 export function htmlToText(html: string): { title: string; text: string } {
-  const lower = html.toLowerCase();
+  // ASCII-only lowercase keeps offsets identical to `html` ("İ".toLowerCase() is 2 units).
+  const lower = html.replace(/[A-Z]+/g, (c) => c.toLowerCase());
   const out: string[] = [];
   let title = "";
   const tStart = lower.indexOf("<title");

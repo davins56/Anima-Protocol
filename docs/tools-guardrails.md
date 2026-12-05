@@ -20,7 +20,7 @@ Schema only. Migration: `supabase/migrations/20261111020000_tools_guardrails.sql
   - Rows can never be deleted.
 - **Permissions are per companion.** `tool_permissions(user_id, character_id, tool)`. No row, or `allowed = false`, means denied. `confirm_all` can only add confirmations.
 - **Kill switches.** The global switch is the Worker setting `ANIMA_TOOLS_KILL`, so there is no table for it, and changing it needs a secret or variable update. The per-user switch is `tool_user_settings.tools_killed`, where no row means not killed.
-- **Outside fetches run on the Cloudflare Worker.** `target_host` and `resolved_ip` record the host and the address that was checked. The Worker's `fetch` cannot be pinned to that IP, so a DNS answer can change between the check and the connection. That race is open for security review. `/read` narrows it with a second DNS check after the fetch (see `docs/web-read.md`).
+- **Outside fetches run on the Cloudflare Worker.** `target_host` and `resolved_ip` record the host and the address that was checked. The Worker's `fetch` cannot be pinned to that IP, so a DNS answer can change between the check and the connection. That race is open for security review. The `/read` executor (once wired into `/api/tools`) narrows it with a second DNS check after the fetch (see `docs/web-read.md`).
 - **RLS.** RLS is on for all four tables.
   - `authenticated` may only SELECT its own action-log rows (`auth.jwt()->>'sub'`), and has no other privilege on these tables.
   - `anon` has none.
