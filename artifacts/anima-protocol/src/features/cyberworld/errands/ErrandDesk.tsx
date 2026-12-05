@@ -141,6 +141,7 @@ export function ErrandDesk({
   const [fields, setFields] = useState<ErrandFields>({});
   const [handing, setHanding] = useState(false);
   const [handError, setHandError] = useState<string | null>(null);
+  useEffect(() => setHandError(null), [who]);
   const [reviewing, setReviewing] = useState<string | null>(null);
 
   useEffect(() => {
