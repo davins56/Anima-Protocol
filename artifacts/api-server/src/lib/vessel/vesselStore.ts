@@ -31,7 +31,8 @@ const ENUMS: Record<string, string[]> = {
   bodyType: ["slender", "athletic", "curvy", "petite", "tall"],
   "hair.style": ["long", "bob", "pixie", "braid", "ponytail", "wild", "bun", "undercut", "mohawk"],
   "effects.aura": ["none", "halo", "wings", "sparks", "mist", "glitch", "flame"],
-  "model.kind": ["procedural", "gltf", "vrm"],
+  "model.kind": ["procedural", "gltf", "vrm", "human"],
+  "model.body": ["female", "male"],
   "model.format": ["vrm", "glb"],
 };
 
@@ -140,6 +141,8 @@ function sanitizeModel(raw: unknown, env: NodeJS.ProcessEnv = process.env): Reco
   const animationCount = num(m.animationCount, 0, 256);
   const humanoid = typeof m.humanoid === "boolean" ? m.humanoid : undefined;
   const out: Record<string, unknown> = { kind };
+  const body = oneOf("model.body", m.body);
+  if (body) out.body = body;
   if (url) out.url = url;
   if (format) out.format = format;
   if (path) out.path = path;
@@ -150,6 +153,22 @@ function sanitizeModel(raw: unknown, env: NodeJS.ProcessEnv = process.env): Reco
   if (humanoid !== undefined) out.humanoid = humanoid;
   if (animationCount !== undefined) out.animationCount = Math.round(animationCount);
   return out;
+}
+
+/** 478 landmarks × 3 × uint16, base64 (client lib/vessel/photoHead.ts). */
+export const PHOTO_HEAD_LM_CHARS = Math.ceil((478 * 6) / 3) * 4;
+
+/** "Match profile photo" reference: our storage path or an https photo, plus its face landmarks. */
+export function sanitizePhotoHead(raw: unknown): Record<string, unknown> | undefined {
+  const p = (raw && typeof raw === "object" ? raw : null) as Record<string, unknown> | null;
+  if (!p) return undefined;
+  const photo = typeof p.photo === "string" ? p.photo : "";
+  const okUrl = /^\/api\/storage\/objects\/[^\s?#]{1,300}$/.test(photo) || /^https:\/\/[^\s]{1,480}$/.test(photo);
+  const lm = typeof p.lm === "string" ? p.lm : "";
+  const okLm = lm.length === PHOTO_HEAD_LM_CHARS && /^[A-Za-z0-9+/]+=*$/.test(lm);
+  const w = num(p.w, 16, 20000), h = num(p.h, 16, 20000);
+  if (!okUrl || !okLm || w === undefined || h === undefined) return undefined;
+  return { photo, lm, w: Math.round(w), h: Math.round(h) };
 }
 
 /** Whitelist-only sanitizer; mirrors the client zod schema (vesselConfig.ts). */
@@ -181,6 +200,8 @@ export function sanitizeVesselConfig(raw: unknown, env: NodeJS.ProcessEnv = proc
   // Cyberpunk neon (optional; unset means "use the eye colour").
   const neon = color(c.neon);
   if (neon) out.neon = neon;
+  const photo = sanitizePhotoHead(c.photo);
+  if (photo) out.photo = photo;
   if (JSON.stringify(out).length > MAX_CONFIG_BYTES) throw Object.assign(new Error("Vessel config too large"), { status: 413 });
   return out;
 }

@@ -71,3 +71,24 @@ export function topBlendshapes(face: FaceLandmarkerResult, n = 8): { name: strin
     .slice(0, n)
     .map((c) => ({ name: c.categoryName, score: c.score }));
 }
+
+let faceOnly: Promise<FaceLandmarker> | null = null;
+
+/** Face Landmarker alone (the studio's "Match profile photo" needs no pose model). */
+export function loadFaceLandmarker(): Promise<FaceLandmarker> {
+  if (!faceOnly) {
+    faceOnly = (async () => {
+      const { FilesetResolver, FaceLandmarker } = await import("@mediapipe/tasks-vision");
+      const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_ASSETS.wasm);
+      const make = (delegate: "GPU" | "CPU") =>
+        FaceLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MEDIAPIPE_ASSETS.face, delegate },
+          runningMode: "IMAGE",
+          numFaces: 1,
+        });
+      return make("GPU").catch(() => make("CPU"));
+    })();
+    faceOnly.catch(() => (faceOnly = null));
+  }
+  return faceOnly;
+}

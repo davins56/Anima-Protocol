@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import fs from "fs";
 import { VitePWA } from "vite-plugin-pwa";
+import { execFileSync } from "node:child_process";
 import { config as loadEnv } from "dotenv";
 import { sanitizeClerkPublishableKey } from "./src/lib/clerkProxy.js";
 
@@ -107,24 +108,30 @@ export default defineConfig({
   },
   plugins: [
     react({ jsxRuntime: "automatic" }),
-    // public/mediapipe/ (24 MB, gitignored, dev-only photo-to-vessel lab assets) never ships
-    // unless the lab is explicitly built in with VITE_VESSEL_LAB=1.
+    // public/mediapipe/ (gitignored; scripts/fetch-mediapipe-assets.mjs). Production
+    // ships the wasm runtime + face model for the studio's "Match profile photo"
+    // (loaded only when pressed; not precached). The pose model is lab-only and is
+    // dropped unless the lab is built in with VITE_VESSEL_LAB=1.
     {
-      name: "anima-drop-dev-mediapipe",
+      name: "anima-mediapipe-assets",
       apply: "build",
       buildStart() {
-        if (process.env.VITE_VESSEL_LAB !== "1") return;
-        for (const asset of ["wasm/vision_wasm_internal.js", "wasm/vision_wasm_internal.wasm", "models/face_landmarker.task", "models/pose_landmarker_lite.task"]) {
-          if (!fs.existsSync(path.resolve(import.meta.dirname, "public/mediapipe", asset))) {
-            this.error("Photo lab assets are missing. Run node scripts/fetch-mediapipe-assets.mjs from artifacts/anima-protocol before building with VITE_VESSEL_LAB=1.");
-          }
+        const lab = process.env.VITE_VESSEL_LAB === "1";
+        try {
+          execFileSync(process.execPath, [path.resolve(import.meta.dirname, "scripts/fetch-mediapipe-assets.mjs"), ...(lab ? [] : ["--face-only"])], {
+            stdio: "pipe",
+          });
+        } catch (e) {
+          const msg = `MediaPipe assets could not be prepared (${String((e as Error).message).split("\n")[0]}).`;
+          if (lab) this.error(`${msg} Run node scripts/fetch-mediapipe-assets.mjs from artifacts/anima-protocol.`);
+          this.warn(`${msg} "Match profile photo" will report the face tracker as unavailable.`);
         }
       },
       closeBundle: {
         order: "pre",
         handler() {
           if (process.env.VITE_VESSEL_LAB === "1") return;
-          fs.rmSync(path.resolve(import.meta.dirname, "dist/public/mediapipe"), { recursive: true, force: true });
+          fs.rmSync(path.resolve(import.meta.dirname, "dist/public/mediapipe/models/pose_landmarker_lite.task"), { force: true });
         },
       },
     },

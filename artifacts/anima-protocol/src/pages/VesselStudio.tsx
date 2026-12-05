@@ -21,7 +21,7 @@ import PresenceIndicator from "@/components/continuity/PresenceIndicator";
 
 const VesselCanvas = lazy(() => import("@/components/vessel/VesselCanvas"));
 
-type Companion = { id: string; name: string };
+type Companion = { id: string; name: string; avatar_url?: string | null };
 
 export default function VesselStudio() {
   const [params, setParams] = useSearchParams();
@@ -40,7 +40,9 @@ export default function VesselStudio() {
 
   useEffect(() => {
     loadCustomiseAnimaCompanions({ limit: 200 })
-      .then((r: { rows?: Companion[] }) => setCompanions((r.rows || []).map((c) => ({ id: c.id, name: c.name }))))
+      .then((r: { rows?: Companion[] }) =>
+        setCompanions((r.rows || []).map((c) => ({ id: c.id, name: c.name, avatar_url: typeof c.avatar_url === "string" ? c.avatar_url : null }))),
+      )
       .catch(() => {});
   }, []);
 
@@ -131,6 +133,8 @@ export default function VesselStudio() {
           onChange={setConfig}
           onTextApplied={(text) => setNote(text.slice(0, 200))}
           characterId={characterId || undefined}
+          photoUrl={companions.find((c) => c.id === characterId)?.avatar_url}
+          name={name}
           onModelUploaded={(vessel) => {
             setConfig(vessel.config);
             setVersion(vessel.version);

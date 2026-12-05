@@ -23,6 +23,7 @@ import {
 import { applyVesselText } from "@/lib/vessel/vesselText";
 import type { VesselRecord } from "@/lib/vessel/vesselApi";
 import VesselModelUpload from "./VesselModelUpload";
+import RealisticBodySection from "./RealisticBodySection";
 
 const FORM_KEYS = Object.keys(SERENITY_FORMS) as SerenityForm[];
 
@@ -35,6 +36,9 @@ type Props = {
   characterId?: string;
   /** Called with the new vessel version after a model upload completes. */
   onModelUploaded?: (vessel: VesselRecord) => void;
+  /** Companion profile photo (avatar_url): enables "Match profile photo" on the realistic body. */
+  photoUrl?: string | null;
+  name?: string;
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -124,12 +128,15 @@ export function toggleAccessory(list: string[], item: string): string[] {
   return list.length >= MAX_ACCESSORIES ? list : [...list, item];
 }
 
-export default function VesselCustomizer({ value: v, onChange, onTextApplied, characterId, onModelUploaded }: Props) {
+export default function VesselCustomizer({ value: v, onChange, onTextApplied, characterId, onModelUploaded, photoUrl, name }: Props) {
   const set = (patch: Partial<VesselConfig>) => onChange(parseVesselConfig({ ...v, ...patch }));
   const toggle = (a: string) => set({ accessories: toggleAccessory(v.accessories, a) });
   const full = v.accessories.length >= MAX_ACCESSORIES;
   return (
     <div className="space-y-5">
+      <Section title="Body style">
+        <RealisticBodySection value={v} onChange={onChange} photoUrl={photoUrl} name={name} />
+      </Section>
       <Section title="Model">
         <VesselModelUpload
           characterId={characterId}

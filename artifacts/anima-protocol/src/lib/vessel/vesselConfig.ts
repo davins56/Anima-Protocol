@@ -5,6 +5,7 @@
 import { z } from "zod";
 import type { VisualDescriptor } from "@/lib/photo/photoApi";
 import { normalizeVesselCalibration, type VesselCalibration } from "./vesselCalibration";
+import { isPhotoHeadUrl, PHOTO_HEAD_LM_CHARS } from "./photoHead";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -29,6 +30,9 @@ export const CYBERWARE = [
 export const MAX_ACCESSORIES = 8;
 export const TOPS = ["robe", "bodysuit", "jacket", "dress", "armor", "hoodie", "techwear"] as const;
 export const BOTTOMS = ["skirt", "trousers", "shorts", "gown", "cargo"] as const;
+
+/** Realistic MakeHuman base bodies (scripts/vessel-humans). */
+export const HUMAN_BODIES = ["female", "male"] as const;
 
 export const VESSEL_BASES = ["serenity", "linda", "aeland", "scarlet", "custom"] as const;
 /** Saved vessel rows may carry Aeland's legacy preset key; they still parse. */
@@ -69,7 +73,9 @@ export const VesselConfigSchema = z.object({
   /** Asset slot: procedural placeholder by default; VRM/GLB when a licensed model is uploaded. */
   model: z
     .object({
-      kind: z.enum(["procedural", "gltf", "vrm"]).default("procedural"),
+      kind: z.enum(["procedural", "gltf", "vrm", "human"]).default("procedural"),
+      /** kind "human": which realistic base body (public/vessels/humans). */
+      body: z.enum(HUMAN_BODIES).optional(),
       url: z
         .string()
         .max(500)
@@ -91,6 +97,18 @@ export const VesselConfigSchema = z.object({
       animationCount: z.number().int().min(0).max(256).optional(),
     })
     .default({ kind: "procedural" }),
+  /**
+   * "Match profile photo" for the realistic body: the photo and its face
+   * landmarks (lib/vessel/photoHead). The head is fitted on each device.
+   */
+  photo: z
+    .object({
+      photo: z.string().max(500).refine(isPhotoHeadUrl, "photo must be a /api/storage/objects path or an https URL"),
+      lm: z.string().length(PHOTO_HEAD_LM_CHARS).regex(/^[A-Za-z0-9+/]+=*$/),
+      w: z.number().int().min(16).max(20000),
+      h: z.number().int().min(16).max(20000),
+    })
+    .optional(),
   /**
    * Anima Essence Calibrate settings (vesselCalibration v1). Written only by
    * the Essence route (the server carries it forward on studio saves), read

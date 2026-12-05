@@ -15,6 +15,7 @@ import { traitsFor } from "@/lib/vessel/vesselTraits";
 import VesselAura from "./VesselAura";
 import PresentationTreatment from "./PresentationTreatment";
 import UploadedVessel from "./UploadedVessel";
+import HumanVessel from "./HumanVessel";
 import { isApiModelUrl, modelCacheKey } from "@/lib/vessel/vesselModelAsset";
 import type { ArkitFaceWeights } from "@/lib/vessel/arkitFace";
 import { useArkitFace } from "./useArkitFace";
@@ -583,6 +584,25 @@ function VesselModelBody(props: BodyProps) {
   const resonance = look.aura != null && !props.hologram ? <ResonanceAura strength={look.aura} budget={props.hd ? 48 : props.track !== false ? 28 : 0} still={props.reducedMotion} /> : null;
   const { model } = props.config;
   const { kind, url } = model;
+  if (kind === "human") {
+    // Realistic body (public asset). Others' resonance holograms keep the
+    // light procedural projection.
+    if (props.hologram) return procedural;
+    return (
+      <AssetBoundary key={`human:${model.body ?? "female"}`} fallback={procedural}>
+        <Suspense fallback={procedural}>
+          <HumanVessel
+            config={props.config}
+            track={props.track !== false}
+            reducedMotion={props.reducedMotion}
+            onFrame={props.onFrame}
+            onLoaded={props.onLoaded}
+          />
+          {resonance}
+        </Suspense>
+      </AssetBoundary>
+    );
+  }
   if (kind === "procedural" || !url) return procedural;
   if (usesUploadedRuntime(model)) {
     // Owner-only route: other stewards' vessels (resonance holograms) can't load it.
