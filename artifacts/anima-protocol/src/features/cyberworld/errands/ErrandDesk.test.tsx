@@ -91,6 +91,34 @@ describe("ErrandDesk", () => {
     expect(screen.queryByTestId("errand-recipes")).toBeNull();
   });
 
+  it("keeps a recipe listed and says so when it can't be removed", () => {
+    render(<ErrandDesk open animas={animas} companionId={null} onClose={() => {}} />);
+    fireEvent.click(screen.getByText("Look something up"));
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "tide times" } });
+    fireEvent.click(screen.getByTestId("errand-save-recipe"));
+    const proto = Object.getPrototypeOf(window.localStorage);
+    const spy = vi.spyOn(proto, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      fireEvent.click(screen.getByLabelText("Remove recipe Look up: tide times"));
+      expect(screen.getByTestId("errand-recipes").textContent).toContain("Look up: tide times");
+      expect(screen.getByTestId("errand-recipe-note").textContent).toContain("Couldn't remove it");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("shows only the picked Anima's recipes after a switch", () => {
+    render(<ErrandDesk open animas={[...animas, { id: "c2", name: "Echo" }]} companionId="c1" onClose={() => {}} />);
+    fireEvent.click(screen.getByText("Look something up"));
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "tide times" } });
+    fireEvent.click(screen.getByTestId("errand-save-recipe"));
+    expect(screen.getByTestId("errand-recipes")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Choose Anima"), { target: { value: "c2" } });
+    expect(screen.queryByTestId("errand-recipes")).toBeNull();
+  });
+
   it("hands a /read errand to chat without sending it", async () => {
     render(<ErrandDesk open animas={animas} companionId={null} onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText("Web address"), { target: { value: "example.com" } });
