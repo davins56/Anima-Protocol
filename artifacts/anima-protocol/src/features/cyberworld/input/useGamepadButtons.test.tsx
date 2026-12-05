@@ -52,4 +52,43 @@ describe("useGamepadButtons", () => {
     expect(onPress.mock.calls).toEqual([["KeyL"]]);
     unmount();
   });
+
+  it("keeps later presses when one handler throws, and sleeps for non-standard pads", () => {
+    let pads: Gamepad[] = [pad([0, 3])];
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pads });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onPress = vi.fn((c: string) => {
+      if (c === "KeyE") throw new Error("boom");
+    });
+    const { unmount } = render(<Probe onPress={onPress} />);
+    frames.shift()?.(0);
+    expect(onPress.mock.calls).toEqual([["KeyE"], ["KeyF"]]);
+    expect(err).toHaveBeenCalledTimes(1);
+    pads = [{ ...pad([]), mapping: "" } as unknown as Gamepad];
+    frames.shift()?.(0);
+    expect(frames).toHaveLength(0); // Asleep: nothing reads a non-standard pad.
+    err.mockRestore();
+    unmount();
+  });
+
+  it("forgets held buttons when the last pad disconnects between frames", () => {
+    let pads: Gamepad[] = [pad([0])];
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pads });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const onPress = vi.fn();
+    const { unmount } = render(<Probe onPress={onPress} />);
+    frames.shift()?.(0);
+    pads = [];
+    window.dispatchEvent(new Event("gamepaddisconnected"));
+    pads = [pad([0])];
+    window.dispatchEvent(new Event("gamepadconnected"));
+    frames.shift()?.(0);
+    expect(onPress.mock.calls).toEqual([["KeyE"], ["KeyE"]]);
+    unmount();
+  });
 });

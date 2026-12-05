@@ -55,12 +55,12 @@ export function stick(x: number, y: number, deadzone = STICK_DEADZONE): { x: num
   return { x: (fx / m) * scaled, y: (fy / m) * scaled };
 }
 
-/** Movement (x right, z forward) and run from one pad. */
 /** Only "standard" pads have known button and axis positions; others would map at random. */
-function usable(pad: PadLike | null | undefined): pad is PadLike {
+export function usable(pad: PadLike | null | undefined): pad is PadLike {
   return !!pad && pad.connected && pad.mapping === "standard";
 }
 
+/** Movement (x right, z forward) and run from one pad. */
 export function padMove(pad: PadLike | null | undefined): { move: MoveInput; run: boolean } {
   if (!usable(pad)) return { move: { x: 0, z: 0 }, run: false };
   const s = stick(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
