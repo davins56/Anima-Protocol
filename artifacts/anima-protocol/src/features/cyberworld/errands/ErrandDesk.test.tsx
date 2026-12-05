@@ -78,6 +78,19 @@ describe("ErrandDesk", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it("drops a hand-off that finishes after another Anima was picked", async () => {
+    let finish: (v: unknown) => void = () => {};
+    sessions.filter.mockImplementationOnce(() => new Promise((r) => (finish = r)) as never);
+    render(<ErrandDesk open animas={[...animas, { id: "c2", name: "Echo" }]} companionId="c1" onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Web address"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByTestId("errand-hand"));
+    fireEvent.change(screen.getByLabelText("Choose Anima"), { target: { value: "c2" } });
+    sessions.create.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => finish([]));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Couldn't open a chat/)).toBeNull();
+  });
+
   it("needs a second, ticked approval before a purchase is confirmed", () => {
     render(<ErrandDesk open animas={animas} companionId="c1" onClose={() => {}} />);
     fireEvent.click(screen.getByText(/^Log/));
