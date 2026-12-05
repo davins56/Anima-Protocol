@@ -19,7 +19,11 @@ import { SerenityFigure } from "@/components/battle/BattleFigures3D";
 import { useCharacterVessel } from "@/hooks/useCharacterVessel";
 import { useRendererQuality } from "@/hooks/useRendererQuality";
 import { vesselToBattleModel } from "@/lib/sim/vesselModel";
-import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove, stepToward } from "./collision";
+import HumanVessel, { type HumanMotion } from "@/components/vessel/HumanVessel";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import type { VesselConfig } from "@/lib/vessel/vesselConfig";
+import { approachVelocity, damp, desiredVelocity, turnToward } from "@/lib/vessel/human/locomotion";
+import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
 import { portalAt } from "./areas";
 import { footstepInterval } from "./audio";
 import { pathEndpoints, zoneEdgeDistance, type Area, type AreaDecor, type Portal, type Vec2, type WorldAnima, type Zone } from "./layout";
@@ -33,13 +37,29 @@ import { clampDpr, GL_TIERS, isIOSLike, type GLTier } from "./gl/glLadder";
 export const SKY = "#0B0820";
 const HAZE = "#2A1A55";
 const CYAN = NEON.cyan;
-const PLAYER_SPEED = 6; // units / second
+/**
+ * Movement (units / s, unit ≈ 0.85 m at navi scale). Keys / d-pad walk, Shift
+ * or the d-pad RUN toggle runs; tap-to-walk runs when the target is far.
+ * A realistic body moves at speeds its mocap gait can match without looking
+ * hurried (its clips play at speed / natural speed, so feet never slide).
+ */
+const NAVI_SPEED = { walk: 3.2, run: 6 };
+const HUMAN_SPEED = { walk: 1.6, run: 4.4 };
+/** Speed change per second² when starting / stopping (eased, game-like). */
+const ACCEL = 14;
+const DECEL = 18;
+/** Max turn rate toward the movement direction (rad / s). */
+const TURN_RATE = 11;
+/** Tap-to-walk runs when the route is longer than this. */
+const RUN_ROUTE = 7;
+/** Realistic bodies (1.72 m tall at height 1) stand about as tall as the navi. */
+const HUMAN_SCALE = 1.15;
 const PLATFORM_Y = 0;
 
 export type MoveInput = { x: number; z: number };
 
 /** Live player state the scene writes every frame (read by the minimap HUD). */
-export type PlayerTelemetry = { x: number; z: number; heading: number; moving: boolean };
+export type PlayerTelemetry = { x: number; z: number; heading: number; moving: boolean; speed?: number };
 
 export type SceneTint = { accent: string; gridCell: string; gridSection: string; fog: string; light: number };
 export type SceneNode = { id: string; position: Vec2; color: string; revealed: boolean; big: boolean };
@@ -76,6 +96,10 @@ type SceneProps = {
   onGLLost?: (reason: string) => void;
   /** Live on-screen joystick / d-pad vector, camera-relative (x right, z forward). */
   touchMove: MutableRefObject<MoveInput>;
+  /** On-screen RUN toggle (Shift does the same on a keyboard). */
+  touchRun?: MutableRefObject<boolean>;
+  /** Play as this realistic body (the companion's vessel) instead of the navi. */
+  playerVessel?: VesselConfig | null;
   nearAnimaId: string | null;
   onNearChange: (animaId: string | null) => void;
 };
@@ -433,6 +457,26 @@ function NameTag({ text, color, position, bright, height = 0.46, upper = true }:
 
 /* ── Characters ───────────────────────────────────────────────────────── */
 
+const isHuman = (v: VesselConfig | null | undefined): v is VesselConfig => v?.model.kind === "human";
+
+/**
+ * A realistic vessel body that walks / runs at `speed` (world units / s,
+ * read every frame): idle, walk and run mocap blend by speed and play at the
+ * matching rate (components/vessel/HumanVessel).
+ */
+function HumanWalker({ config, speed }: { config: VesselConfig; speed: MutableRefObject<number> }) {
+  const reduced = usePrefersReducedMotion();
+  const motion = useRef<HumanMotion>({ speed: 0 });
+  useFrame(() => {
+    motion.current.speed = speed.current / HUMAN_SCALE;
+  });
+  return (
+    <group scale={HUMAN_SCALE}>
+      <HumanVessel config={config} motion={motion} track={false} reducedMotion={reduced} />
+    </group>
+  );
+}
+
 /**
  * A resident Anima. With journeys on, its position/heading come from the live
  * traveller state (smoothed per frame) and it only shows in its current area;
@@ -449,6 +493,8 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
   const body = useRef<THREE.Group>(null);
   const turn = useRef<THREE.Group>(null);
   const ready = useRef(false);
+  const speed = useRef(0);
+  const human = isHuman(vessel?.config) ? vessel.config : null;
   const stand = home ? animaStandPoint(home) : null;
   useFrame((_, dt) => {
     const g = body.current;
@@ -456,6 +502,7 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
     const t = travellers?.current.find((x) => x.id === anima.id);
     if (!t) {
       g.visible = !!stand;
+      speed.current = 0;
       if (stand) g.position.set(stand[0], PLATFORM_Y, stand[1]);
       return;
     }
@@ -470,8 +517,12 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
     }
     // Sim ticks at 4 Hz; ease toward it so motion reads smooth.
     const k = 1 - Math.pow(0.004, dt);
-    g.position.x += (t.pos[0] - g.position.x) * k;
-    g.position.z += (t.pos[1] - g.position.z) * k;
+    const mx = (t.pos[0] - g.position.x) * k;
+    const mz = (t.pos[1] - g.position.z) * k;
+    g.position.x += mx;
+    g.position.z += mz;
+    // Ground speed drives a realistic body's walk / run blend.
+    speed.current = damp(speed.current, dt > 0 ? Math.hypot(mx, mz) / dt : 0, 8, dt);
     if (turn.current) {
       const cur = turn.current.rotation.y;
       const d = Math.atan2(Math.sin(t.heading - cur), Math.cos(t.heading - cur));
@@ -489,11 +540,15 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
         </group>
       )}
       <group ref={body} position={stand ? [stand[0], PLATFORM_Y, stand[1]] : [0, -100, 0]}>
-        <group ref={turn} rotation={[0, yaw0, 0]} scale={1.25}>
+        <group ref={turn} rotation={[0, yaw0, 0]} scale={human ? 1 : 1.25}>
           {/* Own boundary so a resident's GLTF/face texture loading never re-suspends the world. */}
           <Suspense fallback={null}>
             <FeatureBoundary name={`figure for ${anima.name}`}>
-              <SerenityFigure model={model} anchored quality={quality} expression={near ? 0.6 : 0.15} presentationLite={!near} />
+              {human ? (
+                <HumanWalker config={human} speed={speed} />
+              ) : (
+                <SerenityFigure model={model} anchored quality={quality} expression={near ? 0.6 : 0.15} presentationLite={!near} />
+              )}
             </FeatureBoundary>
           </Suspense>
         </group>
@@ -533,6 +588,20 @@ function PlayerNavi({ group, visor = CYAN }: { group: RefObject<THREE.Group | nu
         </group>
       </PresentationTreatment>
       <Vox p={[0, 0.015, 0]} s={[0.9, 0.02, 0.9]} color={CYAN} glow opacity={0.3} />
+    </group>
+  );
+}
+
+/** Playing as a realistic body: the companion's vessel, walked like a game character. */
+function PlayerHuman({ group, config, speed, visor = CYAN }: { group: RefObject<THREE.Group | null>; config: VesselConfig; speed: MutableRefObject<number>; visor?: string }) {
+  return (
+    <group ref={group}>
+      <Suspense fallback={null}>
+        <FeatureBoundary name="player body">
+          <HumanWalker config={config} speed={speed} />
+        </FeatureBoundary>
+      </Suspense>
+      <Vox p={[0, 0.015, 0]} s={[0.9, 0.02, 0.9]} color={visor} glow opacity={0.3} />
     </group>
   );
 }
@@ -642,6 +711,8 @@ function Follower({ anima, telemetry, quality }: { anima: WorldAnima; telemetry:
   }, [vessel, anima.name, anima.color]);
   const target = useMemo(() => new THREE.Vector3(), []);
   const ready = useRef(false);
+  const speed = useRef(0);
+  const human = isHuman(vessel?.config) ? vessel.config : null;
   useFrame((_, dt) => {
     const el = g.current;
     if (!el) return;
@@ -653,15 +724,23 @@ function Follower({ anima, telemetry, quality }: { anima: WorldAnima; telemetry:
       el.position.copy(target);
       ready.current = true;
     }
+    const x0 = el.position.x;
+    const z0 = el.position.z;
     el.position.lerp(target, 1 - Math.pow(0.02, dt));
-    el.rotation.y = h;
+    const mx = el.position.x - x0;
+    const mz = el.position.z - z0;
+    const v = dt > 0 ? Math.hypot(mx, mz) / dt : 0;
+    speed.current = damp(speed.current, v < 0.15 ? 0 : v, 8, dt);
+    // Face where she's going while moving, else the way the player faces.
+    const face = v > 0.4 ? Math.atan2(mx, mz) : h;
+    el.rotation.y = human ? turnToward(el.rotation.y, face, TURN_RATE, dt) : h;
   });
   return (
     <group ref={g}>
-      <group scale={0.95}>
+      <group scale={human ? 1 : 0.95}>
         <Suspense fallback={null}>
           <FeatureBoundary name="companion figure">
-            <SerenityFigure model={model} anchored quality={quality} expression={0.4} />
+            {human ? <HumanWalker config={human} speed={speed} /> : <SerenityFigure model={model} anchored quality={quality} expression={0.4} />}
           </FeatureBoundary>
         </Suspense>
       </group>
@@ -691,7 +770,12 @@ function useHeldKeys() {
       return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
     };
     const down = (e: KeyboardEvent) => {
-      if (!KEY_DIRS[e.code] || isTyping(e)) return;
+      if (isTyping(e)) return;
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+        held.current.add(e.code);
+        return;
+      }
+      if (!KEY_DIRS[e.code]) return;
       held.current.add(e.code);
       e.preventDefault();
     };
@@ -716,9 +800,16 @@ const CAMERA_FOV = 34;
 
 const SKYLINE_COUNT: Record<string, number> = { low: 60, medium: 120, high: 170 };
 
-function World({ area, spawn, animas, touchMove, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier }: SceneProps & { quality: Quality }) {
+function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier }: SceneProps & { quality: Quality }) {
   const player = useRef<THREE.Group>(null);
   const pos = useRef<Vec2>(spawn);
+  // Controller state: eased velocity, smoothed heading, ground speed for the body.
+  const vel = useRef({ x: 0, z: 0 });
+  const heading = useRef(Math.PI);
+  const groundSpeed = useRef(0);
+  const routeRun = useRef(false);
+  const human = isHuman(playerVessel) ? playerVessel : null;
+  const speeds = human ? HUMAN_SPEED : NAVI_SPEED;
   const route = useRef<Vec2[]>([]);
   const marker = useRef<THREE.Mesh>(null);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -741,6 +832,9 @@ function World({ area, spawn, animas, touchMove, telemetry, commands, onPortal, 
   useLayoutEffect(() => {
     pos.current = spawn;
     route.current = [];
+    vel.current = { x: 0, z: 0 };
+    heading.current = Math.PI;
+    groundSpeed.current = 0;
     armed.current = !portalAt(area, spawn);
     camera.position.set(spawn[0] + CAMERA_OFFSET[0], CAMERA_OFFSET[1], spawn[1] + CAMERA_OFFSET[2]);
     camera.lookAt(spawn[0], 1, spawn[1]);
@@ -748,6 +842,13 @@ function World({ area, spawn, animas, touchMove, telemetry, commands, onPortal, 
   }, [area, spawn, camera, telemetry]);
   const walkTo = (p: Vec2) => {
     route.current = planRoute(area, pos.current, p);
+    let length = 0;
+    let at = pos.current;
+    for (const w of route.current) {
+      length += Math.hypot(w[0] - at[0], w[1] - at[1]);
+      at = w;
+    }
+    routeRun.current = length > RUN_ROUTE;
   };
 
   const onFloorClick = (e: ThreeEvent<MouseEvent>) => {
@@ -769,49 +870,75 @@ function World({ area, spawn, animas, touchMove, telemetry, commands, onPortal, 
       commands.current.walkTo = null;
     }
 
-    // Camera-relative input: keys + touch d-pad.
+    // Camera-relative input: keys + touch d-pad; Shift / RUN toggle runs.
     let ix = touchMove.current.x;
     let iz = touchMove.current.z;
+    let run = !!touchRun?.current;
     for (const code of held.current) {
-      ix += KEY_DIRS[code].x;
-      iz += KEY_DIRS[code].z;
+      const d = KEY_DIRS[code];
+      if (d) {
+        ix += d.x;
+        iz += d.z;
+      } else run = true;
     }
     const from = pos.current;
-    let next = from;
-    const mag = Math.hypot(ix, iz);
-    if (mag > 0.05) {
+    let desired = { x: 0, z: 0 };
+    if (Math.hypot(ix, iz) > 0.05) {
       route.current = [];
       camera.getWorldDirection(tmpForward);
       const fx = tmpForward.x, fz = tmpForward.z;
       const fl = Math.hypot(fx, fz) || 1;
       const f: Vec2 = [fx / fl, fz / fl];
       const r: Vec2 = [-f[1], f[0]];
-      const s = (PLAYER_SPEED * dt) / Math.max(1, mag);
-      const want: Vec2 = [from[0] + (r[0] * ix + f[0] * iz) * s, from[1] + (r[1] * ix + f[1] * iz) * s];
-      next = resolveMove(area, from, want);
+      desired = desiredVelocity({ x: r[0] * ix + f[0] * iz, z: r[1] * ix + f[1] * iz }, run, speeds.walk, speeds.run);
     } else if (route.current.length) {
-      const step = stepToward(area, from, route.current[0], PLAYER_SPEED * dt);
-      next = step.next;
-      if (step.done) route.current = route.current.slice(1);
+      const w = route.current[0];
+      const dx = w[0] - from[0];
+      const dz = w[1] - from[1];
+      const d = Math.hypot(dx, dz);
+      const top = routeRun.current ? speeds.run : speeds.walk;
+      const last = route.current.length === 1;
+      // Ease into the final waypoint instead of stopping dead.
+      const sp = last ? Math.min(top, Math.sqrt(2 * DECEL * d)) : top;
+      // Corners are taken on the move; the last waypoint is arrived at.
+      const reach = last ? 0.05 : Math.max(0.08, Math.hypot(vel.current.x, vel.current.z) * dt * 2);
+      if (d < reach) {
+        route.current = route.current.slice(1);
+        if (last) vel.current = { x: 0, z: 0 };
+      } else desired = { x: (dx / d) * sp, z: (dz / d) * sp };
+    }
+    // Ease the velocity (acceleration / braking) instead of snapping to it.
+    vel.current = approachVelocity(vel.current, desired, ACCEL, DECEL, dt);
+    let next = from;
+    if (vel.current.x !== 0 || vel.current.z !== 0) {
+      next = resolveMove(area, from, [from[0] + vel.current.x * dt, from[1] + vel.current.z * dt]);
+      // A waypoint we can't get any closer to is done (same as stepToward).
+      if (next === from && route.current.length && Math.hypot(ix, iz) <= 0.05) route.current = route.current.slice(1);
+      // Blocked by an edge: keep only the part of the velocity that moved us.
+      if (dt > 0) vel.current = { x: (next[0] - from[0]) / dt, z: (next[1] - from[1]) / dt };
     }
 
     const mx = next[0] - from[0];
     const mz = next[1] - from[1];
-    const moving = mx !== 0 || mz !== 0;
+    const step = Math.hypot(mx, mz);
+    const moving = step > 1e-5;
+    groundSpeed.current = damp(groundSpeed.current, dt > 0 ? step / dt : 0, 12, dt);
     if (moving) {
-      g.rotation.y = Math.atan2(mx, mz);
+      // Face the movement direction with a smooth, rate-limited turn.
+      if (step / Math.max(dt, 1e-3) > 0.2) heading.current = turnToward(heading.current, Math.atan2(mx, mz), TURN_RATE, dt);
       // Orbit-follow: drag the camera along with the player.
       camera.position.x += mx;
       camera.position.z += mz;
       stepClock.current += dt;
-      const interval = footstepInterval(Math.hypot(mx, mz) / Math.max(dt, 1e-3));
+      const interval = footstepInterval(step / Math.max(dt, 1e-3));
       if (stepClock.current >= interval) {
         stepClock.current = 0;
         onStep?.();
       }
     }
+    g.rotation.y = heading.current;
     pos.current = next;
-    telemetry.current = { x: next[0], z: next[1], heading: g.rotation.y, moving };
+    telemetry.current = { x: next[0], z: next[1], heading: heading.current, moving, speed: groundSpeed.current };
     g.position.set(next[0], PLATFORM_Y, next[1]);
     if (controls.current) {
       controls.current.target.set(next[0], 1, next[1]);
@@ -891,9 +1018,13 @@ function World({ area, spawn, animas, touchMove, telemetry, commands, onPortal, 
 
       {nodes?.filter((n) => n.revealed).map((n) => <DataNodeMesh key={n.id} node={n} />)}
       <ScanPulse at={scanPulseAt} telemetry={telemetry} color={tint?.accent ?? area.theme.accent} />
-      {companion && <Follower anima={companion} telemetry={telemetry} quality={quality} />}
+      {companion && !human && <Follower anima={companion} telemetry={telemetry} quality={quality} />}
 
-      <PlayerNavi group={player} visor={playerStyle?.visor} />
+      {human ? (
+        <PlayerHuman group={player} config={human} speed={groundSpeed} visor={playerStyle?.visor} />
+      ) : (
+        <PlayerNavi group={player} visor={playerStyle?.visor} />
+      )}
       {playerStyle?.trail && (
         <FeatureBoundary name="neon trail">
           <PlayerTrail group={player} color={playerStyle.trail} />

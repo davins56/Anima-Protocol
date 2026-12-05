@@ -30,7 +30,11 @@ def clo(kind, folder, name=None):
 clo("Eyes", "low-poly")
 clo("Eyebrows", cfg.get("eyebrows", "eyebrow001"))
 clo("Eyelashes", "eyelashes01")
-if cfg.get("hair"): clo("Hair", cfg["hair"])
+# One hair or several ("hairs": every style the runtime can switch between;
+# each lands as its own mesh "Human.<folder>", the app shows one at a time).
+hairs = list(cfg.get("hairs") or [])
+if cfg.get("hair") and cfg["hair"] not in hairs: hairs.insert(0, cfg["hair"])
+for h in hairs: clo("Hair", h)
 for c in cfg.get("clothes", []):
     clo("Clothes", c)
 

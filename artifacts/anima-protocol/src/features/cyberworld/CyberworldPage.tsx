@@ -28,6 +28,7 @@ import { MarketPanel } from "./market/MarketPanel";
 import type { Progress } from "./explore/progress";
 import { useRegionContext } from "./explore/useRegionContext";
 import { NetHudFrame } from "@/components/hud/NetHud";
+import { useCharacterVessel } from "@/hooks/useCharacterVessel";
 
 const CyberworldScene = lazy(() => import("./CyberworldScene"));
 
@@ -50,6 +51,9 @@ export default function CyberworldPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const touchMove = useRef<MoveInput>({ x: 0, z: 0 });
+  // Touch RUN toggle (Shift on a keyboard).
+  const touchRun = useRef(false);
+  const [running, setRunning] = useState(false);
   const telemetry = useRef<PlayerTelemetry>({ x: spawn[0], z: spawn[1], heading: Math.PI, moving: false });
   const commands = useRef<SceneCommands>({ walkTo: null });
   const { muted, toggleMuted, sfx } = useCyberworldAudio();
@@ -58,6 +62,11 @@ export default function CyberworldPage() {
   const { region, status: regionStatus, choice, enableLocation, chooseTimezone } = useRegionContext();
   const [companionId, setCompanionId] = useState<string | null>(null);
   const companion = useMemo(() => animas.find((a) => a.id === companionId) ?? null, [animas, companionId]);
+  // A companion with a realistic body can be played: you walk / run as her vessel.
+  const { vessel: companionVessel } = useCharacterVessel(companion && !companion.mock ? companion.id : null);
+  const canEmbody = companionVessel?.config.model.kind === "human";
+  const [embody, setEmbody] = useState(false);
+  const playerVessel = embody && canEmbody ? companionVessel.config : null;
   const explore = useExploration({ area, region, telemetry, commands, hasCompanion: animas.length > 0 });
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -280,6 +289,8 @@ export default function CyberworldPage() {
                 spawn={spawn}
                 animas={animas}
                 touchMove={touchMove}
+                touchRun={touchRun}
+                playerVessel={playerVessel}
                 telemetry={telemetry}
                 commands={commands}
                 onPortal={onPortal}
@@ -311,6 +322,20 @@ export default function CyberworldPage() {
           <span className="ml-auto hidden text-muted-foreground sm:inline">
             {source === "store" ? `${animas.length} resident${animas.length === 1 ? "" : "s"}` : source === "loading" ? "syncing residents…" : "demo residents"}
           </span>
+          {canEmbody && companion && (
+            <button
+              type="button"
+              onClick={() => {
+                sfx.blip();
+                setEmbody((v) => !v);
+              }}
+              aria-pressed={embody}
+              title={embody ? "Back to your navi" : `Walk and run as ${companion.name}'s vessel`}
+              className="pointer-events-auto ml-auto border border-pink-300/50 bg-black/60 px-2 py-1.5 text-pink-200 sm:ml-0"
+            >
+              {embody ? "◇ Navi" : `◆ Play as ${companion.name}`}
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleMuted}
@@ -344,7 +369,7 @@ export default function CyberworldPage() {
         <div className="pointer-events-none absolute left-2 top-11 flex max-w-[calc(100%-136px)] flex-col items-start gap-1 sm:max-w-xs">
           <RegionChip region={region} status={regionStatus} onClick={() => setExplainerOpen(true)} />
           <p className="hidden font-mono text-[9px] uppercase tracking-widest text-cyan-300/50 sm:block">
-            WASD move · click floor/map to walk · drag orbit · gates travel
+            WASD move · Shift run · click floor/map to walk · drag orbit · gates travel
           </p>
         </div>
 
@@ -464,6 +489,18 @@ export default function CyberworldPage() {
               {label}
             </button>
           ))}
+          <button
+            type="button"
+            aria-label="Run"
+            aria-pressed={running}
+            className={`col-start-2 row-start-2 h-12 w-12 border font-mono text-[10px] uppercase tracking-widest ${running ? "border-pink-300 bg-pink-400/25 text-pink-100" : "border-cyan-300/50 bg-black/60 text-cyan-200"}`}
+            onClick={() => {
+              touchRun.current = !touchRun.current;
+              setRunning(touchRun.current);
+            }}
+          >
+            Run
+          </button>
         </div>
       </div>
     </div>
