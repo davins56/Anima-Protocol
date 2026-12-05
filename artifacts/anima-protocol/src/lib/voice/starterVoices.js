@@ -60,8 +60,10 @@ function starterKey(character) {
 }
 
 /** Default voice for a preloaded character, or "" for anyone else. */
+// Stored starter rows can carry a server-assigned id instead of their seed id
+// (see characterUpsertIdMap), so fall back to the seed slug from name+universe.
 export function starterVoiceId(character) {
-  return STARTER_VOICE_IDS[starterKey(character)] || "";
+  return STARTER_VOICE_IDS[character?.id] || STARTER_VOICE_IDS[starterKey(character)] || "";
 }
 
 /** The voice to speak with: the user's pick first, then the starter default. */

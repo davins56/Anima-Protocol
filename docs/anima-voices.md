@@ -145,7 +145,7 @@ to omit starred action directions.
 
 ## Default voices for preloaded characters
 
-Every preloaded character speaks with an ElevenLabs **premade** voice picked to fit its age, tone and personality (`src/lib/voice/starterVoices.js`). Premade voices work on every ElevenLabs account and cost nothing beyond normal speech. None clones or imitates an actor. A voice picked in the Character Library always overrides the default.
+Every preloaded character speaks with an ElevenLabs **premade** voice picked to fit its age, tone and personality (`artifacts/anima-protocol/src/lib/voice/starterVoices.js`). Premade voices work on every ElevenLabs account and cost nothing beyond normal speech. None clones or imitates an actor. A voice picked in the Character Library always overrides the default.
 
 | Character | Series | Voice | Why |
 |---|---|---|---|

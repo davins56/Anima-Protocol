@@ -33,4 +33,9 @@ describe("starter voices", () => {
     expect(voiceIdFor({ name: "Aeland", universe: "Anima" })).toBe("");
     expect(voiceIdFor(null)).toBe("");
   });
+
+  it("finds a starter by its seed id even after a rename", () => {
+    const id = "seed_avatar-legend-of-korra-korra";
+    expect(starterVoiceId({ id, name: "Avatar Korra", universe: "Custom" })).toBe(STARTER_VOICE_IDS[id]);
+  });
 });
