@@ -22,6 +22,7 @@ import { useMemoryHighlight } from "@/hooks/useMemoryHighlight";
 import { useLoreDetection } from "@/hooks/useLoreDetection";
 import { isOwnModelReply } from "@/lib/modelTutor";
 import ReplyRating from "./ReplyRating";
+import { voiceIdFor } from "@/lib/voice/starterVoices";
 
 const renderMessageWithActions = (content) => <MessageMarkdown content={content} />;
 
@@ -320,7 +321,7 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
             characterName={character?.name || message.character_name}
             characterEmotion={characterEmotion}
             characterEmotionIntensity={characterEmotionIntensity}
-            voiceId={character?.elevenlabs_voice_id}
+            voiceId={voiceIdFor(character) || undefined}
           />
         )}
 

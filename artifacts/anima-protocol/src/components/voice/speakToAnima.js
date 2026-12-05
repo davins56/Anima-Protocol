@@ -1,6 +1,7 @@
 import { animaClient } from '@/api/animaClient';
 import { apiUrl } from '@/lib/apiOrigin';
 import { authHeaders } from '@/api/authBridge';
+import { voiceIdFor } from '@/lib/voice/starterVoices';
 
 export const TTS_TIMEOUT_MS = 20_000;
 
@@ -50,7 +51,7 @@ export async function speakToAnima({
     try {
       const chars = await animaClient.entities.Character.list();
       const char = chars.find((c) => c.id === characterId);
-      resolvedVoiceId = char?.elevenlabs_voice_id || null;
+      resolvedVoiceId = voiceIdFor(char) || null;
     } catch {
       // ignore and fall through to the server default voice
     }

@@ -3,6 +3,7 @@ import { speakToAnima } from "@/components/voice/speakToAnima";
 import { apiUrl } from "@/lib/apiOrigin";
 import { authHeaders } from "@/api/authBridge";
 import { speakNaturally } from "@/lib/naturalSpeech";
+import { voiceIdFor } from "@/lib/voice/starterVoices";
 
 let cachedCloudTts = null;
 let cloudTtsInflight = null;
@@ -115,7 +116,7 @@ export function useSacredSpaceVoice({ companion = null, enabledByDefault = true 
         const { audioUrl } = await speakToAnima({
           text,
           characterId: character?.id || null,
-          voiceId: character?.elevenlabs_voice_id || null,
+          voiceId: voiceIdFor(character) || null,
           emotion: "tender",
           intensity: 3,
         });
