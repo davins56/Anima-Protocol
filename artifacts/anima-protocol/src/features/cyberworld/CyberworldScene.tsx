@@ -23,7 +23,7 @@ import HumanVessel, { type HumanMotion } from "@/components/vessel/HumanVessel";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { VesselConfig } from "@/lib/vessel/vesselConfig";
 import { approachVelocity, damp, desiredVelocity, turnToward } from "@/lib/vessel/human/locomotion";
-import { connectedPads, readPads } from "./input/gamepad";
+import { connectedPads, readPads, typingInField } from "./input/gamepad";
 import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
 import { portalAt } from "./areas";
 import { footstepInterval } from "./audio";
@@ -883,7 +883,7 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
 
     // Camera-relative input: keys + touch d-pad + gamepad; Shift / RUN toggle / RT runs.
     // Gamepad left stick / d-pad adds to touch and keys (input/gamepad).
-    const pad = readPads(connectedPads());
+    const pad = typingInField() ? { move: { x: 0, z: 0 }, run: false } : readPads(connectedPads());
     let ix = touchMove.current.x + pad.move.x;
     let iz = touchMove.current.z + pad.move.z;
     let run = !!touchRun?.current || pad.run;

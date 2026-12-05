@@ -35,4 +35,21 @@ describe("useGamepadButtons", () => {
     expect(onPress.mock.calls).toEqual([["KeyE"], ["Escape"]]);
     unmount();
   });
+
+  it("sleeps with no pad and wakes on gamepadconnected", () => {
+    let pads: Gamepad[] = [];
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => pads });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const onPress = vi.fn();
+    const { unmount } = render(<Probe onPress={onPress} />);
+    frames.shift()?.(0);
+    expect(frames).toHaveLength(0); // Asleep.
+    pads = [pad([9])];
+    window.dispatchEvent(new Event("gamepadconnected"));
+    frames.shift()?.(0);
+    expect(onPress.mock.calls).toEqual([["KeyL"]]);
+    unmount();
+  });
 });

@@ -5,12 +5,7 @@
  * swallows presses except Back, like the keyboard shortcuts.
  */
 import { useEffect, useRef } from "react";
-import { connectedPads, newPresses } from "./gamepad";
-
-function typing(): boolean {
-  const t = document.activeElement as HTMLElement | null;
-  return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-}
+import { connectedPads, newPresses, typingInField } from "./gamepad";
 
 export function useGamepadButtons(onPress: (code: string) => unknown): void {
   const press = useRef(onPress);
@@ -28,10 +23,11 @@ export function useGamepadButtons(onPress: (code: string) => unknown): void {
       }
       const r = newPresses(pads, held);
       held = r.held;
-      if (document.visibilityState !== "hidden") {
-        for (const code of r.codes) if (code === "Escape" || !typing()) press.current(code);
-      }
+      // Next frame first, so a throwing handler can't stop pad input.
       raf = requestAnimationFrame(tick);
+      if (document.visibilityState !== "hidden") {
+        for (const code of r.codes) if (code === "Escape" || !typingInField()) press.current(code);
+      }
     };
     const start = () => {
       if (!raf) raf = requestAnimationFrame(tick);
