@@ -45,10 +45,12 @@ const PUBLISHABLE: ReadonlySet<string> = new Set(["listening", "thinking", "spea
  */
 export function publishPresence(characterId: string, state: PublishedPresence | null, ttlMs = DEFAULT_PRESENCE_TTL_MS, nowMs = Date.now()): void {
   if (!characterId) return;
-  if (state === null || !PUBLISHABLE.has(state)) {
+  if (state === null) {
     published.delete(characterId);
     return;
   }
+  // Anything else (e.g. errand states, which only the tool log sets) is ignored and changes nothing.
+  if (!PUBLISHABLE.has(state)) return;
   const ttl = Number.isFinite(ttlMs) && ttlMs > 0 ? Math.min(ttlMs, 5 * 60_000) : DEFAULT_PRESENCE_TTL_MS;
   published.set(characterId, { state, until: nowMs + ttl });
 }

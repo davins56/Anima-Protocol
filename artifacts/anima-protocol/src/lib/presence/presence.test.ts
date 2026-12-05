@@ -29,6 +29,10 @@ describe("presence", () => {
     expect(publishedPresence("c1", 1)).toBeNull();
     publishPresence("c1", "waiting" as never, undefined, 0);
     expect(publishedPresence("c1", 1)).toBeNull();
+    // An invalid value leaves a valid published state alone.
+    publishPresence("c1", "thinking", undefined, 0);
+    publishPresence("c1", "errand" as never, undefined, 0);
+    expect(publishedPresence("c1", 1)).toBe("thinking");
   });
 
   it("falls back to the default ttl for a bad one and caps long ones", () => {

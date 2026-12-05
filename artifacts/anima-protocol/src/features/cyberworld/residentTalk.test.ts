@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { VOICE_STEP } from "./audio";
+import { syllablesFor, VOICE_STEP } from "./audio";
 import { clearTalking, isTalking, markTalking, residentMouth } from "./residentTalk";
 
 afterEach(clearTalking);
@@ -30,7 +30,9 @@ describe("residentMouth", () => {
     markTalking("t1", "hello there", 1000);
     expect(isTalking("t1", 999)).toBe(false);
     expect(isTalking("t1", 1001)).toBe(true);
-    expect(isTalking("t1", 60_000)).toBe(false);
+    const end = 1000 + (syllablesFor("hello there") * VOICE_STEP + 0.1) * 1000;
+    expect(isTalking("t1", end - 1)).toBe(true);
+    expect(isTalking("t1", end + 1)).toBe(false);
     expect(isTalking("nobody", 1001)).toBe(false);
   });
 });
