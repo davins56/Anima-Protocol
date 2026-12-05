@@ -970,6 +970,8 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
     const half = (base.stream.radius + 0.5) * DISTRICT_SIZE;
     return buildFarSkyline({ seed: base.stream.seed, centre: districtCentre(centre[0], centre[1]), innerHalf: half, outerHalf: half + FAR_SKYLINE_DEPTH });
   }, [centre, base.stream]);
+  // Stable identity, so FarSkyline only rebuilds when the block moves.
+  const farFacing = useMemo<readonly [number, number]>(() => (centre ? districtCentre(centre[0], centre[1]) : [0, 0]), [centre]);
   // Controller state: eased velocity, smoothed heading, ground speed for the body.
   const vel = useRef({ x: 0, z: 0 });
   const heading = useRef(Math.PI);
@@ -1163,7 +1165,7 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
       ) : (
         <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
       )}
-      {farTowers && farTowers.length > 0 && <FarSkyline towers={farTowers} facing={districtCentre(centre![0], centre![1])} />}
+      {farTowers && farTowers.length > 0 && <FarSkyline towers={farTowers} facing={farFacing} />}
       {districts && <StreamedWalkways area={area} onFloorClick={onFloorClick} />}
       {!districts && area.paths.map((path) => {
         const ends = pathEndpoints(area, path);
