@@ -25,6 +25,7 @@ import type { VesselConfig } from "@/lib/vessel/vesselConfig";
 import { approachVelocity, damp, desiredVelocity, turnToward } from "@/lib/vessel/human/locomotion";
 import type { MouthWeights } from "@/lib/vessel/human/mouthLife";
 import { residentMouth } from "./residentTalk";
+import { connectedPads, readPads } from "./input/gamepad";
 import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
 import { portalAt } from "./areas";
 import { footstepInterval } from "./audio";
@@ -885,10 +886,12 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
       commands.current.walkTo = null;
     }
 
-    // Camera-relative input: keys + touch d-pad; Shift / RUN toggle runs.
-    let ix = touchMove.current.x;
-    let iz = touchMove.current.z;
-    let run = !!touchRun?.current;
+    // Camera-relative input: keys + touch d-pad + gamepad; Shift / RUN toggle / RT runs.
+    // Gamepad left stick / d-pad adds to touch and keys (input/gamepad).
+    const pad = readPads(connectedPads());
+    let ix = touchMove.current.x + pad.move.x;
+    let iz = touchMove.current.z + pad.move.z;
+    let run = !!touchRun?.current || pad.run;
     for (const code of held.current) {
       const d = KEY_DIRS[code];
       if (d) {

@@ -19,6 +19,7 @@ export default defineConfig({
       "test/llmWarmRoute.test.ts",
       "test/llmFailover.test.ts",
       "test/wranglerConfig.test.ts",
+      "test/cronJournals.test.ts",
       "test/webPushImport.test.ts",
       "test/localLlmLive.test.ts",
       "test/localModelCatalog.test.ts",
