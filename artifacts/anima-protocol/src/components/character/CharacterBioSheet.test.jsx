@@ -30,6 +30,10 @@ vi.mock("@/api/pdfDocuments", () => ({
   deletePdfDocument: vi.fn(),
 }));
 
+vi.mock("@/components/voice/RosterVoiceButton", () => ({
+  default: ({ character }) => <div data-testid="bio-voice">voice for {character.name}</div>,
+}));
+
 import CharacterBioSheet from "./CharacterBioSheet";
 
 const sampleCharacter = {
@@ -99,5 +103,16 @@ describe("CharacterBioSheet", () => {
   it("returns nothing without a character", () => {
     const { container } = renderSheet({ character: null });
     expect(document.body.textContent).toBe("");
+  });
+
+  it("shows a Voice section with the voice picker for saved characters", () => {
+    renderSheet();
+    expect(document.body.textContent).toContain("Voice");
+    expect(document.body.querySelector("[data-testid='bio-voice']")?.textContent).toContain("Korra");
+  });
+
+  it("hides the Voice section for bundled starters with no saved row", () => {
+    renderSheet({ character: { ...sampleCharacter, _bundled: true } });
+    expect(document.body.querySelector("[data-testid='bio-voice']")).toBeNull();
   });
 });

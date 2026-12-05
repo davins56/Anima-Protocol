@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Fingerprint, BookOpen, ScrollText, Sparkles } from "lucide-react";
+import { X, Fingerprint, BookOpen, ScrollText, Sparkles, Mic } from "lucide-react";
 import CompanionLoreFiles from "@/components/pdf/CompanionLoreFiles";
+import RosterVoiceButton from "@/components/voice/RosterVoiceButton";
 import { motion, AnimatePresence } from "framer-motion";
 
 const CATEGORY_COLORS = {
@@ -68,7 +69,7 @@ function normalizeTraits(traits) {
  * Dossier overlay opened by tapping a character photo.
  * Surfaces biological makeup, backstory, rap-sheet, and unique details.
  */
-export default function CharacterBioSheet({ character, open = true, onClose }) {
+export default function CharacterBioSheet({ character, open = true, onClose, onVoiceSaved }) {
   useEffect(() => {
     if (!open || !character) return undefined;
     const onKey = (e) => {
@@ -214,6 +215,12 @@ export default function CharacterBioSheet({ character, open = true, onClose }) {
                       </div>
                     </div>
                   )}
+                </Section>
+              )}
+
+              {character.id && !character._bundled && (
+                <Section icon={Mic} title="Voice" accent="primary">
+                  <RosterVoiceButton character={character} onSaved={onVoiceSaved} />
                 </Section>
               )}
 
