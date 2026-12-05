@@ -216,15 +216,20 @@ const TOOL_TABLES_PRESENT_SQL = `SELECT count(*)::int AS n FROM (VALUES ('tool_u
  WHERE to_regclass(t.name) IS NOT NULL`;
 
 /**
- * One simple-protocol query string, so Postgres runs it as one implicit
- * transaction: all four tables or none. The advisory lock makes a second
- * isolate wait instead of racing the same DDL. anima_forbid_mutation comes
- * from 20261022160000_memory_identity_core.sql; it is created here only when
- * missing and never replaced.
+ * One DO block, so it is one statement and one transaction: all four tables
+ * or none. The advisory lock makes a second isolate wait; once it holds the
+ * lock it sees the tables the first one made and returns without rerunning
+ * the migration. anima_forbid_mutation comes from
+ * 20261022160000_memory_identity_core.sql; it is created here only when
+ * missing and never replaced. The migration runs through EXECUTE, which
+ * takes several statements when there are no parameters.
  */
-export const TOOLS_SCHEMA_BOOTSTRAP_SQL = `SELECT pg_advisory_xact_lock(hashtext('anima:tools_guardrails_schema'));
-DO $anima_boot$
+export const TOOLS_SCHEMA_BOOTSTRAP_SQL = `DO $anima_boot$
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('anima:tools_guardrails_schema'));
+  IF (${TOOL_TABLES_PRESENT_SQL}) = 4 THEN
+    RETURN;
+  END IF;
   IF to_regproc('public.anima_forbid_mutation') IS NULL THEN
     CREATE FUNCTION public.anima_forbid_mutation()
     RETURNS trigger LANGUAGE plpgsql AS $anima_fn$
@@ -233,8 +238,8 @@ BEGIN
         USING ERRCODE = 'insufficient_privilege';
     END $anima_fn$;
   END IF;
-END $anima_boot$;
-${TOOLS_GUARDRAILS_SQL}`;
+  EXECUTE $anima_mig$${TOOLS_GUARDRAILS_SQL}$anima_mig$;
+END $anima_boot$;`;
 
 /** Wait this long after a failed create before trying again. */
 const SCHEMA_RETRY_MS = 60_000;
