@@ -68,6 +68,11 @@ export type WebReadOptions = {
   url: string;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
+  /**
+   * Required outside the Cloudflare Worker: the caller asserts that fetchImpl
+   * connects only to the screened address (pinned dispatcher or egress proxy).
+   */
+  fetchIsPinned?: boolean;
   resolveHost?: ResolveHost;
   timeoutMs?: number;
   maxBytes?: number;
@@ -99,7 +104,7 @@ function blockedIPv4([a, b, c]: number[]): boolean {
     (a === 100 && b >= 64 && b <= 127) || // CGNAT
     (a === 169 && b === 254) || // link-local + cloud metadata
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 0 && (c === 0 || c === 2)) || // IETF, TEST-NET-1
+    (a === 192 && b === 0 && (c === 0 || c === 2)) || // IETF special-use 192.0.0.0/24, TEST-NET-1 192.0.2.0/24
     (a === 192 && b === 88 && c === 99) || // 6to4 relay
     (a === 192 && b === 168) ||
     (a === 198 && (b === 18 || b === 19)) || // benchmarking
@@ -333,13 +338,20 @@ export function htmlToText(html: string): { title: string; text: string } {
     out.push(BLOCK_TAGS.has(name) ? "\n" : " ");
   }
   const cleanTitle = decodeEntities(title.replace(/<[^>]{0,200}>/g, "")).replace(/\s+/g, " ").trim().slice(0, 200);
-  const text = decodeEntities(out.join(""))
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
-    .replace(/[ \t\f\v\r]+/g, " ")
+  return { title: cleanTitle, text: normalizeText(decodeEntities(out.join(""))) };
+}
+
+/** Strip control, zero-width and bidi characters and collapse whitespace. */
+export function normalizeText(s: string): string {
+  return s
+    .replace(/\r\n?/g, "\n")
+    // Invisible characters are removed (not spaced) so they can't split a filtered word.
+    .replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ")
+    .replace(/[ \t\f\v]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { title: cleanTitle, text };
 }
 
 /** Run the lib/search content filter over each passage. */
@@ -365,13 +377,15 @@ export async function runWebRead(opts: WebReadOptions): Promise<WebReadResult> {
   // host's own resolver and can reach that host's private network, and the
   // after-fetch re-check comes too late there. Refuse unless the caller passes
   // a fetch that is pinned to the screened address (or an egress proxy).
-  if (!opts.fetchImpl && !isWorkerRuntime()) {
+  if (!isWorkerRuntime() && !(opts.fetchImpl && opts.fetchIsPinned === true)) {
     return { ok: false, reason: "ssrf_blocked", detail: "unpinned_runtime", url: opts.url };
   }
-  const timeoutMs = opts.timeoutMs ?? WEB_READ_LIMITS.timeoutMs;
-  const maxBytes = opts.maxBytes ?? WEB_READ_LIMITS.maxBytes;
-  const maxRedirects = opts.maxRedirects ?? WEB_READ_LIMITS.maxRedirects;
-  const maxChars = opts.maxChars ?? WEB_READ_LIMITS.maxChars;
+  // Overrides can only tighten the limits, never raise them.
+  const cap = (v: number | undefined, max: number) => Math.max(0, Math.min(v ?? max, max));
+  const timeoutMs = cap(opts.timeoutMs, WEB_READ_LIMITS.timeoutMs);
+  const maxBytes = cap(opts.maxBytes, WEB_READ_LIMITS.maxBytes);
+  const maxRedirects = cap(opts.maxRedirects, WEB_READ_LIMITS.maxRedirects);
+  const maxChars = cap(opts.maxChars, WEB_READ_LIMITS.maxChars);
   const fetchImpl = opts.fetchImpl ?? fetch;
   const resolveHost = opts.resolveHost ?? dohResolver(fetchImpl);
   const signal = opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
@@ -430,7 +444,8 @@ export async function runWebRead(opts: WebReadOptions): Promise<WebReadResult> {
       // Fail closed: an attacker can also make the second lookup fail.
       if (!recheck.ok) {
         if (recheck.reason === "timeout") return { ...recheck, url: startUrl };
-        return { ok: false, reason: "ssrf_blocked", detail: recheck.reason === "ssrf_blocked" ? "rebind_after_fetch" : "recheck_failed", url: startUrl, target_host: check.host, resolved_ip: recheck.resolved_ip ?? check.ip };
+        if (recheck.reason !== "ssrf_blocked") return { ok: false, reason: "http_error", detail: "recheck_failed", url: startUrl, target_host: check.host, resolved_ip: check.ip };
+        return { ok: false, reason: "ssrf_blocked", detail: "rebind_after_fetch", url: startUrl, target_host: check.host, resolved_ip: recheck.resolved_ip ?? check.ip };
       }
 
       const charset = /charset=([\w-]+)/i.exec(type)?.[1] ?? "utf-8";
@@ -441,7 +456,7 @@ export async function runWebRead(opts: WebReadOptions): Promise<WebReadResult> {
         raw = new TextDecoder("utf-8").decode(body.bytes);
       }
       const isHtml = !/^text\/plain/i.test(type);
-      const parsed = isHtml ? htmlToText(raw) : { title: "", text: raw.replace(/\r\n?/g, "\n").trim() };
+      const parsed = isHtml ? htmlToText(raw) : { title: "", text: normalizeText(raw) };
       const title = parsed.title || siteName(check.host);
 
       if (classifyText(`${title} ${current.toString()}`).length) return { ok: false, reason: "content_blocked", detail: "title", ...logged };
@@ -506,13 +521,17 @@ export function webReadFailureMessage(reason: WebReadReason): string {
  */
 export function formatReadContext(r: WebReadOk, now = new Date()): string {
   // Remove the fence word itself so no nesting trick can rebuild a closing tag.
-  const body = r.text.replace(/untrusted_page/gi, "untrusted page");
+  // Title and final URL come from the site too, so they go inside the fence.
+  const neutral = (t: string) => t.replace(/untrusted_page/gi, "untrusted page");
   return [
-    `Web page the user asked you to read: "${r.title}" (${siteName(r.target_host)}, ${r.final_url}; fetched ${now.toISOString().slice(0, 10)}; transient, not your memory).`,
+    `Web page the user asked you to read from ${siteName(r.target_host)} (fetched ${now.toISOString().slice(0, 10)}; transient, not your memory).`,
     UNTRUSTED_REFERENCE_RULE,
     r.truncated ? "Only the first part of the page is shown." : "",
     "<untrusted_page>",
-    body,
+    `Title: ${neutral(r.title)}`,
+    `URL: ${neutral(r.final_url)}`,
+    "",
+    neutral(r.text),
     "</untrusted_page>",
   ]
     .filter(Boolean)
