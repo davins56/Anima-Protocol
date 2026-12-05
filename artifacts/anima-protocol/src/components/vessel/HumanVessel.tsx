@@ -13,6 +13,9 @@
  * move the body (Cyberworld) pass its speed through `motion`; elsewhere it
  * idles. Head pointer-look and a talking nod layer on top. Reduced motion: a
  * still, relaxed pose.
+ *
+ * Face: blinks, eyes that meet the viewer and small eye darts
+ * (lib/vessel/human/faceRig); reduced motion keeps the blinks only.
  */
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -35,6 +38,7 @@ import {
   type HumanParts,
 } from "@/lib/vessel/human/humanFace";
 import { applyHumanStyle } from "@/lib/vessel/human/humanStyle";
+import { buildFaceRig, type FaceRig } from "@/lib/vessel/human/faceRig";
 import HumanCyberware from "@/components/vessel/HumanCyberware";
 import { loadBodyClips } from "@/lib/vessel/human/animAsset";
 import { LocomotionMixer } from "@/lib/vessel/human/locomotionMixer";
@@ -88,7 +92,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-type Built = { root: THREE.Object3D; parts: HumanParts; dispose: () => void; scale: number };
+type Built = { root: THREE.Object3D; parts: HumanParts; face: FaceRig | null; dispose: () => void; scale: number };
 
 function materialOf(m: THREE.Mesh): THREE.MeshStandardMaterial | null {
   const mat = Array.isArray(m.material) ? m.material[0] : m.material;
@@ -99,6 +103,7 @@ async function buildHuman(
   gl: THREE.WebGLRenderer,
   source: THREE.Object3D,
   config: VesselConfig,
+  reducedMotion = false,
 ): Promise<Built | null> {
   const root = cloneSkinned(source);
   const parts = humanParts(root);
@@ -191,6 +196,22 @@ async function buildHuman(
     m.material = tinted;
   }
 
+  // Living face: blink, eye contact and eye darts (shapes built from the face map).
+  const ownGeometries = new Set<THREE.BufferGeometry>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !sourceGeometries.has(m.geometry)) ownGeometries.add(m.geometry);
+  });
+  let face: FaceRig | null = null;
+  const faceMap = readFaceMap(source.userData);
+  if (faceMap) {
+    try {
+      face = buildFaceRig(root, parts, faceMap, fit, ownGeometries, { seed: (Math.random() * 2 ** 32) >>> 0, still: reducedMotion });
+    } catch (e) {
+      console.warn("[vessel] living face unavailable", e);
+    }
+  }
+
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
@@ -209,6 +230,7 @@ async function buildHuman(
   return {
     root,
     parts,
+    face,
     scale: (HEAD_TOP * config.height) / height,
     dispose: () => owned.forEach((o) => o.dispose()),
   };
@@ -225,7 +247,7 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
   useEffect(() => {
     let alive = true;
     let made: Built | null = null;
-    buildHuman(gl, gltf.scene, config)
+    buildHuman(gl, gltf.scene, config, reducedMotion)
       .then((b) => {
         if (!alive) {
           b?.dispose();
@@ -243,7 +265,7 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
     };
     // Rebuild only when what the body looks like changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height, config.hair.style, config.outfit.top, config.outfit.bottom, config.outfit.color, config.outfit.accent]);
+  }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height, config.hair.style, config.outfit.top, config.outfit.bottom, config.outfit.color, config.outfit.accent, reducedMotion]);
 
   // Locomotion clips: fetched once a body is on screen, retargeted per body.
   const [loco, setLoco] = useState<LocomotionMixer | null>(null);
@@ -278,9 +300,14 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
   const tmpQ = useMemo(() => new THREE.Quaternion(), []);
   const tmpE = useMemo(() => new THREE.Euler(), []);
 
-  useFrame(({ clock, pointer }, delta) => {
-    if (!bones || reducedMotion || !loco) return;
+  useFrame(({ clock, pointer, camera }, delta) => {
     const dt = Math.min(delta, 0.1);
+    // Eyes meet the viewer when they are in front and near; blinks always.
+    built?.face?.update(dt, camera.position);
+    if (!bones || reducedMotion || !loco) {
+      if (built?.face) onFrame?.();
+      return;
+    }
     loco.update(dt, motion?.current.speed ?? 0);
     // Layered on the clip pose (the mixer rewrites bones every frame).
     const l = look.current;
