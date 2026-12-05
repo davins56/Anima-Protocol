@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { animaClient } from "@/api/animaClient";
 import VoicePicker from "@/components/voice/VoicePicker";
 import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
-import { voiceIdFor } from "@/lib/voice/starterVoices";
+import { starterVoiceId, voiceIdFor } from "@/lib/voice/starterVoices";
 
 const stop = (e) => e.stopPropagation();
 
@@ -91,7 +91,13 @@ export default function RosterVoiceButton({ character, onSaved, update = default
       </button>
       {open && (
         <div className="mt-1.5">
-          <VoicePicker value={voiceId} onChange={save} />
+          <VoicePicker
+            value={voiceId}
+            onChange={save}
+            // A preloaded character never goes silent: clearing the pick
+            // returns it to its default voice, so say that.
+            emptyLabel={starterVoiceId(character) ? "Use default voice" : undefined}
+          />
           <p className="mt-1 font-mono text-[9px] text-primary/35 tracking-wider">
             Tap ▶ to hear a voice, then pick it to save.
           </p>

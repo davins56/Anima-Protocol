@@ -12,10 +12,13 @@ vi.mock("@/lib/voice/elevenLabsVoices", () => ({
 }));
 // Stand-in picker: one button per voice, so the test can "pick" one.
 vi.mock("@/components/voice/VoicePicker", () => ({
-  default: ({ onChange }) => (
+  default: ({ onChange, emptyLabel }) => (
+    <>
+    <span data-testid="empty-label">{emptyLabel || "none"}</span>
     <button type="button" data-testid="pick-v1" onClick={() => onChange("v1")}>
       Rachel
     </button>
+    </>
   ),
 }));
 
@@ -139,5 +142,11 @@ describe("RosterVoiceButton", () => {
     await act(async () => {});
     expect(el.textContent).toContain("(default)");
     expect(el.textContent).not.toContain("Add voice");
+  });
+
+  it("offers 'Use default voice' instead of no voice for preloaded characters", () => {
+    const el = render(<RosterVoiceButton character={{ id: "seed_x", name: "Korra", universe: "Avatar: Legend of Korra" }} />);
+    act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
+    expect(el.querySelector("[data-testid='empty-label']").textContent).toBe("Use default voice");
   });
 });
