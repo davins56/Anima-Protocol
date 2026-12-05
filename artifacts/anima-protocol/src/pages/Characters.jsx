@@ -12,6 +12,7 @@ import {
 } from "@/lib/seedCharacters";
 import { loadRosterCharacters } from "@/lib/loadRosterCharacters";
 import VoicePicker from "@/components/voice/VoicePicker";
+import RosterVoiceButton from "@/components/voice/RosterVoiceButton";
 import VoiceCloneManager from "@/components/characters/VoiceCloneManager";
 import { Link } from "react-router-dom";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -569,6 +570,12 @@ export default function Characters() {
                   {char.personality && (
                     <p className="mt-2 text-[10px] font-mono text-primary/30 line-clamp-2 leading-relaxed">{char.personality}</p>
                   )}
+                  <RosterVoiceButton
+                    character={char}
+                    onSaved={(next) =>
+                      setCharacters((prev) => prev.map((c) => (c.id === next.id ? { ...c, elevenlabs_voice_id: next.elevenlabs_voice_id } : c)))
+                    }
+                  />
                 </div>
               </div>
             ))}

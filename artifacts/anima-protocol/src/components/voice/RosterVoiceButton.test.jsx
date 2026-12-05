@@ -1,0 +1,71 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/api/animaClient", () => ({ animaClient: { entities: { Character: { update: vi.fn() } } } }));
+vi.mock("@/lib/voice/elevenLabsVoices", () => ({
+  fetchElevenLabsVoices: async () => ({ voices: [{ voice_id: "v1", name: "Rachel" }], error: null }),
+}));
+// Stand-in picker: one button per voice, so the test can "pick" one.
+vi.mock("@/components/voice/VoicePicker", () => ({
+  default: ({ onChange }) => (
+    <button type="button" data-testid="pick-v1" onClick={() => onChange("v1")}>
+      Rachel
+    </button>
+  ),
+}));
+
+import RosterVoiceButton from "./RosterVoiceButton";
+
+const roots = [];
+function render(ui) {
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  const root = createRoot(el);
+  roots.push(root);
+  act(() => root.render(ui));
+  return el;
+}
+
+describe("RosterVoiceButton", () => {
+  afterEach(() => {
+    act(() => roots.splice(0).forEach((r) => r.unmount()));
+    document.body.innerHTML = "";
+  });
+
+  it("saves the picked voice for the character straight from the roster", async () => {
+    const update = vi.fn().mockResolvedValue({});
+    const onSaved = vi.fn();
+    const el = render(<RosterVoiceButton character={{ id: "c1", name: "Aeland" }} update={update} onSaved={onSaved} />);
+    const toggle = el.querySelector("[data-testid='roster-voice-toggle']");
+    expect(toggle.textContent).toContain("Add voice");
+    act(() => toggle.click());
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    expect(update).toHaveBeenCalledWith("c1", { elevenlabs_voice_id: "v1" });
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: "c1", elevenlabs_voice_id: "v1" }));
+  });
+
+  it("shows the current voice's name", async () => {
+    const el = render(<RosterVoiceButton character={{ id: "c1", name: "A", elevenlabs_voice_id: "v1" }} />);
+    await act(async () => {});
+    expect(el.textContent).toContain("Voice: Rachel");
+  });
+
+  it("does not let taps reach the card's long-press handlers", () => {
+    const outer = vi.fn();
+    const el = render(
+      <div onMouseDown={outer}>
+        <RosterVoiceButton character={{ id: "c1", name: "A" }} />
+      </div>,
+    );
+    act(() => {
+      el.querySelector("[data-testid='roster-voice-toggle']").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(outer).not.toHaveBeenCalled();
+  });
+});
