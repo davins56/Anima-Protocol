@@ -32,6 +32,7 @@ import { STREET_Y, VoxelCity } from "./voxel/VoxelCity";
 import { nearestTraveller, type Traveller } from "./journey/journeys";
 import { FeatureBoundary } from "./gl/FeatureBoundary";
 import { clampDpr, GL_TIERS, isIOSLike, type GLTier } from "./gl/glLadder";
+import { PerfProbe, type PerfShared } from "./perf/PerfProbe";
 
 /** Night-city palette from the voxel reference: deep indigo sky, violet haze, orange/pink/cyan neon. */
 export const SKY = "#0B0820";
@@ -59,7 +60,7 @@ const PLATFORM_Y = 0;
 export type MoveInput = { x: number; z: number };
 
 /** Live player state the scene writes every frame (read by the minimap HUD). */
-export type PlayerTelemetry = { x: number; z: number; heading: number; moving: boolean; speed?: number };
+export type PlayerTelemetry = { x: number; z: number; heading: number; moving: boolean; speed?: number; /** Camera forward on the ground, for 3D sound. */ view?: { x: number; z: number } };
 
 export type SceneTint = { accent: string; gridCell: string; gridSection: string; fog: string; light: number };
 export type SceneNode = { id: string; position: Vec2; color: string; revealed: boolean; big: boolean };
@@ -102,6 +103,8 @@ type SceneProps = {
   playerVessel?: VesselConfig | null;
   nearAnimaId: string | null;
   onNearChange: (animaId: string | null) => void;
+  /** Frame-time / renderer counters for the stats overlay and session analytics. */
+  perf?: MutableRefObject<PerfShared>;
 };
 
 type Quality = ReturnType<typeof useRendererQuality>["quality"];
@@ -945,7 +948,8 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
     }
     g.rotation.y = heading.current;
     pos.current = next;
-    telemetry.current = { x: next[0], z: next[1], heading: heading.current, moving, speed: groundSpeed.current };
+    camera.getWorldDirection(tmpForward);
+    telemetry.current = { x: next[0], z: next[1], heading: heading.current, moving, speed: groundSpeed.current, view: { x: tmpForward.x, z: tmpForward.z } };
     g.position.set(next[0], PLATFORM_Y, next[1]);
     if (controls.current) {
       controls.current.target.set(next[0], 1, next[1]);
@@ -1140,6 +1144,7 @@ export default function CyberworldScene(props: SceneProps) {
       }}
     >
       <GLGuard tier={tier} qualityMax={qualityMax} onLost={props.onGLLost} />
+      {props.perf && <PerfProbe shared={props.perf} />}
       <PerformanceMonitor flipflops={3} onDecline={handleDecline} onIncline={handleIncline}>
         {/* Keyed per visit so arriving through a portal is a clean respawn. */}
         <World key={`${props.area.id}:${props.spawn[0]},${props.spawn[1]}`} {...props} quality={quality} />

@@ -30,7 +30,7 @@ export const FACE_MAP_POINTS = 478;
 const OUTER_LIP_LOOP = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185] as const;
 
 /** Eye openings (lid contours, in order). */
-const EYE_OPENINGS = [
+export const EYE_OPENINGS = [
   [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
   [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
 ] as const;

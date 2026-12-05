@@ -3,7 +3,8 @@ import { buildWorld } from "../areas";
 import { homeZoneId, type WorldAnima } from "../layout";
 import { MOCK_ANIMAS } from "../mockAnimas";
 import { chooseJourney, destinationsFor, NO_HINTS } from "./choose";
-import { initTraveller, releaseAt, tickTraveller, type Traveller } from "./journeys";
+import { ERRAND_DESK_ID, initTraveller, releaseAt, statusLine, tickTraveller, type Traveller } from "./journeys";
+import { DESK_POINT } from "../areas";
 import { JOURNEY_LOG_KEY, localStorageSink, toMemoryEventRow, type JourneyEvent } from "./log";
 import { driftMotives, initialMotives, NEUTRAL, personalityFromRecord, satisfy, type Motives } from "./motives";
 
@@ -134,6 +135,56 @@ describe("journeys state machine", () => {
     expect(greet.mode).toBe("greet");
     expect(greet.pos).toEqual(moving.pos);
     expect(tickTraveller(world, greet, { now: T0 + 500, dt: 0.25, playerArea: "landing", playerPos: [0, 0] }).t.mode).toBe("travel");
+  });
+
+  it("walks to the Errand Desk while an errand runs, works there, then heads home", () => {
+    const errand = { actionId: "a1", tool: "web_read", summary: "Read the bus timetable", waiting: false };
+    const t0 = initTraveller(world, anima, "2026-11-13", T0)!;
+    const going = tickTraveller(world, t0, { now: T0, dt: 0.25, errand }).t;
+    expect(going.mode).toBe("travel");
+    expect(going.plan?.destination.id).toBe(ERRAND_DESK_ID);
+    expect(statusLine(going, world)).toMatch(/Errand Desk/);
+    const { t: there, modes } = run(going, 120_000, 250, { errand });
+    expect(modes.has("activity")).toBe(true);
+    expect(there.areaId).toBe("landing");
+    expect(there.mode).toBe("activity");
+    expect(Math.hypot(there.pos[0] - DESK_POINT[0], there.pos[1] - DESK_POINT[1])).toBeLessThan(4);
+    expect(there.thought).toBe("⌨ On your errand: Read the bus timetable");
+    // Waiting on the person's OK shows in the thought and status.
+    const waiting = tickTraveller(world, there, { now: T0 + 121_000, dt: 0.25, errand: { ...errand, waiting: true } }).t;
+    expect(waiting.thought).toMatch(/^⏸ Needs your OK/);
+    expect(statusLine(waiting, world)).toMatch(/^Waiting for your OK/);
+    // Errand over: thought says so and they leave the desk.
+    const done = tickTraveller(world, waiting, { now: T0 + 122_000, dt: 0.25, errand: null }).t;
+    expect(done.errand).toBeNull();
+    expect(done.thought).toBe("✓ Errand done");
+    expect(done.mode).toBe("travel");
+    expect(done.plan?.destination.id).toBe(t0.homeZoneId);
+  });
+
+  it("keeps errand state current while greeting the player", () => {
+    const errand = { actionId: "a1", tool: "web_read", summary: "Read the bus timetable", waiting: false };
+    const t0 = initTraveller(world, anima, "2026-11-13", T0)!;
+    const near = { playerArea: t0.areaId, playerPos: t0.pos };
+    const started = tickTraveller(world, t0, { now: T0, dt: 0.25, errand, ...near }).t;
+    expect(started.mode).toBe("greet");
+    expect(started.errand?.actionId).toBe("a1");
+    expect(started.resume).toBe("travel");
+    const waiting = tickTraveller(world, started, { now: T0 + 250, dt: 0.25, errand: { ...errand, waiting: true }, ...near }).t;
+    expect(statusLine(waiting, world)).toBe("Waiting for your OK on: Read the bus timetable.");
+    expect(waiting.errand?.waiting).toBe(true);
+    const done = tickTraveller(world, waiting, { now: T0 + 500, dt: 0.25, errand: null, ...near }).t;
+    expect(done.errand).toBeNull();
+    expect(done.thought).toBe("✓ Errand done");
+  });
+
+  it("released from Accompany mid-errand, goes back to the desk", () => {
+    const errand = { actionId: "a1", tool: "web_read", summary: "Read a page", waiting: false };
+    const t0 = { ...initTraveller(world, anima, "2026-11-13", T0)!, errand: { actionId: "a1", summary: "Read a page", waiting: false } };
+    const released = releaseAt(world, t0, "hub", t0.pos, T0);
+    expect(released.errand).toBeNull();
+    const next = tickTraveller(world, released, { now: T0 + 250, dt: 0.25, errand }).t;
+    expect(next.plan?.destination.id).toBe(ERRAND_DESK_ID);
   });
 
   it("released from Accompany, heads home from where the player is", () => {

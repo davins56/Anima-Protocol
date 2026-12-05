@@ -127,11 +127,13 @@ export async function fetchToolSettings(characterId: string, opts?: FetchOpts) {
  * first, each in the same shape as a chat `tool` frame (toolFrames.ts). Same
  * gates as the rest: 503 tools_disabled / tools_schema_missing, 423 killed.
  */
-export async function listToolActions(characterId: string, limit = 20, opts?: FetchOpts) {
-  const n = Math.max(1, Math.min(50, Math.floor(limit) || 20));
+export async function listToolActions(characterId: string | null, limit = 20, opts?: FetchOpts) {
+  // null = every companion's actions (each frame carries character_id); the server allows up to 100 then.
+  const n = Math.max(1, Math.min(characterId == null ? 100 : 50, Math.floor(limit) || 20));
+  const who = characterId == null ? "" : `character_id=${encodeURIComponent(characterId)}&`;
   const res = await request(
     "GET",
-    `/tools/actions?character_id=${encodeURIComponent(characterId)}&limit=${n}`,
+    `/tools/actions?${who}limit=${n}`,
     null,
     opts,
   );

@@ -26,10 +26,12 @@ import { useExploration } from "./explore/useExploration";
 import { cosmeticsOf, give, giftName, SHOP_BY_ID } from "./market/economy";
 import { MarketPanel } from "./market/MarketPanel";
 import { ErrandDesk } from "./errands/ErrandDesk";
+import { useActiveErrands } from "./errands/useActiveErrands";
 import type { Progress } from "./explore/progress";
 import { useRegionContext } from "./explore/useRegionContext";
 import { NetHudFrame } from "@/components/hud/NetHud";
 import { useCharacterVessel } from "@/hooks/useCharacterVessel";
+import { PerfOverlay, usePerfSession } from "./perf/PerfOverlay";
 
 const CyberworldScene = lazy(() => import("./CyberworldScene"));
 
@@ -58,6 +60,10 @@ export default function CyberworldPage() {
   const telemetry = useRef<PlayerTelemetry>({ x: spawn[0], z: spawn[1], heading: Math.PI, moving: false });
   const commands = useRef<SceneCommands>({ walkTo: null });
   const { muted, toggleMuted, sfx } = useCyberworldAudio();
+  const glTierName = useRef("webgl2");
+  const areaIdRef = useRef(area.id);
+  areaIdRef.current = area.id;
+  const perf = usePerfSession({ tier: () => glTierName.current, area: () => areaIdRef.current });
 
   // ── Exploration: real-world region → daily data nodes, actions, progress.
   const { region, status: regionStatus, choice, enableLocation, chooseTimezone } = useRegionContext();
@@ -79,7 +85,8 @@ export default function CyberworldPage() {
   const { state: exploreState, scan, collect, inspect, closeInspect, jack } = explore;
 
   // ── Journeys: residents travel on purpose (motives → destination → activity), on- and off-screen.
-  const { travellers, views: journeyViews, gift: giveToTraveller } = useJourneys({ world, animas, areaId: area.id, dayKey: region.dayKey, telemetry, companionId });
+  const errands = useActiveErrands();
+  const { travellers, views: journeyViews, gift: giveToTraveller } = useJourneys({ world, animas, areaId: area.id, dayKey: region.dayKey, telemetry, companionId, errands });
   const areaLabels = useMemo(() => Object.fromEntries(world.areas.map((a) => [a.id, a.label])), [world]);
   const thoughts = useMemo(() => Object.fromEntries(journeyViews.map((v) => [v.id, v.thought])), [journeyViews]);
 
@@ -121,6 +128,23 @@ export default function CyberworldPage() {
   useEffect(() => {
     if (nearId) sfx.near();
   }, [nearId, sfx]);
+
+  // Residents "speak" in 3D when a new thought appears or they turn to greet you: heard from where they stand.
+  const lastThought = useRef<Record<string, string | null>>({});
+  const greeting = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const p = telemetry.current;
+    const ear = { x: p.x, z: p.z, fx: p.view?.x ?? -1, fz: p.view?.z ?? -1 };
+    for (const v of journeyViews) {
+      const newThought = !!v.thought && v.thought !== lastThought.current[v.id];
+      lastThought.current[v.id] = v.thought;
+      const greets = v.mode === "greet";
+      const newGreet = greets && !greeting.current.has(v.id);
+      if (greets) greeting.current.add(v.id);
+      else greeting.current.delete(v.id);
+      if (v.areaId === area.id && (newThought || newGreet)) sfx.voice(v.id, { x: v.pos[0], z: v.pos[1] }, ear, v.thought ?? "hello there");
+    }
+  }, [journeyViews, area.id, telemetry, sfx]);
 
   useEffect(() => {
     if (!toast) return;
@@ -291,7 +315,9 @@ export default function CyberworldPage() {
     <div className="relative flex-1 min-h-0 flex flex-col bg-black text-foreground" data-net-hud="cyberworld" data-no-swipe>
       <div className="relative flex-1 min-h-[60vh]">
         <GLHost>
-          {(gl) => (
+          {(gl) => {
+            glTierName.current = gl.tier.name;
+            return (
             <Suspense fallback={<div className="absolute inset-0 grid place-items-center font-mono text-xs text-cyan-300/60">Jacking in…</div>}>
               <CyberworldScene
                 area={area}
@@ -315,10 +341,13 @@ export default function CyberworldPage() {
                 playerStyle={playerStyle}
                 glTier={gl.tier}
                 onGLLost={gl.onLost}
+                perf={perf.shared}
               />
             </Suspense>
-          )}
+            );
+          }}
         </GLHost>
+        {perf.open && <PerfOverlay shared={perf.shared} className="absolute bottom-[172px] right-2 z-20 sm:bottom-auto sm:right-2 sm:top-[16.5rem]" />}
         <NetHudFrame surface="cyberworld" detail={area.label} />
 
         <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
