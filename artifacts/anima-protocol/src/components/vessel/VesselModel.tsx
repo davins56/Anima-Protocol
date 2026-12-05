@@ -597,6 +597,7 @@ function VesselModelBody(props: BodyProps) {
             reducedMotion={props.reducedMotion}
             onFrame={props.onFrame}
             onLoaded={props.onLoaded}
+            speaking={props.speaking}
           />
           {resonance}
         </Suspense>

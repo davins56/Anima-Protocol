@@ -34,6 +34,8 @@ import {
   type FaceBake,
   type HumanParts,
 } from "@/lib/vessel/human/humanFace";
+import { applyHumanStyle } from "@/lib/vessel/human/humanStyle";
+import HumanCyberware from "@/components/vessel/HumanCyberware";
 import { loadBodyClips } from "@/lib/vessel/human/animAsset";
 import { LocomotionMixer } from "@/lib/vessel/human/locomotionMixer";
 import type { Gait } from "@/lib/vessel/human/locomotion";
@@ -102,6 +104,8 @@ async function buildHuman(
   const parts = humanParts(root);
   if (!parts) return null;
   const owned: { dispose: () => void }[] = [];
+  // Hair style + outfit first: the photo fit and hair tint then only see the shown hair.
+  owned.push(applyHumanStyle(root, parts, config));
   const sourceGeometries = new Set<THREE.BufferGeometry>();
   source.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) sourceGeometries.add((o as THREE.Mesh).geometry);
@@ -239,7 +243,7 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
     };
     // Rebuild only when what the body looks like changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height]);
+  }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height, config.hair.style, config.outfit.top, config.outfit.bottom, config.outfit.color, config.outfit.accent]);
 
   // Locomotion clips: fetched once a body is on screen, retargeted per body.
   const [loco, setLoco] = useState<LocomotionMixer | null>(null);
@@ -302,6 +306,7 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
   return (
     <group>
       <primitive object={built.root} scale={built.scale} />
+      <HumanCyberware root={built.root} config={config} reducedMotion={reducedMotion} />
     </group>
   );
 }
