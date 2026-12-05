@@ -13,7 +13,9 @@ describe("embedded tools migration", () => {
   });
 
   it("has no explicit transaction control (runs as one implicit transaction)", () => {
-    expect(TOOLS_SCHEMA_BOOTSTRAP_SQL).not.toMatch(/^\s*(BEGIN|COMMIT|ROLLBACK)\s*;/im);
+    expect(TOOLS_SCHEMA_BOOTSTRAP_SQL).not.toMatch(
+      /^\s*(START\s+TRANSACTION|BEGIN\s*(WORK|TRANSACTION)?\s*;|COMMIT\b|ROLLBACK\b|ABORT\b|SAVEPOINT\b)/im,
+    );
   });
 });
 
