@@ -347,7 +347,7 @@ export default function CyberworldPage() {
             );
           }}
         </GLHost>
-        {perf.open && <PerfOverlay shared={perf.shared} className="absolute bottom-[172px] right-2 z-20 sm:bottom-auto sm:right-2 sm:top-[13.5rem]" />}
+        {perf.open && <PerfOverlay shared={perf.shared} className="absolute bottom-[172px] right-2 z-20 sm:bottom-auto sm:right-2 sm:top-[16.5rem]" />}
         <NetHudFrame surface="cyberworld" detail={area.label} />
 
         <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">

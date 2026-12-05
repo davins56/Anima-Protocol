@@ -162,6 +162,31 @@ describe("journeys state machine", () => {
     expect(done.plan?.destination.id).toBe(t0.homeZoneId);
   });
 
+  it("keeps errand state current while greeting the player", () => {
+    const errand = { actionId: "a1", tool: "web_read", summary: "Read the bus timetable", waiting: false };
+    const t0 = initTraveller(world, anima, "2026-11-13", T0)!;
+    const near = { playerArea: t0.areaId, playerPos: t0.pos };
+    const started = tickTraveller(world, t0, { now: T0, dt: 0.25, errand, ...near }).t;
+    expect(started.mode).toBe("greet");
+    expect(started.errand?.actionId).toBe("a1");
+    expect(started.resume).toBe("travel");
+    const waiting = tickTraveller(world, started, { now: T0 + 250, dt: 0.25, errand: { ...errand, waiting: true }, ...near }).t;
+    expect(statusLine(waiting, world)).toMatch(/Errand Desk|Waiting for your OK/);
+    expect(waiting.errand?.waiting).toBe(true);
+    const done = tickTraveller(world, waiting, { now: T0 + 500, dt: 0.25, errand: null, ...near }).t;
+    expect(done.errand).toBeNull();
+    expect(done.thought).toBe("✓ Errand done");
+  });
+
+  it("released from Accompany mid-errand, goes back to the desk", () => {
+    const errand = { actionId: "a1", tool: "web_read", summary: "Read a page", waiting: false };
+    const t0 = { ...initTraveller(world, anima, "2026-11-13", T0)!, errand: { actionId: "a1", summary: "Read a page", waiting: false } };
+    const released = releaseAt(world, t0, "hub", t0.pos, T0);
+    expect(released.errand).toBeNull();
+    const next = tickTraveller(world, released, { now: T0 + 250, dt: 0.25, errand }).t;
+    expect(next.plan?.destination.id).toBe(ERRAND_DESK_ID);
+  });
+
   it("released from Accompany, heads home from where the player is", () => {
     const t0 = initTraveller(world, anima, "2026-11-13", T0)!;
     const r = releaseAt(world, t0, "landing", [0, 9.5], T0);

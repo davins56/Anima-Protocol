@@ -214,20 +214,25 @@ export function tickTraveller(world: World, t0: Traveller, ctx: TickContext): { 
   let t: Traveller = { ...t0, motives: driftMotives(t0.motives, ctx.dt / 60, t0.personality) };
   if (t.thought && now >= t.thoughtUntil) t = { ...t, thought: null };
 
+  // Errand state first, so it stays current even while the companion pauses to greet the player.
+  const errand = ctx.errand ?? null;
+  let errandMoved = false;
+  if (errand && t.errand?.actionId !== errand.actionId) {
+    t = goToDesk(world, t.mode === "greet" ? { ...t, mode: t.resume } : t, errand, now);
+    errandMoved = true;
+  } else if (t.errand && !errand) {
+    // Errand finished (or stopped): say so, then carry on with the day from the desk.
+    const done: Traveller = { ...t, mode: t.mode === "greet" ? t.resume : t.mode, errand: null, plan: null, chain: 0, decisions: t.decisions + 1 };
+    t = { ...goHome(world, done, now), thought: "✓ Errand done", thoughtUntil: now + THOUGHT_MS };
+    errandMoved = true;
+  } else if (t.errand && errand && (t.errand.waiting !== errand.waiting || t.errand.summary !== errand.summary)) {
+    t = { ...t, errand: { actionId: errand.actionId, summary: errand.summary, waiting: errand.waiting } };
+  }
+
   const near = ctx.playerArea === t.areaId && !!ctx.playerPos && Math.hypot(ctx.playerPos[0] - t.pos[0], ctx.playerPos[1] - t.pos[1]) <= GREET_RADIUS;
   if (near && ctx.playerPos) return { t: { ...t, mode: "greet", heading: Math.atan2(ctx.playerPos[0] - t.pos[0], ctx.playerPos[1] - t.pos[1]) }, events: [] };
   if (t.mode === "greet") t = { ...t, mode: t.resume };
-
-  const errand = ctx.errand ?? null;
-  if (errand && t.errand?.actionId !== errand.actionId) return { t: goToDesk(world, t, errand, now), events: [] };
-  if (t.errand && !errand) {
-    // Errand finished (or stopped): say so, then carry on with the day from the desk.
-    const done: Traveller = { ...t, errand: null, plan: null, chain: 0, decisions: t.decisions + 1 };
-    return { t: { ...goHome(world, done, now), thought: "✓ Errand done", thoughtUntil: now + THOUGHT_MS }, events: [] };
-  }
-  if (t.errand && errand && (t.errand.waiting !== errand.waiting || t.errand.summary !== errand.summary)) {
-    t = { ...t, errand: { actionId: errand.actionId, summary: errand.summary, waiting: errand.waiting } };
-  }
+  if (errandMoved) return { t, events: [] };
 
   switch (t.mode) {
     case "home": {
@@ -284,7 +289,8 @@ export function goToDesk(world: World, t: Traveller, e: ActiveErrand, now: numbe
 
 /** Accompany mode ends: the companion stays where the player is, then heads home. */
 export function releaseAt(world: World, t: Traveller, areaId: string, pos: Vec2, now: number): Traveller {
-  return goHome(world, { ...t, areaId, pos, mode: "home", resume: "home", route: [], via: null, plan: null, anchor: null }, now);
+  // Clear any errand so a still-running one sends them back to the desk on the next tick.
+  return goHome(world, { ...t, areaId, pos, mode: "home", resume: "home", route: [], via: null, plan: null, anchor: null, errand: null }, now);
 }
 
 /** Nearest traveller to p in an area within radius. */
