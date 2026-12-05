@@ -55,7 +55,7 @@ describe("ErrandDesk", () => {
     expect(screen.getByTestId("errand-command").textContent).toBe("/read https://example.com/");
     fireEvent.click(screen.getByTestId("errand-hand"));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(navigate.mock.calls[0][0]).toMatch(/^\/chat\/s1\?compose=%2Fread/);
+    expect(navigate.mock.calls[0][0]).toBe("/chat/s1?compose=%2Fread+https%3A%2F%2Fexample.com%2F&character=c1");
     expect(decide).not.toHaveBeenCalled();
   });
 

@@ -221,9 +221,11 @@ export default function CyberworldPage() {
           // at the Errand Desk terminal it opens the desk.
           if (explore.nearVendor) {
             sfx.blip();
+            setDeskOpen(false);
             setMarketOpen(true);
           } else if (explore.nearDesk) {
             sfx.blip();
+            setMarketOpen(false);
             setDeskOpen(true);
           } else inspect();
           break;
@@ -404,7 +406,10 @@ export default function CyberworldPage() {
         {explore.nearVendor && !marketOpen && (
           <button
             type="button"
-            onClick={() => setMarketOpen(true)}
+            onClick={() => {
+              setDeskOpen(false);
+              setMarketOpen(true);
+            }}
             className="absolute bottom-[64px] left-3 z-10 border border-orange-300/60 bg-black/80 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-orange-200 sm:bottom-[4.5rem] sm:left-1/2 sm:-translate-x-1/2"
           >
             ⌂ Vendor · press F to trade
@@ -413,7 +418,10 @@ export default function CyberworldPage() {
         {explore.nearDesk && !deskOpen && (
           <button
             type="button"
-            onClick={() => setDeskOpen(true)}
+            onClick={() => {
+              setMarketOpen(false);
+              setDeskOpen(true);
+            }}
             className="absolute bottom-[64px] left-3 z-10 border border-pink-300/60 bg-black/80 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-pink-200 sm:bottom-[4.5rem] sm:left-1/2 sm:-translate-x-1/2"
             data-testid="errand-desk-open"
           >

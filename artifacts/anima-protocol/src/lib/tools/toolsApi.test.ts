@@ -86,7 +86,7 @@ describe("listToolActions", () => {
     const fetchImpl = vi.fn(async () => jsonResponse(200, { actions: [{ action_id: "a1", seq: 2, event: "succeeded", tool: "web_read" }] }));
     const res = await listToolActions("c/1", 500, { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(res.ok).toBe(true);
-    expect(res.actions).toHaveLength(1);
+    expect(res.actions).toEqual([{ action_id: "a1", seq: 2, event: "succeeded", tool: "web_read" }]);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/tools/actions?character_id=c%2F1&limit=50");
     expect(init.method).toBe("GET");
@@ -96,6 +96,13 @@ describe("listToolActions", () => {
     const fetchImpl = vi.fn(async () => jsonResponse(423, { error: "killed" }));
     const res = await listToolActions("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(res).toMatchObject({ ok: false, killed: true, actions: [] });
+  });
+
+  it("reports a missing list route as not available yet", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(404, {}));
+    const res = await listToolActions("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res).toMatchObject({ ok: false, code: "not_available", actions: [] });
+    expect((res as { message?: string }).message).toMatch(/isn't available on this server yet/);
   });
 
   it("flags tools_disabled", async () => {

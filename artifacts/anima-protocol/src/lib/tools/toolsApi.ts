@@ -135,7 +135,11 @@ export async function listToolActions(characterId: string, limit = 20, opts?: Fe
     null,
     opts,
   );
-  if (!res.ok) return { ...res, actions: [] as unknown[] };
+  if (!res.ok) {
+    // A 404 here means the server has no list route yet, not a missing action.
+    const missingRoute = res.status === 404 ? { code: "not_available", message: ERROR_COPY[501][1] } : {};
+    return { ...res, ...missingRoute, actions: [] as unknown[] };
+  }
   const raw = res.json?.actions;
   return { ...res, actions: Array.isArray(raw) ? (raw as unknown[]) : [] };
 }

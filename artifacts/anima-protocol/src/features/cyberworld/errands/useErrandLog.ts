@@ -21,6 +21,8 @@ export function useErrandLog(characterId: string | null, enabled: boolean) {
   const [order, setOrder] = useState<string[]>([]);
   const gen = useRef(0);
   const pendingAdopt = useRef<string[]>([]);
+  // Bumped by each successful refresh so adoption runs even if no frame changed.
+  const [adoptTick, setAdoptTick] = useState(0);
 
   const refresh = useCallback(async () => {
     if (!enabled || !characterId) return;
@@ -53,6 +55,7 @@ export function useErrandLog(characterId: string | null, enabled: boolean) {
       .map((raw) => parseToolFrame(raw))
       .filter((f): f is NonNullable<typeof f> => !!f && !TERMINAL_EVENTS.has(f.event))
       .map((f) => f.action_id);
+    setAdoptTick((n) => n + 1);
   }, [enabled, characterId, onFrame]);
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function useErrandLog(characterId: string | null, enabled: boolean) {
     const ids = pendingAdopt.current;
     pendingAdopt.current = [];
     adoptDone(ids);
-  }, [tools.actions, adoptDone]);
+  }, [tools.actions, adoptTick, adoptDone]);
 
   useEffect(() => {
     setOrder([]);

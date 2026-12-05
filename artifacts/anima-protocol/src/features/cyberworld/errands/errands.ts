@@ -150,6 +150,18 @@ export function formatAmount(amount: number, currency: string | null | undefined
   }
 }
 
+/** A three-letter ISO 4217 code that Intl knows. */
+export function isCurrencyCode(raw: string | null | undefined): raw is string {
+  const code = String(raw ?? "").trim();
+  if (!/^[A-Z]{3}$/.test(code)) return false;
+  try {
+    new Intl.NumberFormat("en", { style: "currency", currency: code });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A purchase, by kind or by carrying an amount. Either way it gets the money wording. */
 export function isPurchase(action: ToolAction): boolean {
   const c = action.confirmation;
@@ -178,6 +190,10 @@ export function confirmReview(action: ToolAction, now = Date.now()): ConfirmRevi
     if (c.amount == null || !Number.isFinite(c.amount) || c.amount < 0) {
       blocked = "This purchase has no amount, so it can't be confirmed. Say no and ask again.";
       approveLabel = "I approve this purchase";
+    } else if (!isCurrencyCode(c.currency)) {
+      // Never guess the currency of a payment.
+      blocked = "This purchase doesn't say which currency it's in, so it can't be confirmed. Say no and ask again.";
+      approveLabel = "I approve this purchase";
     } else {
       const money = formatAmount(c.amount, c.currency);
       lines.push(`Amount: ${money}`);
@@ -187,7 +203,8 @@ export function confirmReview(action: ToolAction, now = Date.now()): ConfirmRevi
     approveLabel = `I approve this ${verb} to ${target}`;
   }
   const exp = Date.parse(c.expires_at);
-  if (Number.isFinite(exp) && exp <= now) blocked = "This request expired. Ask again if you still want it.";
+  if (!Number.isFinite(exp)) blocked = "This request has no valid expiry, so it can't be confirmed. Say no and ask again.";
+  else if (exp <= now) blocked = "This request expired. Ask again if you still want it.";
   return {
     kind: purchase ? "purchase" : "change",
     title: purchase ? "Confirm purchase" : `Confirm ${verb}`,

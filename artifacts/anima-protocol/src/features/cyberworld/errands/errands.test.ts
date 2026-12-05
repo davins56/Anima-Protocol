@@ -66,6 +66,18 @@ describe("confirm review", () => {
     expect(confirmReview(a)!.blocked).toMatch(/no amount/);
   });
 
+  it("blocks a purchase with a missing or made-up currency", () => {
+    for (const currency of [undefined, "", "usd", "ZZ", "DOLLARS"]) {
+      const a = action({ confirmation: { id: "k1", request_hash: "h", action_kind: "purchase", target: "shop.example", amount: 5, currency, expires_at: FUTURE } });
+      expect(confirmReview(a)!.blocked).toMatch(/currency/);
+    }
+  });
+
+  it("blocks a request with no valid expiry", () => {
+    const a = action({ tool: "webhook", confirmation: { id: "k1", request_hash: "h", action_kind: "send", target: "h.example", expires_at: "soon" } });
+    expect(confirmReview(a)!.blocked).toMatch(/no valid expiry/);
+  });
+
   it("treats any amount as a purchase, whatever the kind says", () => {
     const a = action({ confirmation: { id: "k1", request_hash: "h", action_kind: "submit", target: "x.example", amount: 5, currency: "EUR", expires_at: FUTURE } });
     expect(confirmReview(a)!.kind).toBe("purchase");
