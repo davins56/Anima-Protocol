@@ -13,7 +13,7 @@ export const renderItalicText = (text) => {
   if (!text) return text;
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((/** @type {string} */ part, /** @type {number} */ idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <em key={idx} className={roleplayActionClass(part.slice(2, -2))}>{part.slice(2, -2)}</em>;
+      return <em key={idx} className={ROLEPLAY_ACTION_CLASS}>{part.slice(2, -2)}</em>;
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
       return <em key={idx} className={roleplayActionClass(part.slice(1, -1))}>{part.slice(1, -1)}</em>;

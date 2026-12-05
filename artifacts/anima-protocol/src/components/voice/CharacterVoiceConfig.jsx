@@ -29,6 +29,7 @@ export default function CharacterVoiceConfig({ sessionId }) {
       ]);
       setCharacters(chars || []);
       setVoices(voicesList?.voices || []);
+      if (voicesList?.error) console.warn("ElevenLabs voices unavailable:", voicesList.error);
       if (chars?.length > 0) {
         setSelectedCharacter(chars[0]);
         setSelectedVoice(chars[0].elevenlabs_voice_id || "");
