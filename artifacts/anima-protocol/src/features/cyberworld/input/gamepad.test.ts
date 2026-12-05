@@ -45,4 +45,12 @@ describe("gamepad", () => {
     expect(released.held.size).toBe(0);
     expect(newPresses([pad([0, 0], [9])], released.held).codes).toEqual(["KeyL"]);
   });
+
+  it("maps every action button and ignores disconnected or non-standard pads", () => {
+    expect(newPresses([pad([0, 0], [2, 3, 4, 5])], new Set()).codes).toEqual(["KeyQ", "KeyF", "KeyC", "KeyJ"]);
+    expect(newPresses([pad([0, 0], [0], false)], new Set()).codes).toEqual([]);
+    const odd = { ...pad([1, 0], [0, 7]), mapping: "" } as unknown as Gamepad;
+    expect(newPresses([odd], new Set()).codes).toEqual([]);
+    expect(padMove(odd)).toEqual({ move: { x: 0, z: 0 }, run: false });
+  });
 });

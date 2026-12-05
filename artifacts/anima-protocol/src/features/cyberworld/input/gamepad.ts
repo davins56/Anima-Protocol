@@ -56,8 +56,13 @@ export function stick(x: number, y: number, deadzone = STICK_DEADZONE): { x: num
 }
 
 /** Movement (x right, z forward) and run from one pad. */
+/** Only "standard" pads have known button and axis positions; others would map at random. */
+function usable(pad: PadLike | null | undefined): pad is PadLike {
+  return !!pad && pad.connected && pad.mapping === "standard";
+}
+
 export function padMove(pad: PadLike | null | undefined): { move: MoveInput; run: boolean } {
-  if (!pad || !pad.connected) return { move: { x: 0, z: 0 }, run: false };
+  if (!usable(pad)) return { move: { x: 0, z: 0 }, run: false };
   const s = stick(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
   let x = s.x;
   // Stick up is negative y.
@@ -91,7 +96,7 @@ export function newPresses(pads: readonly (PadLike | null)[], before: Set<string
   const held = new Set<string>();
   const codes: string[] = [];
   pads.forEach((p, n) => {
-    if (!p || !p.connected) return;
+    if (!usable(p)) return;
     for (const [i, code] of Object.entries(PAD_BUTTON_CODES)) {
       if (!pressed(p, Number(i))) continue;
       const key = `${n}:${i}`;
@@ -109,4 +114,11 @@ export function connectedPads(): readonly (Gamepad | null)[] {
   } catch {
     return [];
   }
+}
+
+/** True while a text field has focus, so pad input doesn't walk or act while typing. */
+export function typingInField(): boolean {
+  if (typeof document === "undefined") return false;
+  const t = document.activeElement as HTMLElement | null;
+  return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
 }
