@@ -72,7 +72,7 @@ describe("RosterVoiceButton", () => {
 
   it("saves an Anima companion to the Anima store, not Character", async () => {
     stores.Anima.update.mockResolvedValue({});
-    const el = render(<RosterVoiceButton character={{ id: "a1", name: "Serenity", _isAnima: true }} />);
+    const el = render(<RosterVoiceButton character={{ id: "a1", name: "Serenity", _isAnima: true, _storeEntity: "Anima" }} />);
     act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
     await act(async () => {
       el.querySelector("[data-testid='pick-v1']").click();
@@ -84,5 +84,53 @@ describe("RosterVoiceButton", () => {
   it("shows no voice button on bundled starters that have no saved row", () => {
     const el = render(<RosterVoiceButton character={{ id: "s1", name: "Starter", _bundled: true }} />);
     expect(el.querySelector("[data-testid='roster-voice']")).toBeNull();
+  });
+
+  it("keeps a Character row with a stray _isAnima flag in the Character store", async () => {
+    stores.Character.update.mockResolvedValue({});
+    const el = render(<RosterVoiceButton character={{ id: "c9", name: "Old", _isAnima: true }} />);
+    act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    expect(stores.Character.update).toHaveBeenCalledWith("c9", { elevenlabs_voice_id: "v1" });
+  });
+
+  it("shows an error and does not report a save when the update fails", async () => {
+    const { toast } = await import("sonner");
+    const update = vi.fn().mockRejectedValue(new Error("offline"));
+    const onSaved = vi.fn();
+    const el = render(<RosterVoiceButton character={{ id: "c1", name: "A" }} update={update} onSaved={onSaved} />);
+    act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    expect(toast.error).toHaveBeenCalledWith("offline");
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("does not save again when the same voice is picked", async () => {
+    const update = vi.fn();
+    const el = render(<RosterVoiceButton character={{ id: "c1", name: "A", elevenlabs_voice_id: "v1" }} update={update} />);
+    act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("ignores a second pick while the first save is still running", async () => {
+    let finish;
+    const update = vi.fn(() => new Promise((r) => { finish = r; }));
+    const el = render(<RosterVoiceButton character={{ id: "c1", name: "A" }} update={update} />);
+    act(() => el.querySelector("[data-testid='roster-voice-toggle']").click());
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    await act(async () => {
+      el.querySelector("[data-testid='pick-v1']").click();
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    await act(async () => finish({}));
   });
 });

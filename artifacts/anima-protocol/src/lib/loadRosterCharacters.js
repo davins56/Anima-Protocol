@@ -55,6 +55,7 @@ function asAnimaChars(animas) {
   return (animas || []).map((a) => ({
     ...canonicalizeCompanionRow(a),
     _isAnima: true,
+    _storeEntity: "Anima",
     category: a.archetype || "guardian",
     universe: "Anima",
   }));

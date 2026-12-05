@@ -7,9 +7,13 @@ import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
 
 const stop = (e) => e.stopPropagation();
 
-/** Save to the store the row came from: Anima companions live in Anima, not Character. */
+/**
+ * Save to the store the row came from. loadRosterCharacters tags Anima rows
+ * with _storeEntity "Anima"; untagged rows are Character rows (a stray
+ * _isAnima on a stored Character row must not reroute the save).
+ */
 function defaultUpdate(character, patch) {
-  const entity = character?._isAnima || character?._storeEntity === "Anima" ? "Anima" : "Character";
+  const entity = character?._storeEntity === "Anima" ? "Anima" : "Character";
   return animaClient.entities[entity].update(character.id, patch);
 }
 
@@ -41,6 +45,7 @@ export default function RosterVoiceButton({ character, onSaved, update = default
   }, [voiceId]);
 
   const save = async (nextId) => {
+    if (saving) return;
     if (!character?.id || nextId === voiceId) {
       setOpen(false);
       return;
