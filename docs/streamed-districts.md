@@ -71,7 +71,17 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
 
 - Residents' journeys only know the Sprawl Gate, not the streamed districts.
 - Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
-- Districts beyond the loaded block are empty space, hidden partly by the fog.
-  A cheap far-away skyline per district would fill the horizon.
+- Beyond the far skyline (90 units past the loaded block) the world is empty haze. The skyline is decoration, you cannot walk to it, and near the edge of the world it also fills where districts would be.
 - Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
 - Building a new row happens in one frame. If the stats overlay shows a hitch when crossing a border, spread the work over a few frames.
+
+## Far skyline
+
+`voxel/farSkyline.ts` (pure) fills the ring of space past the loaded block with towers, and `voxel/FarSkyline.tsx` draws it in three draw calls.
+
+- Towers live on a world-fixed grid of 10-unit cells. Cell (i, j) always holds the same tower, built from `seed|far|i|j`, so the horizon never shuffles as you walk.
+- Only the ring outside the loaded block is kept. When the block moves one district the ring is rebuilt around the new centre (about 400 towers, a few thousand quads).
+- Height depends on distance from the world's centre, not from the player, so a tower keeps its height when the block moves.
+- For streamed areas the fog ends at 210 instead of 130 (`STREAMED_FOG_FAR`), otherwise the far towers would fade out completely.
+
+Things to try: change `FAR_SKYLINE_DEPTH` in `CyberworldScene.tsx`, the 0.4 skip chance in `buildFarSkyline` for a denser or sparser horizon, or `HEIGHT_FROM` / `HEIGHT_SPAN` for taller edges.
