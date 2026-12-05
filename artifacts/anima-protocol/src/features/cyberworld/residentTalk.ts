@@ -39,3 +39,9 @@ export function residentMouth(id: string, nowMs: number): MouthWeights | null {
 export function clearTalking(): void {
   lines.clear();
 }
+
+/** True while `id` is saying a line (same window as residentMouth). */
+export function isTalking(id: string, nowMs: number): boolean {
+  const line = lines.get(id);
+  return !!line && nowMs >= line.start && nowMs - line.start <= (line.syllables * VOICE_STEP + 0.1) * 1000;
+}

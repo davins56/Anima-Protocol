@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { VOICE_STEP } from "./audio";
-import { clearTalking, markTalking, residentMouth } from "./residentTalk";
+import { clearTalking, isTalking, markTalking, residentMouth } from "./residentTalk";
 
 afterEach(clearTalking);
 
@@ -16,5 +16,14 @@ describe("residentMouth", () => {
     // Between syllables the mouth closes.
     expect(residentMouth("r1", VOICE_STEP * 1000 - 5)?.open).toBe(0);
     expect(residentMouth("r1", 5000)).toBeNull();
+  });
+
+  it("isTalking covers the line and ends with it", () => {
+    clearTalking();
+    markTalking("t1", "hello there", 1000);
+    expect(isTalking("t1", 999)).toBe(false);
+    expect(isTalking("t1", 1001)).toBe(true);
+    expect(isTalking("t1", 60_000)).toBe(false);
+    expect(isTalking("nobody", 1001)).toBe(false);
   });
 });
