@@ -282,6 +282,7 @@ All new events must follow these conventions.
 | `echo_key_discovered` | Operator finds, synthesises, or evolves an Echo Key in story mode | `source` (`virtual` / `field` / `synthesis` / `evolution`), `site`, `tier`, `is_outdoor` | `src/components/echoKeys/EchoStoryMode.jsx`, `src/pages/NetBattle.jsx` |
 | `model_lesson_taught` | Steward saves a correction for their own model from a chat reply (fires after the lesson is saved) | `has_note`, `is_drafted`, `is_own_model_reply`, `is_trainer_started` | `src/components/tutor/TeachDialog.jsx` |
 | `story_mode_toggled` | User turns the story-mode Narrator on or off for a chat (fires after the session update succeeds; never offered in therapy) | `session_mode`, `is_enabled` | `src/pages/Chat.jsx` |
+| `cyberworld_session_ended` | User leaves the Cyberworld after at least 120 rendered frames (once per visit, on leave or tab close). Performance baseline for the flagship-quality roadmap | `first_frame_ms`, `page_load_ms` (direct visits only), `avg_fps`, `avg_frame_ms`, `over_budget_share`, `under_30fps_share`, `seconds`, `gl_tier`, `dpr`, `draw_calls`, `last_area`, `is_touch` | `src/features/cyberworld/perf/PerfOverlay.tsx` |
 
 > **Activation funnel:** `sign_up_completed` → `onboarding_completed` → `message_sent` → `first_reply_received` → `subscription_upgrade_started`. See `docs/analytics-funnel.md`.
 

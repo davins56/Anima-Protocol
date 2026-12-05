@@ -30,6 +30,7 @@ import type { Progress } from "./explore/progress";
 import { useRegionContext } from "./explore/useRegionContext";
 import { NetHudFrame } from "@/components/hud/NetHud";
 import { useCharacterVessel } from "@/hooks/useCharacterVessel";
+import { PerfOverlay, usePerfSession } from "./perf/PerfOverlay";
 
 const CyberworldScene = lazy(() => import("./CyberworldScene"));
 
@@ -58,6 +59,10 @@ export default function CyberworldPage() {
   const telemetry = useRef<PlayerTelemetry>({ x: spawn[0], z: spawn[1], heading: Math.PI, moving: false });
   const commands = useRef<SceneCommands>({ walkTo: null });
   const { muted, toggleMuted, sfx } = useCyberworldAudio();
+  const glTierName = useRef("webgl2");
+  const areaIdRef = useRef(area.id);
+  areaIdRef.current = area.id;
+  const perf = usePerfSession({ tier: () => glTierName.current, area: () => areaIdRef.current });
 
   // ── Exploration: real-world region → daily data nodes, actions, progress.
   const { region, status: regionStatus, choice, enableLocation, chooseTimezone } = useRegionContext();
@@ -291,7 +296,9 @@ export default function CyberworldPage() {
     <div className="relative flex-1 min-h-0 flex flex-col bg-black text-foreground" data-net-hud="cyberworld" data-no-swipe>
       <div className="relative flex-1 min-h-[60vh]">
         <GLHost>
-          {(gl) => (
+          {(gl) => {
+            glTierName.current = gl.tier.name;
+            return (
             <Suspense fallback={<div className="absolute inset-0 grid place-items-center font-mono text-xs text-cyan-300/60">Jacking in…</div>}>
               <CyberworldScene
                 area={area}
@@ -315,10 +322,13 @@ export default function CyberworldPage() {
                 playerStyle={playerStyle}
                 glTier={gl.tier}
                 onGLLost={gl.onLost}
+                perf={perf.shared}
               />
             </Suspense>
-          )}
+            );
+          }}
         </GLHost>
+        {perf.open && <PerfOverlay shared={perf.shared} className="absolute bottom-[172px] right-2 z-20 sm:bottom-auto sm:right-2 sm:top-[13.5rem]" />}
         <NetHudFrame surface="cyberworld" detail={area.label} />
 
         <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">

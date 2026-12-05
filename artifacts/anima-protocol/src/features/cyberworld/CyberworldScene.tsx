@@ -32,6 +32,7 @@ import { STREET_Y, VoxelCity } from "./voxel/VoxelCity";
 import { nearestTraveller, type Traveller } from "./journey/journeys";
 import { FeatureBoundary } from "./gl/FeatureBoundary";
 import { clampDpr, GL_TIERS, isIOSLike, type GLTier } from "./gl/glLadder";
+import { PerfProbe, type PerfShared } from "./perf/PerfProbe";
 
 /** Night-city palette from the voxel reference: deep indigo sky, violet haze, orange/pink/cyan neon. */
 export const SKY = "#0B0820";
@@ -102,6 +103,8 @@ type SceneProps = {
   playerVessel?: VesselConfig | null;
   nearAnimaId: string | null;
   onNearChange: (animaId: string | null) => void;
+  /** Frame-time / renderer counters for the stats overlay and session analytics. */
+  perf?: MutableRefObject<PerfShared>;
 };
 
 type Quality = ReturnType<typeof useRendererQuality>["quality"];
@@ -1140,6 +1143,7 @@ export default function CyberworldScene(props: SceneProps) {
       }}
     >
       <GLGuard tier={tier} qualityMax={qualityMax} onLost={props.onGLLost} />
+      {props.perf && <PerfProbe shared={props.perf} />}
       <PerformanceMonitor flipflops={3} onDecline={handleDecline} onIncline={handleIncline}>
         {/* Keyed per visit so arriving through a portal is a clean respawn. */}
         <World key={`${props.area.id}:${props.spawn[0]},${props.spawn[1]}`} {...props} quality={quality} />
