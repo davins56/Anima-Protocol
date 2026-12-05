@@ -131,3 +131,15 @@ describe("ActTagFilter edge cases", () => {
     expect(acts[0]?.expression).toBe("sad");
   });
 });
+
+describe("visible reply filter with ACT tags", () => {
+  it("does not emit a tagged reply a second time at finish", async () => {
+    const { createVisibleReplyFilter } = await import("../src/lib/visibleAssistantReply");
+    const f = createVisibleReplyFilter();
+    let out = f.push('Oh! <|ACT {"expression":"happy"}|> You came back.');
+    const done = f.finish();
+    out += done.emitted;
+    expect(out).toBe('Oh! <|ACT {"expression":"happy"}|> You came back.');
+    expect(done.emitted).toBe("");
+  });
+});
