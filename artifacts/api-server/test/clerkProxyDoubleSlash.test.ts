@@ -26,3 +26,38 @@ describe("Clerk proxy URL saved with a trailing slash", () => {
     expect(resolveClerkUpstreamPath(req)).toBe("/v1/oauth_callback?code=x&state=y");
   });
 });
+
+import { getClerkProxyHost } from "../src/middlewares/clerkProxyHosts";
+import { buildClerkProxyHeaderValues } from "../src/middlewares/clerkProxyFetch";
+
+describe("GitHub OAuth callback Referer", () => {
+  const githubCallback = {
+    headers: {
+      host: "anima-protocol.com",
+      referer: "https://github.com/",
+    },
+  };
+
+  it("never advertises github.com as the Clerk proxy host", () => {
+    expect(getClerkProxyHost(githubCallback)).toBe("anima-protocol.com");
+    expect(buildClerkProxyHeaderValues(githubCallback, "sk_test_x").proxyUrl).toBe(
+      "https://anima-protocol.com/api/__clerk/",
+    );
+  });
+
+  it("ignores a third-party Origin too", () => {
+    expect(
+      getClerkProxyHost({
+        headers: { host: "anima-protocol.com", origin: "https://accounts.google.com" },
+      }),
+    ).toBe("anima-protocol.com");
+  });
+
+  it("still trusts a preview Origin that matches the request host", () => {
+    expect(
+      getClerkProxyHost({
+        headers: { host: "preview.vercel.app", origin: "https://preview.vercel.app" },
+      }),
+    ).toBe("preview.vercel.app");
+  });
+});
