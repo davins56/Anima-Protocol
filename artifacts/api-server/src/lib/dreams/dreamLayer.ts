@@ -197,7 +197,10 @@ export async function runDreamCycle(cfg = dreamConfig()): Promise<DreamRunSummar
       // A journal-page request can be creating the same tables right now;
       // the loser of that race sees duplicate_object. A second pass finds
       // everything in place.
-      await ensureDreamJournalSchema().catch(() => ensureDreamJournalSchema());
+      await ensureDreamJournalSchema().catch((firstErr) => {
+        logger.info({ err: (firstErr as Error)?.message }, "dream: journal schema ensure failed once, retrying");
+        return ensureDreamJournalSchema();
+      });
       candidates = await findDreamCandidates(cfg);
     } catch (retryErr) {
       if (isMissingDreamSchema(retryErr)) {
