@@ -87,7 +87,7 @@ const ACT_HEAD_RE = /^<\|[ \t]*ACT\b/i;
 
 /** "<|", "<| A", "<|AC", "<|ACT" (no boundary yet): could still open a tag. */
 function couldBecomeActHead(fragment: string): boolean {
-  return /^<\|[ \t]{0,3}(?:A(?:C(?:T)?)?)?$/i.test(fragment);
+  return fragment.length < ACT_TAG_MAX && /^<\|[ \t]*(?:A(?:C(?:T)?)?)?$/i.test(fragment);
 }
 
 export type Act = {
@@ -212,7 +212,8 @@ export class ActTagFilter {
         continue;
       }
       const close = buf.indexOf(CLOSE, OPEN.length);
-      if (close >= 0 && close + CLOSE.length <= ACT_TAG_MAX) {
+      const newline = buf.indexOf("\n");
+      if (close >= 0 && close + CLOSE.length <= ACT_TAG_MAX && (newline < 0 || newline > close)) {
         const tag = buf.slice(0, close + CLOSE.length);
         const act = parseActTag(tag, this.shown);
         buf = buf.slice(close + CLOSE.length);

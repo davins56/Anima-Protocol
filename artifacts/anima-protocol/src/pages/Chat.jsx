@@ -3218,7 +3218,7 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
         ...(TOOLS_UI_ENABLED ? { onTool: toolActions.onFrame } : {}),
         // ACT tags: the server sends `{ act }` frames in order with the text.
         onAct: (act) => {
-          if (openSessionIdRef.current && openSessionIdRef.current !== sendSessionId) return;
+          if (openSessionIdRef.current !== sendSessionId) return;
           // null: the server replaced the streamed reply; drop its expression.
           if (!act) clearAct();
           else applyAct(act, activeChar?.id || activeSession.character_id || null);

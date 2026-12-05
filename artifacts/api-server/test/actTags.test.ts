@@ -116,3 +116,18 @@ describe("guards see the words, not the tags", () => {
     expect(replyKeepsStreamedOpening("Anything", "")).toBe(true);
   });
 });
+
+describe("ActTagFilter edge cases", () => {
+  it("keeps a tag that spans a line as text, whatever the chunking", () => {
+    const text = "a <|ACT {\"expression\":\n\"sad\"}|> b";
+    expect(extractActTags(text).visible).toBe(text);
+    const chunks = text.split("");
+    expect(runChunks(chunks).text).toBe(text);
+  });
+
+  it("holds a head with extra spaces until it is decided", () => {
+    const { text, acts } = runChunks(["Hi <|    A", 'CT {"expression":"sad"}|> there']);
+    expect(text).toBe("Hi there");
+    expect(acts[0]?.expression).toBe("sad");
+  });
+});

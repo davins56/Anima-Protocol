@@ -103,6 +103,7 @@ export default function ChatToolbar({
             characters={characters}
             characterEmotions={characterEmotions}
             onAvatarClick={onAvatarClick}
+            actExpression={actExpression}
           />
         </TalkSectionSummaryBar>
       )}

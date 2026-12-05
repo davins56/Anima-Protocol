@@ -3974,9 +3974,12 @@ router.post("/messages", async (req, res) => {
   };
   // Stage markers come off after ACT tags; only text goes through them.
   let streamedVisible = "";
+  // Characters the person has actually been shown (after stage markers).
+  let shownLength = 0;
   const writeVisible = (text: string) => {
     streamedVisible += text;
     const shown = stageFilter ? stageFilter.push(text) : text;
+    shownLength += shown.length;
     if (stageFilter && !shown) return;
     writeSse(res, { content: shown });
   };
@@ -3984,7 +3987,7 @@ router.post("/messages", async (req, res) => {
   // the companion's face on the sentence the tag stood before.
   const writeActSegments = (segments: ActSegment[]) => {
     for (const segment of segments) {
-      if ("act" in segment) writeSse(res, { act: segment.act });
+      if ("act" in segment) writeSse(res, { act: { ...segment.act, at: shownLength } });
       else writeVisible(segment.text);
     }
   };

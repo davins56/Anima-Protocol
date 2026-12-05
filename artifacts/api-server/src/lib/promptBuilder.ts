@@ -2993,7 +2993,7 @@ ${sceneExcerpt}
       { rank: 60, text: groupInstruction },
       { rank: 110, text: TURN_TAKING },
       { rank: 110, text: REPLY_FORMAT_GUIDANCE },
-      { rank: 74, text: actTagGuidance() },
+      { rank: 100, text: actTagGuidance() },
       { rank: 80, text: dialogueNoteFor(params) },
       { rank: 110, text: LANGUAGE_QUALITY },
       { rank: 110, text: CHARACTER_CANDOR },

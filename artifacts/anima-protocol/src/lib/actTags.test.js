@@ -68,3 +68,9 @@ describe("dispatchAct", () => {
     expect(seen).toEqual([{ expression: "sad", duration: 2, at: 0, characterId: "c1" }]);
   });
 });
+
+describe("stripActTags keeps indentation", () => {
+  it("leaves the line's leading spaces in place", () => {
+    expect(stripActTags('  <|ACT {"expression":"sad"}|> - item')).toBe("  - item");
+  });
+});

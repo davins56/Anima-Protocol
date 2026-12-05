@@ -22,6 +22,12 @@ describe("streamChatReply onAct (ACT expression tags)", () => {
       },
     );
     expect(order.filter((x) => x.startsWith("act:"))).toEqual(["act:happy@4"]);
+    // Paints are batched to animation frames, so the act may fire up to one
+    // frame before "Oh! " paints, but always before its own sentence shows.
+    const actIndex = order.indexOf("act:happy@4");
+    const laterText = order.findIndex((x) => x.includes("You came back"));
+    expect(actIndex).toBeGreaterThanOrEqual(0);
+    expect(laterText).toBeGreaterThan(actIndex);
     expect(result.content).toBe("Oh! You came back.");
   });
 
@@ -41,7 +47,8 @@ describe("streamChatReply onAct (ACT expression tags)", () => {
         },
       },
     );
-    expect(painted.every((t) => !t.includes("<|"))).toBe(true);
+    // Every snapshot is a clean prefix of the final text: no tag contents leak.
+    for (const t of painted) expect(["Hi", "Hi ", "Hi there."]).toContain(t);
     expect(result.content).toBe("Hi there.");
   });
 });

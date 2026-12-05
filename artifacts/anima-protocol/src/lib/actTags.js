@@ -38,7 +38,8 @@ const EXPRESSION_SET = new Set(ACT_EXPRESSIONS);
 // Complete tag: "<|" + optional spaces + ACT + word boundary + body + "|>".
 const TAG_BODY = `[^\\n]{0,${ACT_TAG_MAX - 7}}?`;
 const TAG = String.raw`<\|[ \t]*ACT\b${TAG_BODY}\|>`;
-const LINE_START_TAG_RE = new RegExp(String.raw`(^|\n)[ \t]*${TAG}[ \t]*`, "gi");
+// A tag at a line start keeps the line's indentation, takes the spaces after it.
+const LINE_START_TAG_RE = new RegExp(String.raw`(^|\n)([ \t]*)${TAG}[ \t]*`, "gi");
 const AFTER_SPACE_TAG_RE = new RegExp(String.raw`([ \t])${TAG}[ \t]*`, "gi");
 const INLINE_TAG_RE = new RegExp(TAG, "gi");
 const TAG_AT_START_RE = new RegExp(`^${TAG}`, "i");
@@ -51,7 +52,7 @@ export function stripActTags(text) {
   const value = String(text ?? "");
   if (!value.includes("<|")) return value;
   return value
-    .replace(LINE_START_TAG_RE, "$1")
+    .replace(LINE_START_TAG_RE, "$1$2")
     .replace(AFTER_SPACE_TAG_RE, "$1")
     .replace(INLINE_TAG_RE, "");
 }
@@ -116,6 +117,17 @@ export function normalizeAct(frame) {
   if (/^[a-z][a-z_-]{0,23}$/.test(motion)) act.motion = motion;
   else if (!expression) return null;
   return act;
+}
+
+/**
+ * The short-lived ACT expression for `characterId`, or null.
+ * @param {{ characterId: string | null, expression: string } | null | undefined} actExpression
+ * @param {string | null | undefined} characterId
+ */
+export function actMoodFor(actExpression, characterId) {
+  if (!actExpression?.expression) return null;
+  if (actExpression.characterId && actExpression.characterId !== characterId) return null;
+  return actExpression.expression;
 }
 
 /**

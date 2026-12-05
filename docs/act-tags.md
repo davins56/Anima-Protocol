@@ -21,7 +21,8 @@ is still removed, on the server and again in the browser.
 
 ## Tag
 
-`<|ACT {json}|>`, at most 200 characters, on one line.
+`<|ACT {json}|>`, at most 200 characters, on one line. Longer runs, or runs
+that cross a line break, stay plain text.
 
 | Field | Values |
 |---|---|
@@ -34,17 +35,21 @@ is still removed, on the server and again in the browser.
 1. **Server** (`api-server/src/lib/actTags.ts`): `ActTagFilter` takes tags out
    of the stream chunk-safely (a trailing `<`, `<|`, `<|AC…` is held until it
    is decided) and sends an SSE frame `{ act: { expression, duration, motion?, at } }`
-   in the tag's place. `at` is the number of visible characters before it, for
-   lining up speech or lip sync. The stored reply and `done.visible` have no tags.
+   in the tag's place. `at` is how much visible text came before it (a
+   JavaScript string length, so UTF-16 code units, after stage markers are
+   removed), for lining up speech or lip sync. The stored reply and `done.visible` have no tags.
 2. **Browser** (`src/lib/streamChatReply.js`): `onAct(act)` gets each frame in
-   order with the text. Raw tags that still arrive (an older server) are
+   order with the text (paints are batched per animation frame, so an act can
+   fire up to one frame early). `{ act_clear: true }` means a guard replaced
+   the streamed reply; the chat drops the expression. Raw tags that still arrive (an older server) are
    hidden by `src/lib/actTags.js`.
 3. **Chat page** (`src/hooks/useActExpression.js`): shows the expression for
    its duration and fires the window event below.
 
 ## World and gesture hook
 
-Every act, with or without an expression, is sent as a window event:
+Every act that carries a known expression or a motion is sent as a window
+event (a tag with neither, e.g. an unknown expression word, is dropped):
 
 ```js
 window.addEventListener("anima:act", (e) => {

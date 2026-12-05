@@ -42,7 +42,7 @@ function speechSynth() {
 export function speakableText(text) {
   return (text || '')
     // ACT expression tags (`<|ACT {…}|>`) are never read aloud.
-    .replace(/<\|[ \t]*ACT\b[^\n]*?\|>/gi, ' ')
+    .replace(/<\|[ \t]*ACT\b[^\n]{0,193}?\|>/gi, ' ')
     .replace(/\*[^*]*\*/g, '')
     .replace(/\[[^\]]*\]/g, '')
     .replace(/#{1,6}\s/g, '')
