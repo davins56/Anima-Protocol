@@ -27,6 +27,7 @@ import type { MouthWeights } from "@/lib/vessel/human/mouthLife";
 import { isTalking, residentMouth } from "./residentTalk";
 import { connectedPads, readPads } from "./input/gamepad";
 import { PRESENCE_BADGES, publishedPresence, resolvePresence, type PresenceState } from "@/lib/presence/presence";
+import { connectedPads, readPads } from "./input/gamepad";
 import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
 import { portalAt } from "./areas";
 import { footstepInterval } from "./audio";
