@@ -29,18 +29,7 @@ function context(): AudioContext | null {
   return ctx;
 }
 
-/**
- * Route `audio` through an analyser so a body can lip-sync to it. Call right
- * before `audio.play()`. Returns a release function (call on end / stop).
- */
-export function tapSpeechAudio(audio: HTMLMediaElement): () => void {
-  const c = context();
-  if (!c || tapped.has(audio)) return () => {};
-  if (c.state !== "running") {
-    // Try to wake it (works inside a click); tap next time if it stays asleep.
-    void c.resume().catch(() => {});
-    return () => {};
-  }
+function connect(c: AudioContext, audio: HTMLMediaElement): (() => void) | null {
   try {
     const src = c.createMediaElementSource(audio);
     const analyser = c.createAnalyser();
@@ -52,10 +41,47 @@ export function tapSpeechAudio(audio: HTMLMediaElement): () => void {
     current = analyser;
     return () => {
       if (current === analyser) current = null;
+      // Each utterance uses a fresh element, so free its nodes once it is done.
+      try {
+        src.disconnect();
+        analyser.disconnect();
+      } catch {
+        // Already disconnected.
+      }
     };
   } catch {
-    return () => {};
+    return null;
   }
+}
+
+/**
+ * Route `audio` through an analyser so a body can lip-sync to it. Call right
+ * before `audio.play()`. Returns a release function: call it when playback
+ * ends, fails or is stopped. Safe to call more than once.
+ */
+export function tapSpeechAudio(audio: HTMLMediaElement): () => void {
+  const c = context();
+  if (!c || tapped.has(audio)) return () => {};
+  let released = false;
+  let undo: (() => void) | null = null;
+  const release = () => {
+    if (released) return;
+    released = true;
+    undo?.();
+  };
+  if (c.state === "running") {
+    undo = connect(c, audio);
+    return release;
+  }
+  // Asleep: try to wake it (works inside a click). If it wakes while this line
+  // is still playing, tap then; routing mid-play keeps the sound going.
+  void c
+    .resume()
+    .then(() => {
+      if (!released && c.state === "running" && !audio.ended && !tapped.has(audio)) undo = connect(c, audio);
+    })
+    .catch(() => {});
+  return release;
 }
 
 /** The analyser of the voice playing now, if any. */

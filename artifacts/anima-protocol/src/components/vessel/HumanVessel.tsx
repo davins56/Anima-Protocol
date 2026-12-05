@@ -318,11 +318,10 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
       else if (speaking) {
         const an = speechAnalyser();
         if (an) {
-          const bins = (spectrum.current ??= new Uint8Array(an.frequencyBinCount));
-          if (bins.length === an.frequencyBinCount) {
-            an.getByteFrequencyData(bins);
-            target = mouthFromSpectrum(bins, an.context.sampleRate / an.fftSize);
-          }
+          // Voice sources differ in bin count (voice bus vs tapped TTS), so resize on a switch.
+          if (spectrum.current?.length !== an.frequencyBinCount) spectrum.current = new Uint8Array(an.frequencyBinCount);
+          an.getByteFrequencyData(spectrum.current);
+          target = mouthFromSpectrum(spectrum.current, an.context.sampleRate / an.fftSize);
         } else if (!reducedMotion) target = mouthFromRhythm(clock.elapsedTime);
       }
       built.face.update(dt, camera.position, mouthDriver.update(target, dt), reducedMotion);
