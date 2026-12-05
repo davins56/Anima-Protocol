@@ -71,7 +71,12 @@ During the stream:
 After the stream (in the existing post-stream background block, kept alive
 with `ctx.waitUntil`, on the background model `ANIMA_WORKERS_AI_BACKGROUND_MODEL`):
 
-9. **Fact extraction** (`userFacts.ts`, `postTurn.ts`): one JSON-only call
+9. **Book of Echoes** (`echoJournal.ts`, `postTurn.ts`): when the companion is
+   the user's own Anima (and the turn isn't therapy / adult / out of earshot),
+   one short first-person "Today…" entry is written as a `BookOfEcho` entity
+   after 6 messages and then every 10 new ones (`through_seq` on the entry).
+   This replaced a client sidecar call that production always skipped.
+10. **Fact extraction** (`userFacts.ts`, `postTurn.ts`): one JSON-only call
    per turn (skipped for lines under 4 words). It stores up to 6 durable
    facts as `memory_events` `note` rows with `payload.kind = "user_fact"`. An
    updated fact (an explicit `replaces`, or the same statement with flipped

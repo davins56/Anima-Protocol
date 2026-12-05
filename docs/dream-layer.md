@@ -16,7 +16,8 @@ This is backend only: no UI and no user toggle.
    - its last memory is older than `ANIMA_DREAM_INACTIVITY_MINUTES` (default 30) and newer than the lookback (72 h);
    - it has had no dream since that memory;
    - it is outside the cooldown (6 h).
-3. **Cluster** (`dreamCore.clusterMemories`). Greedy cosine clustering (threshold 0.72) over up to 160 embedded, unretracted memories. Retracted memories are excluded. Document chunks and system events are excluded. The heaviest cluster (size × feeling) wins, and it needs at least 2 members and at least `ANIMA_DREAM_MIN_EVENTS` (4) memories in total.
+3. **Cluster** (`dreamCore.clusterMemories`). If no tight cluster exists, or the memories have no embeddings yet, she dreams over her strongest recent memories instead (`recentDreamCluster`, cohesion 0); before this fallback, strict clustering meant most companions never dreamt and the journal stayed empty.
+   Original rule: Greedy cosine clustering (threshold 0.72) over up to 160 embedded, unretracted memories. Retracted memories are excluded. Document chunks and system events are excluded. The heaviest cluster (size × feeling) wins, and it needs at least 2 members and at least `ANIMA_DREAM_MIN_EVENTS` (4) memories in total.
 4. **Synthesize.**
    - With the local model (background slot, job `journal`, yields to chat), the companion is prompted for abstract JSON.
    - The output is rejected if it shares any 5-word run with a source memory (`isNonLiteral`).
