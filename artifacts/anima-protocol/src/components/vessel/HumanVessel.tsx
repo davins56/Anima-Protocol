@@ -7,10 +7,14 @@
  * face and the whole skin tinted to match (lib/vessel/human). Without one the
  * skin follows `config.skinTone`. Hair and brows take `config.hair.color`.
  *
- * Movement is the next layer (mocap clips on the CMU skeleton); for now the
- * body stands relaxed and breathes.
+ * Movement: CMU motion-capture idle / walk / run (public/vessels/humans/
+ * anims.json, loaded only once a realistic body renders) retargeted onto this
+ * body and blended by ground speed (lib/vessel/human/locomotion*). Callers that
+ * move the body (Cyberworld) pass its speed through `motion`; elsewhere it
+ * idles. Head pointer-look and a talking nod layer on top. Reduced motion: a
+ * still, relaxed pose.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -30,6 +34,9 @@ import {
   type FaceBake,
   type HumanParts,
 } from "@/lib/vessel/human/humanFace";
+import { loadBodyClips } from "@/lib/vessel/human/animAsset";
+import { LocomotionMixer } from "@/lib/vessel/human/locomotionMixer";
+import type { Gait } from "@/lib/vessel/human/locomotion";
 
 type Body = NonNullable<VesselConfig["model"]["body"]>;
 
@@ -47,10 +54,22 @@ const RELAXED: Record<string, [number, number, number]> = {
   LeftArm: [-0.04, 0, -0.74],
 };
 
+/** Live movement fed by the caller each frame. */
+export type HumanMotion = {
+  /** Ground speed in the units of this component's parent (per second). */
+  speed: number;
+};
+
 type Props = {
   config: VesselConfig;
   track?: boolean;
   reducedMotion?: boolean;
+  /** Ground speed for the idle / walk / run blend; absent = stand and idle. */
+  motion?: MutableRefObject<HumanMotion>;
+  /** Natural walk / run speeds (parent units) once the clips are ready. */
+  onGait?: (gait: Gait) => void;
+  /** Talking: a subtle head / neck motion (the rig has no jaw bone). */
+  speaking?: boolean;
   onFrame?: () => void;
   onLoaded?: () => void;
 };
@@ -191,7 +210,7 @@ async function buildHuman(
   };
 }
 
-export default function HumanVessel({ config, track = true, reducedMotion = false, onFrame, onLoaded }: Props) {
+export default function HumanVessel({ config, track = true, reducedMotion = false, motion, onGait, speaking = false, onFrame, onLoaded }: Props) {
   const body: Body = config.model.body ?? "female";
   const gltf = useGLTF(humanModelUrl(body));
   const gl = useThree((s) => s.gl);
@@ -222,37 +241,68 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height]);
 
+  // Locomotion clips: fetched once a body is on screen, retargeted per body.
+  const [loco, setLoco] = useState<LocomotionMixer | null>(null);
+  const gaitCb = useRef(onGait);
+  gaitCb.current = onGait;
+  useEffect(() => {
+    if (!built || reducedMotion) return;
+    let alive = true;
+    let made: LocomotionMixer | null = null;
+    loadBodyClips(gltf.scene)
+      .then((clips) => {
+        if (!alive || !clips.size) return;
+        made = new LocomotionMixer(built.root, clips, built.scale);
+        setLoco(made);
+        if (made.gait) gaitCb.current?.(made.gait);
+        invalidate();
+      })
+      .catch((e) => console.warn("[vessel] movement clips unavailable", e));
+    return () => {
+      alive = false;
+      made?.dispose();
+      setLoco(null);
+    };
+  }, [built, gltf.scene, reducedMotion, invalidate]);
+
   const bones = useMemo(() => {
     if (!built) return null;
     const get = (n: string) => built.root.getObjectByName(n) ?? null;
-    const spine = get("Spine1"), neck = get("Neck1"), head = get("Head");
-    return {
-      spine,
-      neck,
-      head,
-      rest: {
-        spine: spine?.rotation.clone(),
-        neck: neck?.rotation.clone(),
-        head: head?.rotation.clone(),
-      },
-    };
+    return { neck: get("Neck1"), head: get("Head") };
   }, [built]);
+  const look = useRef({ yaw: 0, pitch: 0, talk: 0 });
+  const tmpQ = useMemo(() => new THREE.Quaternion(), []);
+  const tmpE = useMemo(() => new THREE.Euler(), []);
 
-  useFrame(({ clock, pointer }) => {
-    if (!bones || reducedMotion) return;
+  useFrame(({ clock, pointer }, delta) => {
+    if (!bones || reducedMotion || !loco) return;
+    const dt = Math.min(delta, 0.1);
+    loco.update(dt, motion?.current.speed ?? 0);
+    // Layered on the clip pose (the mixer rewrites bones every frame).
+    const l = look.current;
+    const k = 1 - Math.exp(-4 * dt);
+    l.yaw += ((track ? pointer.x * 0.35 : 0) - l.yaw) * k;
+    l.pitch += ((track ? -pointer.y * 0.18 : 0) - l.pitch) * k;
+    l.talk += ((speaking ? 1 : 0) - l.talk) * (1 - Math.exp(-6 * dt));
     const t = clock.elapsedTime;
-    const { spine, head, rest } = bones;
-    if (spine && rest.spine) spine.rotation.x = rest.spine.x + Math.sin(t * 1.3) * 0.012;
-    if (head && rest.head) {
-      const lookX = track ? pointer.x * 0.25 : 0;
-      const lookY = track ? pointer.y * 0.12 : 0;
-      head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, rest.head.y + lookX + Math.sin(t * 0.4) * 0.03, 0.06);
-      head.rotation.x = THREE.MathUtils.lerp(head.rotation.x, rest.head.x - lookY, 0.06);
+    if (bones.head && (Math.abs(l.yaw) > 1e-4 || Math.abs(l.pitch) > 1e-4)) {
+      // Head bone axes: +Y along the neck, so yaw turns about local Y.
+      bones.head.quaternion.multiply(tmpQ.setFromEuler(tmpE.set(l.pitch, l.yaw, 0)));
+    }
+    if (bones.neck && l.talk > 0.01) {
+      // Small irregular nods and tilts while speaking.
+      const nod = (Math.sin(t * 7.1) * 0.6 + Math.sin(t * 3.3 + 1.2) * 0.4) * 0.045 * l.talk;
+      const tilt = Math.sin(t * 2.3 + 0.4) * 0.03 * l.talk;
+      bones.neck.quaternion.multiply(tmpQ.setFromEuler(tmpE.set(nod, tilt * 0.5, tilt)));
     }
     onFrame?.();
   });
 
   if (!built) return null;
-  return <primitive object={built.root} scale={built.scale} />;
+  return (
+    <group>
+      <primitive object={built.root} scale={built.scale} />
+    </group>
+  );
 }
 

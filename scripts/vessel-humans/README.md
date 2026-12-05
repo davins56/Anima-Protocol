@@ -56,3 +56,40 @@ What the build does beyond MPFB defaults:
 - `finish.mjs` sets alpha modes (everything exports as BLEND, which breaks
   depth sorting: OPAQUE for skin/clothes, MASK for hair/brows/lashes) and
   re-encodes textures to 1024 px WebP: 20 MB → about 2 MB.
+
+## Animation
+
+Idle / walk / run for both bodies come from the **CMU Graphics Lab Motion
+Capture Database** (mocap.cs.cmu.edu, created with funding from NSF
+EIA-0196217; free for any use, credited in the asset). `build_anims.py`
+(numpy only, no Blender) turns ASF/AMC takes into
+`artifacts/anima-protocol/public/vessels/humans/anims.json` (~80 KB):
+
+```bash
+mkdir -p cmu && cd cmu
+for f in 82/82.asf 82/82_08.amc 16/16.asf 16/16_15.amc 16/16_35.amc; do
+  curl -sO "http://mocap.cs.cmu.edu/subjects/$f"; done
+cd .. && python3 -I scripts/vessel-humans/build_anims.py cmu \
+  artifacts/anima-protocol/public/vessels/humans/anims.json
+```
+
+| Clip | Take | Notes |
+| --- | --- | --- |
+| `idle` | 82_08 "stand still" | ~7 s calm loop; neck/head centred on the torso, a third of the glancing kept |
+| `walk` | 16_15 "walk" | one right-heel-to-right-heel cycle, 1.2 s, 1.10 m/s |
+| `run` | 16_35 "run/jog" | one cycle, 0.8 s, 2.82 m/s |
+
+Each clip is in place (straight-line travel removed, sway and bob kept), faces
++z, loops (end-to-start error spread over the cycle), is resampled to 30 fps and
+records its natural speed in hip heights per second. Walk and run start on the
+same foot event so the app can blend them on one phase.
+
+The asset stores world-space rotations away from the CMU rest pose (a T-pose),
+not bone-local values, so it does not depend on the GLBs: the app retargets at
+load (`src/lib/vessel/human/animRetarget.ts`) by pointing every bone where the
+mocap bone points, from each body's own A-pose rest, keeping clavicles, hip
+joints and fingers at their rest relation, scaling the hips by leg height and
+settling the planted foot on the floor. Playback
+(`locomotionMixer.ts` / `locomotion.ts`) blends idle → walk → run by ground
+speed and advances walk + run on a shared phase at speed ÷ stride, so feet do
+not slide.
