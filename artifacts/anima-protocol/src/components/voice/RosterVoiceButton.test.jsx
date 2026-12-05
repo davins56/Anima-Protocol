@@ -133,4 +133,11 @@ describe("RosterVoiceButton", () => {
     expect(update).toHaveBeenCalledTimes(1);
     await act(async () => finish({}));
   });
+
+  it("shows a preloaded character's default voice", async () => {
+    const el = render(<RosterVoiceButton character={{ id: "seed_x", name: "Korra", universe: "Avatar: Legend of Korra" }} />);
+    await act(async () => {});
+    expect(el.textContent).toContain("(default)");
+    expect(el.textContent).not.toContain("Add voice");
+  });
 });

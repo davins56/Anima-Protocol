@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { animaClient } from "@/api/animaClient";
 import VoicePicker from "@/components/voice/VoicePicker";
 import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
+import { voiceIdFor } from "@/lib/voice/starterVoices";
 
 const stop = (e) => e.stopPropagation();
 
@@ -28,7 +29,9 @@ export default function RosterVoiceButton({ character, onSaved, update = default
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [voiceName, setVoiceName] = useState("");
-  const voiceId = character?.elevenlabs_voice_id || "";
+  // Preloaded characters start with a fitting default voice; a pick overrides it.
+  const voiceId = voiceIdFor(character);
+  const isDefault = Boolean(voiceId) && !character?.elevenlabs_voice_id;
 
   useEffect(() => {
     let alive = true;
@@ -82,7 +85,7 @@ export default function RosterVoiceButton({ character, onSaved, update = default
       >
         {saving ? <Loader className="w-3 h-3 animate-spin" /> : voiceId ? <Check className="w-3 h-3 text-green-400/80" /> : <Mic className="w-3 h-3" />}
         <span className="flex-1 truncate text-left">
-          {voiceId ? `Voice: ${voiceName || "set"}` : "Add voice"}
+          {voiceId ? `Voice: ${voiceName || "set"}${isDefault ? " (default)" : ""}` : "Add voice"}
         </span>
         {open && <X className="w-3 h-3" aria-hidden="true" />}
       </button>

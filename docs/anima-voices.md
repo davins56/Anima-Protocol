@@ -142,3 +142,53 @@ model's private reasoning. The renderer already styles starred actions and
 preserves parentheses and real quotations. No quote-stripping postprocessor is
 added, and existing text is not rewritten. Existing read-aloud behavior continues
 to omit starred action directions.
+
+## Default voices for preloaded characters
+
+Every preloaded character speaks with an ElevenLabs **premade** voice picked to fit its age, tone and personality (`src/lib/voice/starterVoices.js`). Premade voices work on every ElevenLabs account and cost nothing beyond normal speech. None clones or imitates an actor. A voice picked in the Character Library always overrides the default.
+
+| Character | Series | Voice | Why |
+|---|---|---|---|
+| Korra | Avatar: Legend of Korra | Laura | bright, blunt, energetic |
+| Asami Sato | Avatar: Legend of Korra | Bella | poised, warm, capable |
+| Mako | Avatar: Legend of Korra | Will | low-key, guarded |
+| Bolin | Avatar: Legend of Korra | Liam | upbeat, eager |
+| Tenzin | Avatar: Legend of Korra | Bill | wise, measured |
+| Lin Beifong | Avatar: Legend of Korra | Matilda | firm alto, no-nonsense |
+| Zaheer | Avatar: Legend of Korra | River | calm, detached |
+| Jinora | Avatar: Legend of Korra | Jessica | young, bright |
+| Tony Stark | Marvel Cinematic Universe | Adam | brash, quick, confident |
+| Steve Rogers | Marvel Cinematic Universe | Eric | steady, trustworthy |
+| Natasha Romanoff | Marvel Cinematic Universe | Sarah | cool, controlled |
+| Thor Odinson | Marvel Cinematic Universe | Brian | deep, resonant |
+| Wanda Maximoff | Marvel Cinematic Universe | Lily | soft, velvety |
+| Loki | Marvel Cinematic Universe | Daniel | crisp British, formal |
+| Peter Parker | Marvel Cinematic Universe | Will | young, easygoing |
+| T'Challa | Marvel Cinematic Universe | George | warm, regal |
+| Bruce Banner | Marvel Cinematic Universe | Chris | gentle, down-to-earth |
+| Nick Fury | Marvel Cinematic Universe | Callum | gravelly, edged |
+| Sersi | Marvel Cinematic Universe | Alice | warm British |
+| Ikaris | Marvel Cinematic Universe | Roger | resonant, assured |
+| Thena | Marvel Cinematic Universe | Sarah | composed warrior |
+| Gilgamesh | Marvel Cinematic Universe | Brian | deep, kind |
+| Kingo | Marvel Cinematic Universe | Liam | showman energy |
+| Phastos | Marvel Cinematic Universe | Eric | smooth, thoughtful |
+| Makkari | Marvel Cinematic Universe | Jessica | bright, lively |
+| Druig | Marvel Cinematic Universe | Charlie | cocky, mischievous |
+| Sprite | Marvel Cinematic Universe | Laura | quirky, sharp |
+| Ajak | Marvel Cinematic Universe | Matilda | calm authority |
+| Mark Grayson | Invincible | Liam | young, earnest |
+| Nolan Grayson | Invincible | Brian | deep, commanding |
+| Atom Eve | Invincible | Jessica | bright, warm |
+| Debbie Grayson | Invincible | Bella | warm, grounded |
+| Allen the Alien | Invincible | Chris | friendly, upbeat |
+| Cecil Stedman | Invincible | Bill | older, weathered |
+| Rex Splode | Invincible | Charlie | hyped, brash |
+| William Clockwell | Invincible | Will | relaxed, cheerful |
+| Peter Quill | Marvel Cinematic Universe | Roger | laid-back, casual |
+| Gamora | Marvel Cinematic Universe | Sarah | serious, sharp |
+| Drax | Marvel Cinematic Universe | Harry | rough, booming |
+| Rocket | Marvel Cinematic Universe | Callum | gravelly, sarcastic |
+| Groot | Marvel Cinematic Universe | Brian | deep, gentle |
+| Nebula | Marvel Cinematic Universe | Matilda | hard, flat |
+| Mantis | Marvel Cinematic Universe | Jessica | soft, innocent |

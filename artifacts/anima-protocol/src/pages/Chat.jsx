@@ -301,6 +301,7 @@ import ScenePanel from "@/components/chat/ScenePanel";
 import { SITUATIONAL_SCENE_OFF, SituationalSceneContext } from "@/components/chat/SituationalSceneContext";
 import { useSituationalScene } from "@/hooks/useSituationalScene";
 import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
+import { voiceIdFor } from "@/lib/voice/starterVoices";
 import {
   blockedFromServer,
   blockedNotice,
@@ -689,7 +690,7 @@ export default function Chat() {
   const localVoiceStop = localVoice.stop;
   const speakMessageNative = useCallback((content, charName) => {
     const char = characters.find((c) => c.name === charName);
-    const voiceId = char?.elevenlabs_voice_id;
+    const voiceId = voiceIdFor(char) || undefined;
     const charEmotion = characterEmotions[char?.id];
     const emotion = charEmotion?.emotion || 'neutral';
     const intensity = charEmotion?.intensity || 5;
@@ -1065,7 +1066,7 @@ export default function Chat() {
   // Helper: speak a message using ElevenLabs with emotional adjustment
   const speakMessage = useCallback((content, charName) => {
     const char = characters.find((c) => c.name === charName);
-    const voiceId = char?.elevenlabs_voice_id;
+    const voiceId = voiceIdFor(char) || undefined;
     
     // Get character's current emotional state from database
     const charEmotion = characterEmotions[char?.id];
@@ -1121,7 +1122,7 @@ export default function Chat() {
     const activeChar = activeSession.mode === "solo" && activeSession.character_id
       ? characters.find((c) => c.id === activeSession.character_id)
       : null;
-    const voiceId = activeChar?.elevenlabs_voice_id;
+    const voiceId = voiceIdFor(activeChar) || undefined;
 
     const storyRoute = chooseStoryRoute({
       prefs: getVoicePrefs(),
