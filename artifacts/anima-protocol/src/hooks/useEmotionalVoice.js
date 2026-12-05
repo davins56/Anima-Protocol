@@ -1,5 +1,27 @@
 import { useState, useCallback, useRef } from 'react';
+import { toast } from 'sonner';
 import { speakToAnima } from '@/components/voice/speakToAnima';
+
+// Say once per page load why the ElevenLabs voice was not used, so a robotic
+// device voice is never a silent mystery (missing key, quota, metering, …).
+let fallbackNoticeShown = false;
+export function noticeDeviceVoiceFallback(reason, usedDevice = true) {
+  if (fallbackNoticeShown) return;
+  fallbackNoticeShown = true;
+  const why = String(reason || 'unknown error').replace(/^TTS failed:\s*/, '').slice(0, 200);
+  try {
+    toast.warning(
+      usedDevice
+        ? `Couldn't use the ElevenLabs voice (${why}). Using your device's voice instead.`
+        : `Couldn't use the ElevenLabs voice (${why}).`,
+    );
+  } catch {
+    /* toasts unavailable */
+  }
+}
+export function resetDeviceVoiceFallbackNotice() {
+  fallbackNoticeShown = false;
+}
 
 // A tiny silent WAV. Playing it inside the tap unlocks the <audio> element on
 // iOS Safari, so the real clip can start after the /api/tts round-trip
@@ -116,7 +138,9 @@ export function useEmotionalVoice() {
     const fallback = (reason) => {
       if (runRef.current !== run) return;
       if (audioRef.current === audio) audioRef.current = null;
-      if (!speakOnDevice(text, run)) {
+      const usedDevice = speakOnDevice(text, run);
+      noticeDeviceVoiceFallback(reason, usedDevice);
+      if (!usedDevice) {
         setIsPlaying(false);
         setError(reason || 'Voice replay failed');
       }
