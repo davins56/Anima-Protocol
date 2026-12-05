@@ -46,11 +46,10 @@ describe("Chat sidecar InvokeLLM calls", () => {
     chatCompletions.mockReset();
   });
 
-  it("marks the Book of Echoes journal call as a sidecar", () => {
-    const journal = sliceFrom(chatSource, "Book of Echoes", 4500);
-    expect(journal).toContain("sidecar: true");
-    expect(journal).toContain("animaClient.integrations.Core.InvokeLLM");
-    expect(journal).toContain("BookOfEcho.create");
+  it("leaves the Book of Echoes to the server (no client journal writer)", () => {
+    // The server's chat mind writes BookOfEcho entries (lib/mind/echoJournal.ts);
+    // a client sidecar call here is skipped in production.
+    expect(chatSource).not.toContain("BookOfEcho.create");
   });
 
   it("marks the Serenity call as a sidecar and drops an empty reply", () => {

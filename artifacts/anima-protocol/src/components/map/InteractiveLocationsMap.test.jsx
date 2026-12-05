@@ -25,14 +25,14 @@ describe("InteractiveLocationsMap", () => {
     animaClient.entities.ChatSession.list.mockResolvedValue([]);
   });
 
-  it("renders default fallback location markers when DB records are empty", async () => {
+  it("shows no placeholder locations when DB records are empty", async () => {
     animaClient.entities.WorldState.filter.mockResolvedValue([]);
     animaClient.entities.Location.list.mockResolvedValue([]);
 
     render(<InteractiveLocationsMap sessionId={null} />);
 
     await waitFor(() => {
-      expect(screen.getByText(/5 locations discovered/i)).toBeDefined();
+      expect(screen.getByText(/No locations discovered yet/i)).toBeDefined();
     });
   });
 

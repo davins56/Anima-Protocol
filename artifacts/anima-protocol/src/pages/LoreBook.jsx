@@ -31,6 +31,7 @@ export default function LoreBook() {
 
   const [entries, setEntries] = useState([]);
   const [sessions, setSessions] = useState([]);
+  // "" = every chat; defaults there so chat-written lore shows straight away.
   const [selectedSession, setSelectedSession] = useState(sessionId || "");
   const [filterCategory, setFilterCategory] = useState("all");
   const [showForm, setShowForm] = useState(false);
@@ -39,21 +40,22 @@ export default function LoreBook() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    animaClient.entities.ChatSession.list("-updated_date", 100)
+    animaClient.entities.ChatSession.list("-updated_date", 100, { withMessages: false })
       .then((rows) => setSessions(Array.isArray(rows) ? rows : []))
       .catch(() => setSessions([]));
   }, []);
 
   useEffect(() => {
-    if (selectedSession) loadEntries();
-    else setEntries([]);
-  }, [selectedSession, filterCategory]);
+    loadEntries();
+  }, [selectedSession]);
 
   const loadEntries = async () => {
-    const query = { session_id: selectedSession, is_active: true };
+    const query = selectedSession ? { session_id: selectedSession, is_active: true } : { is_active: true };
     const data = await animaClient.entities.WorldState.filter(query, "-created_date", 200);
     setEntries(data || []);
   };
+
+  const sessionTitle = (id) => sessions.find((s) => s.id === id)?.title || "";
 
   const filtered = filterCategory === "all"
     ? entries
@@ -131,7 +133,7 @@ export default function LoreBook() {
             onChange={e => setSelectedSession(e.target.value)}
             className="w-full sm:w-auto bg-black/60 border border-primary/20 text-primary/70 font-mono text-xs px-3 py-2 focus:outline-none focus:border-primary/50"
           >
-            <option value="">— Select session —</option>
+            <option value="">All chats</option>
             {sessions.map(s => (
               <option key={s.id} value={s.id}>{s.title || "Untitled"}</option>
             ))}
@@ -160,19 +162,12 @@ export default function LoreBook() {
         </div>
 
         {/* Empty state */}
-        {!selectedSession && (
-          <div className="text-center py-24">
-            <BookOpen className="w-12 h-12 text-primary/10 mx-auto mb-4" />
-            <p className="font-mono text-primary/20 text-sm tracking-[0.3em] uppercase">Select a session to view its lore</p>
-          </div>
-        )}
-
-        {selectedSession && entries.length === 0 && (
+        {entries.length === 0 && (
           <div className="text-center py-24">
             <BookOpen className="w-12 h-12 text-primary/10 mx-auto mb-4" />
             <p className="font-mono text-primary/20 text-sm tracking-[0.3em] uppercase mb-2">No lore entries yet</p>
             <p className="font-mono text-primary/20 text-xs max-w-xs mx-auto leading-relaxed">
-              Lore is automatically extracted as you chat. You can also add entries manually.
+              Lore is written down as you chat (every ten or so messages). Pick a chat to add entries by hand.
             </p>
           </div>
         )}
@@ -199,6 +194,11 @@ export default function LoreBook() {
                         </span>
                       </div>
                       <p className="font-mono text-xs text-primary/50 leading-relaxed">{entry.fact}</p>
+                      {(entry.companion_name || (!selectedSession && sessionTitle(entry.session_id))) && (
+                        <p className="font-mono text-[8px] text-primary/30 tracking-widest uppercase mt-1">
+                          {[entry.companion_name, !selectedSession && sessionTitle(entry.session_id), entry.source === "chat" ? "from chat" : null].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                       <button onClick={() => handleEdit(entry)} className="w-6 h-6 border border-primary/20 text-primary/30 hover:text-primary flex items-center justify-center transition-colors">

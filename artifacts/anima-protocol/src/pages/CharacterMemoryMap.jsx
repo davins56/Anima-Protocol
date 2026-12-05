@@ -25,10 +25,28 @@ export default function CharacterMemoryMap() {
 
   const loadCharacters = async () => {
     try {
-      const data = await animaClient.entities.Character.list("-created_date", 100);
-      setCharacters(data || []);
-      if (data?.length > 0) {
-        setSelectedChar(data[0].id);
+      const [chars, animas, sessions] = await Promise.all([
+        animaClient.entities.Character.list("-created_date", 200).catch(() => []),
+        animaClient.entities.Anima.list("-created_date", 20).catch(() => []),
+        animaClient.entities.ChatSession.list("-updated_date", 100, { withMessages: false }).catch(() => []),
+      ]);
+      // Most recently chatted-with first, so the map opens on someone you know.
+      const lastChat = new Map();
+      for (const s of sessions || []) {
+        for (const id of [s.character_id, ...(Array.isArray(s.group_character_ids) ? s.group_character_ids : [])]) {
+          if (id && !lastChat.has(id)) lastChat.set(id, s.updated_date || s.created_date || "");
+        }
+      }
+      const people = [
+        ...(animas || []).map((a) => ({ ...a, avatar_url: a.avatar_url || a.image_url, universe: a.universe || "Anima" })),
+        ...(chars || []),
+      ].filter((c) => c?.id && c?.name);
+      people.sort((a, b) => String(lastChat.get(b.id) || "").localeCompare(String(lastChat.get(a.id) || "")));
+      setCharacters(people);
+      if (people.length > 0) {
+        setSelectedChar(people[0].id);
+      } else {
+        setLoading(false);
       }
     } catch (err) {
       console.error("Error loading characters:", err);
@@ -39,7 +57,11 @@ export default function CharacterMemoryMap() {
     setLoading(true);
     try {
       const [memData, relData] = await Promise.all([
-        animaClient.entities.CharacterMemory.filter({ character_id: selectedChar }, "-created_date", 100),
+        // Live chat memory + recaps/summaries of past conversations + older archive rows.
+        animaClient.functions
+          .invoke("characterMemory", { action: "get", character_id: selectedChar, include_live: true, include_conversations: true })
+          .then((res) => res?.data?.memories ?? res?.memories ?? [])
+          .catch(() => []),
         animaClient.entities.CharacterRelationship.filter({ character_id: selectedChar }, "-created_date", 100),
       ]);
 
@@ -52,9 +74,7 @@ export default function CharacterMemoryMap() {
         "-created_date",
         1
       );
-      if (emotionalStates?.length > 0) {
-        setCharacterEmotions(emotionalStates[0]);
-      }
+      setCharacterEmotions(emotionalStates?.[0] ?? null);
     } catch (err) {
       console.error("Error loading character data:", err);
     } finally {
@@ -66,6 +86,7 @@ export default function CharacterMemoryMap() {
   const filteredMemories = memories.filter(m =>
     !search.trim() || 
     m.fact?.toLowerCase().includes(search.toLowerCase()) ||
+    m.about?.toLowerCase().includes(search.toLowerCase()) ||
     m.tags?.some(t => t.toLowerCase().includes(search.toLowerCase()))
   );
 

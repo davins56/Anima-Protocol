@@ -8,6 +8,7 @@
  * 3. Book of Echoes: a short journal entry when the companion is the
  *    user's Anima and enough new conversation has built up.
  * 4. Mood reading for Personal Insights on the same cadence.
+ * 5. Chronicle: lore (Lore Book / Global Wiki) and calendar recaps / plans.
  */
 import { createChatCompletionWithFailover, localOnlyProviderChain } from "../llmFailover";
 import type { MindProfile } from "./profile";
@@ -27,6 +28,14 @@ import {
   planEchoEntry,
   storeEchoEntry,
 } from "./echoJournal";
+import {
+  buildChronicleMessages,
+  knownLoreSubjects,
+  loadLastChronicleSeq,
+  parseChronicle,
+  planChronicle,
+  storeChronicle,
+} from "./chronicle";
 import {
   buildMoodMessages,
   loadLastMoodReading,
@@ -205,6 +214,31 @@ export async function writeMoodReading(input: MindPostTurnInput): Promise<boolea
   return true;
 }
 
+/** Lore and calendar for this stretch of the session. */
+export async function writeChronicle(input: MindPostTurnInput): Promise<boolean> {
+  const [rows, last] = await Promise.all([input.loadRecentMessages(40), loadLastChronicleSeq(input.userId, input.sessionId)]);
+  const plan = planChronicle(toSummaryMessages(rows), last);
+  if (!plan) return false;
+  const known = await knownLoreSubjects(input.userId, input.sessionId).catch(() => []);
+  const raw = await backgroundComplete(
+    buildChronicleMessages({ userName: input.userName, companionName: input.companionName, messages: plan.messages, knownSubjects: known }),
+    700,
+  );
+  const draft = parseChronicle(raw);
+  if (!draft) return false;
+  const again = await loadLastChronicleSeq(input.userId, input.sessionId);
+  if (again != null && again >= plan.throughSeq) return false;
+  await storeChronicle({
+    userId: input.userId,
+    sessionId: input.sessionId,
+    characterId: input.characterId,
+    companionName: input.companionName || "",
+    draft,
+    throughSeq: plan.throughSeq,
+  });
+  return true;
+}
+
 /** True when a background model exists to do this work. */
 export function mindPostTurnAvailable(): boolean {
   return localOnlyProviderChain().length > 0;
@@ -215,16 +249,18 @@ export async function runMindPostTurn(
   log: (msg: string, meta: Record<string, unknown>) => void = () => {},
 ): Promise<void> {
   if (!mindPostTurnAvailable()) return;
-  const [facts, summary, echo, mood] = await Promise.allSettled([
+  const [facts, summary, echo, mood, chronicle] = await Promise.allSettled([
     extractAndStoreFacts(input),
     rollSummaryForward(input),
     writeEchoEntry(input),
     writeMoodReading(input),
+    writeChronicle(input),
   ]);
   log("chat mind post-turn", {
     turnId: input.turnId,
     factsStored: facts.status === "fulfilled" ? facts.value : `error: ${String((facts as PromiseRejectedResult).reason)}`,
     summaryRolled: summary.status === "fulfilled" ? summary.value : `error: ${String((summary as PromiseRejectedResult).reason)}`,
+    chronicled: chronicle.status === "fulfilled" ? chronicle.value : `error: ${String((chronicle as PromiseRejectedResult).reason)}`,
     moodRead: mood.status === "fulfilled" ? mood.value : `error: ${String((mood as PromiseRejectedResult).reason)}`,
     echoWritten: echo.status === "fulfilled" ? echo.value : `error: ${String((echo as PromiseRejectedResult).reason)}`,
   });

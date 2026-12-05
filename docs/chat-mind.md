@@ -80,6 +80,15 @@ with `ctx.waitUntil`, on the background model `ANIMA_WORKERS_AI_BACKGROUND_MODEL
    user's mood (palette of the Insights page), intensity 1–10, optional
    `breakthrough` / `shadow-work` tags and a short note (`moodReading.ts`);
    `/insights` shows them next to manual check-ins.
+   Also on that cadence, for any companion, one **chronicle** call
+   (`chronicle.ts`) writes `WorldState` lore (Lore Book, Global Wiki; same
+   categories as those pages, `source: "chat"`, never overwrites hand-written
+   entries) and `ChatCalendarEntry` rows: a `recap` of what was talked about
+   and `upcoming` plans with a resolved `YYYY-MM-DD` date (or none). The
+   Calendar (`/integrated-calendar[/:sessionId]`) merges these with the
+   chat's own message timestamps, so days from before this existed show the
+   user's own lines. `characterMemory` → get with `include_conversations`
+   adds those recaps and each chat's rolling summary (Memory Map, Wiki).
 10. **Fact extraction** (`userFacts.ts`, `postTurn.ts`): one JSON-only call
    per turn (skipped for lines under 4 words). It stores up to 6 durable
    facts as `memory_events` `note` rows with `payload.kind = "user_fact"`. An
