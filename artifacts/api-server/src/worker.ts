@@ -3,6 +3,7 @@
 import "./lib/cloudflareEnvBootstrap";
 import { httpServerHandler } from "cloudflare:node";
 import { env as importableWorkerEnv } from "cloudflare:workers";
+import { runWithDbRequestScope } from "@workspace/db";
 import app from "./app";
 import {
   applyCloudflareRequestEnv,
@@ -50,6 +51,14 @@ const expressHandler = httpServerHandler({ port: WORKER_API_PORT });
 const DREAM_CRON = "0,15,30,45 * * * *";
 /** wrangler.jsonc triggers.crons entry that compiles CharacterJournal chronicles. */
 const CHRONICLES_CRON = "15 0,3,6,9,12,15,18,21 * * *";
+
+/**
+ * Run one cron job inside a fresh DB request scope, so it opens its own
+ * Postgres client instead of a socket owned by another invocation.
+ */
+function runCronJob(job: () => Promise<void>): Promise<void> {
+  return runWithDbRequestScope(job);
+}
 
 export default {
   async fetch(
@@ -126,6 +135,13 @@ export default {
    * Hourly, same minute as the Vercel proactive cron. Drains milestone
    * evolution and distilled memories that waited out the chat quiet window.
    * Does not send proactive pushes — that stays on `/api/notifications/proactive/run`.
+   *
+   * Every job runs in its own DB request scope (runCronJob). Without it the
+   * cron reused the isolate-global Postgres client: at :15 the hourly drain,
+   * the dream layer and the chronicles cron fire together and shared one
+   * socket ("Cannot perform I/O on behalf of a different request"), and with
+   * the app closed no HTTP request ever bumped the epoch, so later crons kept
+   * reusing a dead client. Journals then only filled while the app was open.
    */
   async scheduled(
     controller: { cron: string },
@@ -134,7 +150,7 @@ export default {
   ): Promise<void> {
     if (controller?.cron === CHRONICLES_CRON) {
       ctx.waitUntil(
-        (async () => {
+        runCronJob(async () => {
           try {
             await applyCloudflareRequestEnv(env);
             setAiBinding(env.AI);
@@ -144,14 +160,14 @@ export default {
           } catch (err) {
             console.error("Chronicles compile cycle failed", err);
           }
-        })(),
+        }),
       );
       return;
     }
     if (controller?.cron === DREAM_CRON) {
       // Dream layer: quarter-hourly so the 30-minute inactivity window is honoured.
       ctx.waitUntil(
-        (async () => {
+        runCronJob(async () => {
           try {
             await applyCloudflareRequestEnv(env);
             setAiBinding(env.AI);
@@ -173,12 +189,12 @@ export default {
           } catch (err) {
             console.error("Memory consolidation cycle failed", err);
           }
-        })(),
+        }),
       );
       return;
     }
     ctx.waitUntil(
-      (async () => {
+      runCronJob(async () => {
         try {
           await applyCloudflareRequestEnv(env);
           const { drainDeferredLocalLlmJobs } = await import("./lib/deferredLocalLlm");
@@ -197,7 +213,7 @@ export default {
         } catch (err) {
           console.error("Memory embedding backfill failed", err);
         }
-      })(),
+      }),
     );
   },
 };
