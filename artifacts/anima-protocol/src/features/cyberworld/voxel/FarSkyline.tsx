@@ -16,7 +16,8 @@ export function FarSkyline({ towers, facing }: { towers: readonly SkylineTower[]
       top: mergeBoxes(towers.map((t) => ({ p: [t.x, t.top, t.z], s: [t.w, 0, t.d], faces: ["py"], color: TOP }))),
       glow: mergeBoxes(skylineGlows(towers, facing)),
     }),
-    [towers, facing],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- depend on the coordinates, not the tuple identity
+    [towers, facing[0], facing[1]],
   );
   useEffect(
     () => () => {

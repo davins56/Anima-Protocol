@@ -40,9 +40,11 @@ describe("buildFarSkyline", () => {
     // The ring follows the centre: nothing inside the shifted block, and the two sets differ.
     expect(b.length).toBeGreaterThan(100);
     for (const t of b) expect(Math.abs(t.x - 44) - t.w / 2 >= spec.innerHalf + 1 || Math.abs(t.z) - t.d / 2 >= spec.innerHalf + 1).toBe(true);
+    for (const t of b) expect(Math.abs(t.x - 44) + t.w / 2 <= spec.outerHalf && Math.abs(t.z) + t.d / 2 <= spec.outerHalf).toBe(true);
     expect(b.map(keyOf)).not.toEqual(a.map(keyOf));
     // A tower that was outside the old block but is inside the new one is gone.
     const gone = a.filter((t) => Math.abs(t.x - 44) + t.w / 2 < spec.innerHalf && Math.abs(t.z) + t.d / 2 < spec.innerHalf);
+    expect(gone.length).toBeGreaterThan(0);
     for (const t of gone) expect(inB.has(keyOf(t))).toBe(false);
   });
 });
