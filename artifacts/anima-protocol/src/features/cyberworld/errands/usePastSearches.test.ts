@@ -26,4 +26,15 @@ describe("usePastSearches", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(result.current.searches.map((s) => s.id)).toEqual(["new"]);
   });
+
+  it("never shows the previous companion's searches after a switch", async () => {
+    list.mockReset();
+    list.mockResolvedValueOnce({ ok: true, searches: [{ id: "a", query: "q1", status: "ok", result_count: 0, results: [], created_at: "" }] });
+    list.mockImplementationOnce(() => new Promise(() => {}));
+    const { result, rerender } = renderHook(({ who }) => usePastSearches(who, true), { initialProps: { who: "c1" } });
+    await waitFor(() => expect(result.current.searches).toHaveLength(1));
+    rerender({ who: "c2" });
+    expect(result.current.searches).toEqual([]);
+    expect(result.current.status).not.toBe("ready");
+  });
 });

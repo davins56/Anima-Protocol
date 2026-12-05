@@ -152,9 +152,11 @@ function PastSearches({
   return (
     <section className="mt-3 border-t border-pink-300/20 pt-2" aria-label="Past searches" data-testid="errand-past-searches">
       <h3 className="mb-1 text-[10px] uppercase tracking-widest text-slate-400">Past searches</h3>
-      {status === "loading" && <p className="text-slate-400">Loading…</p>}
-      {status === "error" && <p className="text-red-300">{note}</p>}
-      {status === "ready" && searches.length === 0 && <p className="text-slate-400">{name} hasn't searched the web yet.</p>}
+      <div role="status" aria-live="polite">
+        {status === "loading" && <p className="text-slate-400">Loading…</p>}
+        {status === "error" && <p className="text-red-300">{note}</p>}
+        {status === "ready" && searches.length === 0 && <p className="text-slate-400">{name} hasn't searched the web yet.</p>}
+      </div>
       <ul className="space-y-2">
         {searches.map((s) => {
           const label = s.status in SEARCH_STATUS ? SEARCH_STATUS[s.status] : "didn't go through";
@@ -162,7 +164,7 @@ function PastSearches({
             <li key={s.id} className="border border-pink-300/20 p-1.5">
               <div className="flex items-baseline gap-2">
                 <span className="break-words text-slate-100">“{s.query}”</span>
-                <span className="ml-auto shrink-0 text-[10px] text-slate-500">{when(s.created_at)}</span>
+                <span className="ml-auto shrink-0 text-[10px] text-slate-300">{when(s.created_at)}</span>
               </div>
               <div className="text-[10px] text-slate-400">
                 {label || `${s.result_count} result${s.result_count === 1 ? "" : "s"}`}
