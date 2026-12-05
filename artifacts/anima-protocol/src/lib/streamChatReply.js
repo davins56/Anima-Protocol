@@ -403,6 +403,8 @@ export async function streamChatReplyWithTurnRetry({
       if (result?.replayed && !retried) {
         retried = true;
         currentTurnId = mintTurnId();
+        // The discarded stream's expression must not linger on the retry.
+        onAct?.(null);
         onRetry?.(currentTurnId);
         continue;
       }
@@ -415,6 +417,8 @@ export async function streamChatReplyWithTurnRetry({
       ) {
         retried = true;
         currentTurnId = mintTurnId();
+        // The discarded stream's expression must not linger on the retry.
+        onAct?.(null);
         onRetry?.(currentTurnId);
         continue;
       }

@@ -2445,6 +2445,8 @@ export default function Chat() {
       return;
     }
     const sendSessionId = activeSession.id;
+    // A new turn starts from a neutral face; the last reply's expression is done.
+    clearAct();
     const pendingWatch = lateReplyWatchRef.current;
     if (
       pendingWatch &&
