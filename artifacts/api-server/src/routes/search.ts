@@ -2,6 +2,7 @@
  * /api/search — companion web search (server-side provider, filtered, audited).
  *   GET  /status?character_id=   → { enabled, remaining, ... } (drives the chat icon / slash command)
  *   POST /                        { character_id, query, save_as_memory? } → { status, audit_id, results, remaining }
+ *   GET  /history?character_id=&limit= → { searches: [...] } (read-only, the signed-in user's own rows; Errand Desk log)
  * The next chat turn passes metadata.web_search_audit_id; the server rebuilds the
  * context from its audit row, so the client can't inject text as "search results".
  */
@@ -10,7 +11,7 @@ import { getAuth } from "@clerk/express";
 import { and, eq, inArray } from "drizzle-orm";
 import { asObject, db, userEntities } from "@workspace/db";
 import { createRateLimit } from "../lib/rateLimit";
-import { runCompanionSearch, searchStatus } from "../lib/search/searchService";
+import { runCompanionSearch, searchHistory, searchStatus } from "../lib/search/searchService";
 
 const router: IRouter = Router();
 const burst = createRateLimit({ name: "web-search", max: 10 });
@@ -42,6 +43,21 @@ router.get("/status", async (req, res) => {
   } catch (err) {
     console.warn("[search] status failed:", (err as Error)?.message);
     res.json({ enabled: false, flag: false, provider_configured: false, daily_limit: 0, remaining: 0, degraded: true });
+  }
+});
+
+router.get("/history", async (req, res) => {
+  const { userId } = getAuth(req);
+  if (!userId) return void res.status(401).json({ error: "Unauthorized" });
+  const id = charId(req);
+  if (!id) return void res.status(400).json({ error: "character_id required" });
+  try {
+    const c = await ownedCompanion(userId, id);
+    if (!c) return void res.status(404).json({ error: "Companion not found" });
+    res.json({ searches: await searchHistory(userId, id, Number(req.query.limit) || 20) });
+  } catch (err) {
+    console.warn("[search] history failed:", (err as Error)?.message);
+    res.status(500).json({ error: "Search history failed" });
   }
 });
 

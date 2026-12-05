@@ -39,6 +39,28 @@ vi.mock("./useErrandLog", () => ({
   }),
 }));
 
+const pastRefresh = vi.fn();
+vi.mock("./usePastSearches", () => ({
+  usePastSearches: (_who: string | null, on: boolean) => ({
+    status: on ? "ready" : "idle",
+    note: null,
+    refresh: pastRefresh,
+    searches: on
+      ? [
+          {
+            id: "s1",
+            query: "tide times",
+            status: "ok",
+            result_count: 1,
+            created_at: "2026-12-05T10:00:00Z",
+            results: [{ title: "Tides today", url: "https://tides.example/" }],
+          },
+          { id: "s2", query: "too many", status: "rate_limited", result_count: 0, created_at: "2026-12-05T09:00:00Z", results: [] },
+        ]
+      : [],
+  }),
+}));
+
 import { ErrandDesk, errandSessionId } from "./ErrandDesk";
 
 const animas = [{ id: "c1", name: "Nova" }];
@@ -135,5 +157,21 @@ describe("ErrandDesk", () => {
     fireEvent.click(screen.getByText(/^Log/));
     fireEvent.click(screen.getByTestId("tool-deny"));
     expect(decide).toHaveBeenCalledWith("a1", "deny");
+  });
+
+  it("lists past searches read-only under Log, with safe links", () => {
+    render(<ErrandDesk open animas={animas} companionId="c1" onClose={() => {}} />);
+    expect(screen.queryByTestId("errand-past-searches")).toBeNull();
+    fireEvent.click(screen.getByText(/^Log/));
+    const box = screen.getByTestId("errand-past-searches");
+    expect(box.textContent).toContain("tide times");
+    expect(box.textContent).toContain("1 result");
+    expect(box.textContent).toContain("daily limit reached");
+    const link = screen.getByRole("link", { name: "Tides today" });
+    expect(link.getAttribute("href")).toBe("https://tides.example/");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer nofollow");
+    fireEvent.click(screen.getByText("Refresh"));
+    expect(pastRefresh).toHaveBeenCalled();
+    expect(decide).not.toHaveBeenCalled();
   });
 });

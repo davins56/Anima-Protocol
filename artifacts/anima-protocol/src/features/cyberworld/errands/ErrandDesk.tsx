@@ -5,6 +5,8 @@
  *    desk never starts a tool (docs/tools-guardrails.md).
  *  - "Log": the companion's tool_action_log, newest first, with No / Stop, and
  *    Confirm behind a second review step for anything that changes the world.
+ *    Below it, the companion's past web searches (read-only; searches run in
+ *    chat and live in search_audit, not the tool log).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +25,8 @@ import {
   type ErrandKind,
 } from "./errands";
 import { useErrandLog } from "./useErrandLog";
+import { usePastSearches } from "./usePastSearches";
+import type { PastSearch } from "@/lib/search/searchHistory";
 
 type Tab = "new" | "log";
 
@@ -120,6 +124,68 @@ function ConfirmReviewBox({
   );
 }
 
+const SEARCH_STATUS: Record<string, string> = {
+  ok: "",
+  empty: "no safe results",
+  rate_limited: "daily limit reached",
+  query_blocked: "blocked",
+  disabled: "search off",
+  not_configured: "not set up",
+};
+
+function when(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+function PastSearches({
+  name,
+  status,
+  note,
+  searches,
+}: {
+  name: string;
+  status: "idle" | "loading" | "ready" | "error";
+  note: string | null;
+  searches: PastSearch[];
+}) {
+  return (
+    <section className="mt-3 border-t border-pink-300/20 pt-2" aria-label="Past searches" data-testid="errand-past-searches">
+      <h3 className="mb-1 text-[10px] uppercase tracking-widest text-slate-400">Past searches</h3>
+      {status === "loading" && <p className="text-slate-400">Loading…</p>}
+      {status === "error" && <p className="text-red-300">{note}</p>}
+      {status === "ready" && searches.length === 0 && <p className="text-slate-400">{name} hasn't searched the web yet.</p>}
+      <ul className="space-y-2">
+        {searches.map((s) => {
+          const label = s.status in SEARCH_STATUS ? SEARCH_STATUS[s.status] : "didn't go through";
+          return (
+            <li key={s.id} className="border border-pink-300/20 p-1.5">
+              <div className="flex items-baseline gap-2">
+                <span className="break-words text-slate-100">“{s.query}”</span>
+                <span className="ml-auto shrink-0 text-[10px] text-slate-500">{when(s.created_at)}</span>
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {label || `${s.result_count} result${s.result_count === 1 ? "" : "s"}`}
+              </div>
+              {s.results.length > 0 && (
+                <ul className="mt-1 space-y-0.5">
+                  {s.results.map((r, i) => (
+                    <li key={`${i}:${r.url}`} className="truncate">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="text-pink-200 underline">
+                        {r.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function ErrandDesk({
   open,
   animas,
@@ -154,6 +220,7 @@ export function ErrandDesk({
   }, [real, companionId, who]);
 
   const log = useErrandLog(who, open && enabled);
+  const past = usePastSearches(who, open && tab === "log");
   const anima = real.find((a) => a.id === who) ?? null;
   const built = buildErrandCommand(kind, fields);
   const info = ERRAND_KIND_BY_ID[kind];
@@ -283,7 +350,7 @@ export function ErrandDesk({
               {handError && <p className="text-red-300">{handError}</p>}
               <p className="text-[10px] text-slate-500">The errand waits in the chat box. It only starts when you press send there.</p>
               {kind === "search" && (
-                <p className="text-[10px] text-slate-500">Search results and their sources appear in the chat itself, not in this log.</p>
+                <p className="text-[10px] text-slate-500">Search results appear in the chat. Past searches and their sources are listed under Log.</p>
               )}
             </div>
           )}
@@ -292,7 +359,14 @@ export function ErrandDesk({
             <div>
               <div className="mb-1 flex items-center gap-2">
                 <span className="text-slate-400">{log.status === "loading" ? "Loading…" : `${list.length} recent`}</span>
-                <button type="button" onClick={() => void log.refresh()} className={`${btn} ml-auto border-pink-300/30 text-slate-300`} disabled={!enabled}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void log.refresh();
+                    void past.refresh();
+                  }}
+                  className={`${btn} ml-auto border-pink-300/30 text-slate-300`}
+                >
                   Refresh
                 </button>
                 {running > 1 && !log.server.disabled && (
@@ -337,6 +411,7 @@ export function ErrandDesk({
                   )}
                 </div>
               ))}
+              <PastSearches name={anima.name} status={past.status} note={past.note} searches={past.searches} />
             </div>
           )}
         </div>
