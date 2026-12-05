@@ -89,11 +89,28 @@ function visible(files) {
   return files.filter((f) => !isSessionPath(f.path) && !isSecretPath(f.path));
 }
 
+/** True when the line uses shell syntax this terminal does not support (pipes, chaining, substitution, input redirect). */
+export function hasShellSyntax(line = "") {
+  let quote = null;
+  const s = String(line);
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') quote = ch;
+    else if ("|;&`<".includes(ch) || (ch === "$" && s[i + 1] === "(")) return true;
+  }
+  return false;
+}
+
 /**
  * What kind of command is this? "read" never changes anything; "write" edits
  * files; "run" executes code; "unknown" is rejected.
  */
 export function classifyCommand(line = "") {
+  if (hasShellSyntax(line)) return "unknown";
   const words = tokenize(line);
   const name = words[0];
   if (!name) return "read";

@@ -64,7 +64,7 @@ export default function TerminalPane({ lines, onCommand, onClear }) {
           <Trash2 className="w-3 h-3" />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto p-2 font-mono text-[11px] leading-relaxed">
+      <div role="log" aria-live="polite" aria-atomic="false" className="flex-1 overflow-y-auto p-2 font-mono text-[11px] leading-relaxed">
         {lines.length === 0 && (
           <p className="text-primary/30">// type help. This is a safe workspace terminal, not your computer.</p>
         )}

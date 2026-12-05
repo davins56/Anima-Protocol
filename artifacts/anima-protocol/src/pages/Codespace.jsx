@@ -497,11 +497,13 @@ export default function Codespace({ isRepoMode = false }) {
       });
     }
     let lines = res.lines;
+    let runOk = true;
     if (res.run) {
       const ran = await runCode({ path: res.run.path, mode: /\.html?$/i.test(res.run.path) ? "web" : undefined });
+      runOk = Boolean(ran.ran && ran.ok);
       lines = [...lines, { level: ran.ok ? "info" : "error", text: ran.ran ? (ran.ok ? `ran ${res.run.path}: ok` : `ran ${res.run.path}: ${(ran.errors || []).join("; ")}`) : (ran.reason || "not run") }];
     }
-    return { ok: res.ok, lines, clear: res.clear };
+    return { ok: res.ok && runOk, lines, clear: res.clear };
   }, [applyFiles, runCode]);
 
   const handleTerminalCommand = useCallback(async (line) => {
@@ -513,7 +515,7 @@ export default function Codespace({ isRepoMode = false }) {
 
   const executeToolRaw = useCallback(async function raw(name, args = {}) {
     const findFile = (p) => filesRef.current.find((f) => f.path === p);
-    if (/^(read|write|edit|delete|scan)_/.test(name) && isSecretPath(args.path)) {
+    if (/^(read|write|edit|delete|scan|run)_/.test(name) && isSecretPath(args.path)) {
       return { error: "That looks like a secret file. The assistant never reads or edits these." };
     }
     switch (name) {

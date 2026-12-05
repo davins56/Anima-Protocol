@@ -56,6 +56,14 @@ describe("approval previews", () => {
   });
 });
 
+describe("unloaded live files", () => {
+  it("says the diff is unavailable instead of showing an empty file", () => {
+    const card = approvalFor("write_file", { path: "a.js", content: "new" }, [{ path: "a.js", content: "", loaded: false }]);
+    expect(card.title).toMatch(/Overwrite/);
+    expect(card.detail).toMatch(/no diff is available/);
+  });
+});
+
 describe("approval preview length", () => {
   it("shows a long file in full and says plainly when something is cut", () => {
     const long = "line\n".repeat(1000); // 5,000 chars: well over the old 1,200 cut
