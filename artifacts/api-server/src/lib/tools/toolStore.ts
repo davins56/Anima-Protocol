@@ -305,24 +305,40 @@ export function createPostgresToolStore(pool: () => SqlQueryable = getPool): Too
       return rows.map(mapLog);
     },
     async latestPerAction(userId, { characterId = null, limit, openOnly = false }) {
+      if (openOnly) {
+        // Every open action, however old: no terminal row yet. Rare (stop-all).
+        const { rows } = await pool().query(
+          `SELECT * FROM (
+             SELECT DISTINCT ON (l.action_id) ${LOG_COLS}
+             FROM tool_action_log l
+             WHERE l.user_id = $1 AND ($2::text IS NULL OR l.character_id = $2)
+               AND NOT EXISTS (
+                 SELECT 1 FROM tool_action_log t
+                 WHERE t.action_id = l.action_id AND t.event IN ('succeeded', 'failed', 'denied', 'expired', 'stopped')
+               )
+             ORDER BY l.action_id, l.seq DESC
+           ) open_actions
+           ORDER BY created_at DESC
+           LIMIT $3`,
+          [userId, characterId, limit],
+        );
+        return rows.map(mapLog);
+      }
       const { rows } = await pool().query(
         // Newest actions first by their opening row (user_time index), then the
-        // latest row of each through (action_id, seq). openOnly looks at the
-        // newest 1000 actions, which is far more than can be open at once.
+        // latest row of each through (action_id, seq).
         `WITH recent AS (
            SELECT action_id, created_at AS opened_at FROM tool_action_log
            WHERE user_id = $1 AND ($2::text IS NULL OR character_id = $2) AND seq = 1
            ORDER BY created_at DESC
-           LIMIT CASE WHEN $4 THEN 1000 ELSE $3 END
+           LIMIT $3
          )
          SELECT l.* FROM recent r
          CROSS JOIN LATERAL (
            SELECT ${LOG_COLS} FROM tool_action_log t WHERE t.action_id = r.action_id ORDER BY t.seq DESC LIMIT 1
          ) l
-         WHERE NOT $4 OR l.event NOT IN ('succeeded', 'failed', 'denied', 'expired', 'stopped')
-         ORDER BY r.opened_at DESC
-         LIMIT $3`,
-        [userId, characterId, limit, openOnly],
+         ORDER BY r.opened_at DESC`,
+        [userId, characterId, limit],
       );
       return rows.map(mapLog);
     },
