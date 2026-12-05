@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useEmotionalVoice } from "./useEmotionalVoice";
+import { useEmotionalVoice, resetDeviceVoiceFallbackNotice } from "./useEmotionalVoice";
 
 const speakToAnima = vi.fn();
+const warning = vi.fn();
+vi.mock("sonner", () => ({ toast: { warning: (...a) => warning(...a) } }));
 
 vi.mock("@/components/voice/speakToAnima", () => ({
   speakToAnima: (...args) => speakToAnima(...args),
@@ -11,6 +13,22 @@ vi.mock("@/components/voice/speakToAnima", () => ({
 describe("useEmotionalVoice", () => {
   beforeEach(() => {
     speakToAnima.mockReset();
+    warning.mockReset();
+    resetDeviceVoiceFallbackNotice();
+  });
+
+  it("says once why the ElevenLabs voice was not used", async () => {
+    speakToAnima.mockRejectedValue(new Error("TTS failed: ElevenLabs API key not configured."));
+    const { result } = renderHook(() => useEmotionalVoice());
+    await act(async () => {
+      await result.current.speakWithEmotion("hello", null, "c1");
+    });
+    await act(async () => {
+      await result.current.speakWithEmotion("again", null, "c1");
+    });
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(warning.mock.calls[0][0]).toContain("ElevenLabs API key not configured.");
+    expect(warning.mock.calls[0][0]).not.toContain("TTS failed");
   });
 
   afterEach(() => {
