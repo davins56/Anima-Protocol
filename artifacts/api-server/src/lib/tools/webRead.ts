@@ -342,7 +342,19 @@ function siteName(host: string): string {
 
 // ── Executor ───────────────────────────────────────────────────────────────
 
+/** True inside a Cloudflare Worker, whose outbound fetch leaves from Cloudflare's network. */
+export function isWorkerRuntime(): boolean {
+  return (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent === "Cloudflare-Workers";
+}
+
 export async function runWebRead(opts: WebReadOptions): Promise<WebReadResult> {
+  // On Node (Cloud Run staging, local dev) the default fetch resolves with the
+  // host's own resolver and can reach that host's private network, and the
+  // after-fetch re-check comes too late there. Refuse unless the caller passes
+  // a fetch that is pinned to the screened address (or an egress proxy).
+  if (!opts.fetchImpl && !isWorkerRuntime()) {
+    return { ok: false, reason: "ssrf_blocked", detail: "unpinned_runtime", url: opts.url };
+  }
   const timeoutMs = opts.timeoutMs ?? WEB_READ_LIMITS.timeoutMs;
   const maxBytes = opts.maxBytes ?? WEB_READ_LIMITS.maxBytes;
   const maxRedirects = opts.maxRedirects ?? WEB_READ_LIMITS.maxRedirects;

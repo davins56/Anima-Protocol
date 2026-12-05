@@ -94,6 +94,14 @@ describe("screenUrl", () => {
 });
 
 describe("runWebRead", () => {
+  it("refuses on Node without an injected (pinned) fetch", async () => {
+    expect(await runWebRead({ url: "https://example.com/", resolveHost: resolver({ "example.com": [PUBLIC] }) })).toMatchObject({
+      ok: false,
+      reason: "ssrf_blocked",
+      detail: "unpinned_runtime",
+    });
+  });
+
   it("reads a page into untrusted text with sources and log fields", async () => {
     const { impl } = fetchFrom({
       "https://example.com/post": () =>

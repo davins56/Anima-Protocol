@@ -31,7 +31,7 @@ What this executor does about it:
 
 What it does not close:
 - The Worker's own resolver and the DoH answer can still differ (different caches, split-horizon DNS, a record with TTL 0 that flips twice). The re-check narrows the window; it does not prove which address the connection used.
-- In practice the Worker's outbound `fetch` leaves from Cloudflare's network, not from a host with a private LAN, so the realistic targets of a rebinding hit are fewer than on a VM. That is defence in depth, not a guarantee, and it would not hold if this code ran on Node (Cloud Run staging) instead of the Worker.
+- In practice the Worker's outbound `fetch` leaves from Cloudflare's network, not from a host with a private LAN, so the realistic targets of a rebinding hit are fewer than on a VM. That is defence in depth, not a guarantee. On Node (Cloud Run staging, local dev) it would not hold, so `runWebRead` refuses there (`ssrf_blocked`, `detail: unpinned_runtime`) unless the caller injects a `fetchImpl` that is pinned to the screened IP or goes through an egress proxy.
 - A full fix needs a connection that can be pinned to an IP: an egress proxy we run that does the check itself, or Cloudflare's outbound Workers / `connect()` with our own TLS. Both are out of scope here.
 
 ## Not done here
