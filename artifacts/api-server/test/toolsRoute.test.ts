@@ -294,6 +294,12 @@ describe("review fixes", () => {
     await new Promise((r) => setTimeout(r, 20));
     const list = await call("GET", `/actions?character_id=${CHAR}`);
     expect(list.json!.actions[0]).toMatchObject({ event: "succeeded", confirmation: { id: c.id, status: "confirmed" } });
+    const replay = await call("GET", `/actions/${a.actionId}/events?after_seq=0`);
+    const frames = replay.text
+      .split("\n\n")
+      .filter((blk) => blk.includes("data:"))
+      .map((blk) => JSON.parse(blk.split("data: ")[1]).tool);
+    expect(frames.at(-1)).toMatchObject({ event: "succeeded", confirmation: { id: c.id, status: "confirmed" } });
   });
 
   it("hashes the stored (truncated) target and summary", async () => {
@@ -303,6 +309,7 @@ describe("review fixes", () => {
       { store, env, now },
       { userId: OWNER, characterId: CHAR, ...turn, tool: "webhook", request: {}, summary: "x", confirm: { actionKind: "send", target: "t".repeat(400), payloadSummary: "p".repeat(5000) } },
     );
+    expect(out.frame.confirmation).toMatchObject({ target: "t".repeat(300), payload_summary: "p".repeat(4000) });
     const { requestHash } = await import("../src/lib/tools/toolActions");
     expect(out.frame.confirmation!.request_hash).toBe(
       requestHash({ tool: "webhook", action_kind: "send", target: "t".repeat(300), payload_summary: "p".repeat(4000), amount: null, currency: null, request: { summary: "x" } }),
