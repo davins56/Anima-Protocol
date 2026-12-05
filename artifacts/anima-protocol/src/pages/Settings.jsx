@@ -471,6 +471,7 @@ export default function Settings() {
         ...crystals.map(c => animaClient.entities.MemoryCrystal.delete(c.id)),
         ...resonance.map(r => animaClient.entities.ResonanceProfile.delete(r.id)),
         ...userContexts.map(u => animaClient.entities.UserContext.delete(u.id)),
+        ...userContexts.map(u => Promise.resolve(animaClient.entities.UserContextPassages.delete(u.id)).catch(() => {})),
         ...graphs.map(g => animaClient.entities.KnowledgeGraph.delete(g.id)),
       ]);
 

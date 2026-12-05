@@ -5,15 +5,34 @@
 import { z } from "zod";
 import type { VisualDescriptor } from "@/lib/photo/photoApi";
 import { normalizeVesselCalibration, type VesselCalibration } from "./vesselCalibration";
+import { isPhotoHeadUrl, PHOTO_HEAD_LM_CHARS } from "./photoHead";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
-export const HAIR_STYLES = ["long", "bob", "pixie", "braid", "ponytail", "wild", "bun"] as const;
+export const HAIR_STYLES = ["long", "bob", "pixie", "braid", "ponytail", "wild", "bun", "undercut", "mohawk"] as const;
 export const BODY_TYPES = ["slender", "athletic", "curvy", "petite", "tall"] as const;
 export const AURAS = ["none", "halo", "wings", "sparks", "mist", "glitch", "flame"] as const;
 export const ACCESSORIES = ["circlet", "earrings", "choker", "visor", "scarf", "halo-ring", "shoulder-plates"] as const;
-export const TOPS = ["robe", "bodysuit", "jacket", "dress", "armor", "hoodie"] as const;
-export const BOTTOMS = ["skirt", "trousers", "shorts", "gown"] as const;
+/**
+ * Cyberpunk parts. Stored in `accessories` like the others (the server keeps
+ * any short string there), so older clients just ignore what they can't draw.
+ * Every glowing part uses `neon` (falls back to the eye colour).
+ */
+export const CYBERWARE = [
+  "cyber-arm",
+  "neon-tattoos",
+  "face-implants",
+  "data-jack",
+  "ear-antenna",
+  "respirator",
+  "led-collar",
+] as const;
+export const MAX_ACCESSORIES = 8;
+export const TOPS = ["robe", "bodysuit", "jacket", "dress", "armor", "hoodie", "techwear"] as const;
+export const BOTTOMS = ["skirt", "trousers", "shorts", "gown", "cargo"] as const;
+
+/** Realistic MakeHuman base bodies (scripts/vessel-humans). */
+export const HUMAN_BODIES = ["female", "male"] as const;
 
 export const VESSEL_BASES = ["serenity", "linda", "aeland", "scarlet", "custom"] as const;
 /** Saved vessel rows may carry Aeland's legacy preset key; they still parse. */
@@ -40,7 +59,9 @@ export const VesselConfigSchema = z.object({
       accent: hex.default("#d4af37"),
     })
     .default({ top: "robe", bottom: "skirt", color: "#f1f5f9", accent: "#d4af37" }),
-  accessories: z.array(z.string().max(30)).max(8).default([]),
+  accessories: z.array(z.string().max(30)).max(MAX_ACCESSORIES).default([]),
+  /** Neon for cyberware, techwear trim and tattoos. Unset = the eye colour. */
+  neon: hex.optional(),
   effects: z
     .object({
       aura: z.enum(AURAS).default("none"),
@@ -52,7 +73,9 @@ export const VesselConfigSchema = z.object({
   /** Asset slot: procedural placeholder by default; VRM/GLB when a licensed model is uploaded. */
   model: z
     .object({
-      kind: z.enum(["procedural", "gltf", "vrm"]).default("procedural"),
+      kind: z.enum(["procedural", "gltf", "vrm", "human"]).default("procedural"),
+      /** kind "human": which realistic base body (public/vessels/humans). */
+      body: z.enum(HUMAN_BODIES).optional(),
       url: z
         .string()
         .max(500)
@@ -74,6 +97,18 @@ export const VesselConfigSchema = z.object({
       animationCount: z.number().int().min(0).max(256).optional(),
     })
     .default({ kind: "procedural" }),
+  /**
+   * "Match profile photo" for the realistic body: the photo and its face
+   * landmarks (lib/vessel/photoHead). The head is fitted on each device.
+   */
+  photo: z
+    .object({
+      photo: z.string().max(500).refine(isPhotoHeadUrl, "photo must be a /api/storage/objects path or an https URL"),
+      lm: z.string().length(PHOTO_HEAD_LM_CHARS).regex(/^[A-Za-z0-9+/]+=*$/),
+      w: z.number().int().min(16).max(20000),
+      h: z.number().int().min(16).max(20000),
+    })
+    .optional(),
   /**
    * Anima Essence Calibrate settings (vesselCalibration v1). Written only by
    * the Essence route (the server carries it forward on studio saves), read
@@ -131,6 +166,58 @@ export const VESSEL_PRESETS: Record<string, Partial<VesselConfig>> = {
     effects: { aura: "flame", glow: 0.7, particles: 120, color: "#f97316" },
   },
 };
+
+/**
+ * Cyberpunk looks. Applied over the current vessel (preset `base` is kept),
+ * so they restyle a companion without changing who she is.
+ */
+export const CYBERPUNK_LOOKS: Record<string, Partial<VesselConfig>> = {
+  netrunner: {
+    hair: { style: "undercut", color: "#1b1b2a" },
+    eyes: { color: "#22d3ee", glow: 0.8 },
+    outfit: { top: "hoodie", bottom: "cargo", color: "#111827", accent: "#0e7490" },
+    accessories: ["data-jack", "face-implants", "neon-tattoos", "visor"],
+    neon: "#22d3ee",
+    effects: { aura: "glitch", glow: 0.6, particles: 80, color: "#22d3ee" },
+  },
+  "street-samurai": {
+    bodyType: "athletic",
+    hair: { style: "mohawk", color: "#e11d48" },
+    eyes: { color: "#f59e0b", glow: 0.7 },
+    outfit: { top: "techwear", bottom: "cargo", color: "#18181b", accent: "#52525b" },
+    accessories: ["cyber-arm", "shoulder-plates", "respirator", "neon-tattoos"],
+    neon: "#f43f5e",
+    effects: { aura: "sparks", glow: 0.5, particles: 60, color: "#f43f5e" },
+  },
+  "neon-idol": {
+    hair: { style: "ponytail", color: "#f472b6" },
+    eyes: { color: "#c084fc", glow: 0.9 },
+    outfit: { top: "bodysuit", bottom: "shorts", color: "#1e1b4b", accent: "#f0abfc" },
+    accessories: ["led-collar", "ear-antenna", "neon-tattoos", "earrings"],
+    neon: "#ff2bd6",
+    effects: { aura: "sparks", glow: 0.8, particles: 160, color: "#ff2bd6" },
+  },
+  "corpo-ghost": {
+    hair: { style: "bob", color: "#e5e7eb" },
+    eyes: { color: "#a5f3fc", glow: 0.6 },
+    outfit: { top: "jacket", bottom: "trousers", color: "#f8fafc", accent: "#94a3b8" },
+    accessories: ["face-implants", "led-collar", "ear-antenna"],
+    neon: "#a5f3fc",
+    effects: { aura: "mist", glow: 0.35, particles: 50, color: "#a5f3fc" },
+  },
+};
+
+/** Restyle `current` with a cyberpunk look, keeping its identity (base, skin, height, model). */
+export function applyCyberpunkLook(current: VesselConfig, key: string): VesselConfig {
+  const look = CYBERPUNK_LOOKS[key];
+  if (!look) return current;
+  return parseVesselConfig({ ...current, ...look, base: current.base, skinTone: current.skinTone, height: current.height, model: current.model });
+}
+
+/** The colour every neon part glows with. */
+export function neonOf(c: VesselConfig): string {
+  return c.neon || c.eyes.color;
+}
 
 /**
  * Serenity's angelic form (Angel of Resonance): short white hair, luminous silver-blue eyes,
@@ -203,7 +290,10 @@ export function vesselToPhotoDescriptor(c: VesselConfig): Partial<VisualDescript
   const marks: string[] = [];
   if (c.eyes.glow > 0.45) marks.push(`softly luminous ${colorName(c.eyes.color)} irises`);
   if (c.effects.aura !== "none") marks.push(`subtle ${colorName(c.effects.color)} ${c.effects.aura} light effect`);
-  for (const a of c.accessories) marks.push(a.replace(/-/g, " "));
+  for (const a of c.accessories) {
+    const name = a.replace(/-/g, " ");
+    marks.push((CYBERWARE as readonly string[]).includes(a) ? `${colorName(neonOf(c))} neon ${name}` : name);
+  }
   return {
     skin_tone: skinName(c.skinTone),
     eye_color: colorName(c.eyes.color),

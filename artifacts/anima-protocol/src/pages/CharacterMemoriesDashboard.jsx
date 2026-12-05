@@ -23,11 +23,36 @@ export default function CharacterMemoriesDashboard() {
     }
   }, [selectedCharId]);
 
+  // New memories are written by chat in the background; pick them up when
+  // the user comes back to this page instead of only on first load.
+  useEffect(() => {
+    if (!selectedCharId) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadMemories({ quiet: true });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [selectedCharId]);
+
   const loadCharacters = async () => {
     try {
-      const chars = await animaClient.entities.Character.list("-created_date", 100);
-      setCharacters(chars || []);
-      if (chars?.length > 0) {
+      // Personal Animas are stored as `Anima`, other companions as `Character`.
+      const [animas, others] = await Promise.all([
+        animaClient.entities.Anima.list("-created_date", 100).catch(() => []),
+        animaClient.entities.Character.list("-created_date", 100).catch(() => []),
+      ]);
+      const seen = new Set();
+      const chars = [...(animas || []), ...(others || [])].filter((c) => {
+        if (!c?.id || seen.has(c.id)) return false;
+        seen.add(c.id);
+        return true;
+      });
+      setCharacters(chars);
+      if (chars.length > 0) {
         setSelectedCharId(chars[0].id);
       }
     } catch (err) {
@@ -37,12 +62,15 @@ export default function CharacterMemoriesDashboard() {
     }
   };
 
-  const loadMemories = async () => {
+  const loadMemories = async ({ quiet = false } = {}) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const result = await animaClient.functions.invoke("characterMemory", {
         action: "get",
         character_id: selectedCharId,
+        // Include what chat actually remembers (companion_memories), not
+        // only the older archive rows.
+        include_live: true,
       });
       const mems = result?.data?.memories || [];
       setMemories(mems);
@@ -111,6 +139,10 @@ export default function CharacterMemoriesDashboard() {
     event: "text-purple-400 bg-purple-400/10 border-purple-400/30",
     relationship: "text-pink-400 bg-pink-400/10 border-pink-400/30",
     secret: "text-red-400 bg-red-400/10 border-red-400/30",
+    core: "text-amber-300 bg-amber-300/10 border-amber-300/30",
+    emotion: "text-pink-400 bg-pink-400/10 border-pink-400/30",
+    semantic: "text-cyan-400 bg-cyan-400/10 border-cyan-400/30",
+    episodic: "text-purple-400 bg-purple-400/10 border-purple-400/30",
   };
 
   if (loading) {

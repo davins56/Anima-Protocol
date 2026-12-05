@@ -15,6 +15,7 @@ import { traitsFor } from "@/lib/vessel/vesselTraits";
 import VesselAura from "./VesselAura";
 import PresentationTreatment from "./PresentationTreatment";
 import UploadedVessel from "./UploadedVessel";
+import HumanVessel from "./HumanVessel";
 import { isApiModelUrl, modelCacheKey } from "@/lib/vessel/vesselModelAsset";
 import type { ArkitFaceWeights } from "@/lib/vessel/arkitFace";
 import { useArkitFace } from "./useArkitFace";
@@ -134,6 +135,33 @@ function Hair({ style, mat, seg }: { style: string; mat: THREE.Material; seg: nu
           ))}
         </group>
       );
+    case "mohawk":
+      // Shaved sides (a tight cap) under a crest of fins from brow to nape.
+      return (
+        <group>
+          <mesh material={mat} position={[0, 0.03, -0.01]} scale={[1.01, 1.0, 1.03]}>
+            <sphereGeometry args={[0.13, seg, seg, 0, Math.PI * 2, 0, Math.PI * 0.42]} />
+          </mesh>
+          {[-0.35, 0, 0.35, 0.7, 1.05, 1.4].map((a, i) => (
+            <mesh key={i} material={mat} position={[0, 0.035 + Math.cos(a) * 0.135, -Math.sin(a) * 0.135]} rotation={[-a, 0, 0]}>
+              <coneGeometry args={[0.022, 0.09 - Math.abs(a - 0.5) * 0.02, 4]} />
+            </mesh>
+          ))}
+        </group>
+      );
+    case "undercut":
+      // One side shaved; the rest swept over and falling past one eye.
+      return (
+        <group>
+          {cap}
+          <mesh material={mat} position={[-0.035, 0.075, 0.01]} rotation={[0, 0, 0.35]} scale={[1.2, 0.55, 1.1]}>
+            <sphereGeometry args={[0.1, seg, seg]} />
+          </mesh>
+          <mesh material={mat} position={[-0.075, -0.005, 0.075]} rotation={[0.2, 0, 0.25]}>
+            <capsuleGeometry args={[0.022, 0.08, 3, seg]} />
+          </mesh>
+        </group>
+      );
     default: // long
       return (
         <group>
@@ -218,6 +246,9 @@ function ProceduralVessel({ config, expression: exprProp, hd = false, hologram =
   const eyeScale = look.eyeShape ? EYE_SHAPE_SCALE[look.eyeShape] : null;
   const eye = useMat(config.eyes.color, hologram, config.eyes.color, 0.4 + config.eyes.glow * 2);
   const dark = useMat("#1f1a1a", hologram);
+  // Cyberpunk neon: cyberware, tattoos and techwear trim all glow this colour.
+  const neonColor = config.neon || config.eyes.color;
+  const neon = useMat(neonColor, hologram, neonColor, 1.4 + config.effects.glow);
 
   useFrame(({ clock }) => {
     const still = reducedMotion;
@@ -264,6 +295,8 @@ function ProceduralVessel({ config, expression: exprProp, hd = false, hologram =
 
   const skirt = config.outfit.bottom === "gown" || config.outfit.bottom === "skirt";
   const has = (a: string) => config.accessories.includes(a);
+  const pants = config.outfit.bottom === "trousers" || config.outfit.bottom === "cargo";
+  const armX = b.w + 0.06;
 
   return (
     <group ref={root} scale={config.height * b.h}>
@@ -274,10 +307,21 @@ function ProceduralVessel({ config, expression: exprProp, hd = false, hologram =
         </mesh>
       ) : null}
       {[-1, 1].map((s) => (
-        <mesh key={s} material={config.outfit.bottom === "trousers" ? cloth : skin} position={[s * b.hip * 0.45, 0.42, 0]}>
+        <mesh key={s} material={pants ? cloth : skin} position={[s * b.hip * 0.45, 0.42, 0]}>
           <capsuleGeometry args={[0.05, 0.7, 2, seg]} />
         </mesh>
       ))}
+      {config.outfit.bottom === "cargo" &&
+        [-1, 1].map((s) => (
+          <group key={s} position={[s * (b.hip * 0.45 + 0.05), 0.5, 0]}>
+            <mesh material={accent}>
+              <boxGeometry args={[0.025, 0.1, 0.07]} />
+            </mesh>
+            <mesh material={neon} position={[s * 0.013, 0.035, 0]}>
+              <boxGeometry args={[0.003, 0.006, 0.06]} />
+            </mesh>
+          </group>
+        ))}
       {/* torso */}
       <group ref={torso} position={[0, 1.12, 0]}>
         <mesh material={cloth} scale={[1, 1, 0.7]}>
@@ -286,11 +330,46 @@ function ProceduralVessel({ config, expression: exprProp, hd = false, hologram =
         <mesh material={accent} position={[0, -0.2, 0]} scale={[1, 0.15, 0.72]}>
           <cylinderGeometry args={[b.w * 1.02, b.w * 1.02, 0.2, seg]} />
         </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} material={config.outfit.top === "bodysuit" ? cloth : skin} position={[s * (b.w + 0.06), -0.05, 0]} rotation={[0, 0, s * 0.12]}>
-            <capsuleGeometry args={[0.04, 0.5, 2, seg]} />
-          </mesh>
-        ))}
+        {[-1, 1].map((s) => {
+          const chrome = s === 1 && has("cyber-arm");
+          const sleeve = config.outfit.top === "bodysuit" || config.outfit.top === "techwear";
+          return (
+            <group key={s} position={[s * armX, -0.05, 0]} rotation={[0, 0, s * 0.12]}>
+              <mesh material={chrome ? accent : sleeve ? cloth : skin}>
+                <capsuleGeometry args={[chrome ? 0.045 : 0.04, 0.5, 2, seg]} />
+              </mesh>
+              {/* Cyber arm: glowing joints at shoulder, elbow and wrist. */}
+              {chrome &&
+                [0.22, 0, -0.24].map((y) => (
+                  <mesh key={y} material={neon} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                    <torusGeometry args={[0.048, 0.006, 4, seg * 2]} />
+                  </mesh>
+                ))}
+              {/* Neon tattoos: bands around the left forearm. */}
+              {s === -1 && has("neon-tattoos") &&
+                [-0.08, -0.14, -0.2].map((y) => (
+                  <mesh key={y} material={neon} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                    <torusGeometry args={[0.042, 0.003, 4, seg * 2]} />
+                  </mesh>
+                ))}
+            </group>
+          );
+        })}
+        {config.outfit.top === "techwear" && (
+          <group>
+            {[-1, 1].map((s) => (
+              <mesh key={s} material={accent} position={[0, 0.02, b.w * 0.72]} rotation={[0, 0, s * 0.55]}>
+                <boxGeometry args={[0.03, b.w * 2.6, 0.012]} />
+              </mesh>
+            ))}
+            <mesh material={neon} position={[0, -0.12, 0]} scale={[1, 1, 0.72]}>
+              <cylinderGeometry args={[b.w * 1.03, b.w * 1.03, 0.012, seg]} />
+            </mesh>
+            <mesh material={cloth} position={[0, 0.28, 0]}>
+              <cylinderGeometry args={[0.065, 0.075, 0.07, seg]} />
+            </mesh>
+          </group>
+        )}
         {has("shoulder-plates") &&
           [-1, 1].map((s) => (
             <mesh key={s} material={accent} position={[s * (b.w + 0.04), 0.2, 0]}>
@@ -307,6 +386,11 @@ function ProceduralVessel({ config, expression: exprProp, hd = false, hologram =
       <mesh material={skin} position={[0, 1.45, 0]}>
         <cylinderGeometry args={[0.04, 0.045, 0.1, seg]} />
       </mesh>
+      {has("led-collar") && (
+        <mesh material={neon} position={[0, 1.44, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.05, 0.011, 4, seg * 2]} />
+        </mesh>
+      )}
       {has("choker") && (
         <mesh material={accent} position={[0, 1.45, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.045, 0.008, 4, seg * 2]} />
@@ -361,6 +445,53 @@ function ProceduralVessel({ config, expression: exprProp, hd = false, hologram =
               <sphereGeometry args={[0.01, 6, 6]} />
             </mesh>
           ))}
+        {/* Face implants: a trail of neon studs along the right temple and cheek. */}
+        {has("face-implants") &&
+          ([[0.095, 0.035, 0.045], [0.09, 0.0, 0.06], [0.075, -0.03, 0.075]] as const).map((p, i) => (
+            <mesh key={i} material={neon} position={p as unknown as [number, number, number]}>
+              <sphereGeometry args={[0.006, 6, 6]} />
+            </mesh>
+          ))}
+        {/* Neon tattoo: a line down the left cheek. */}
+        {has("neon-tattoos") && (
+          <mesh material={neon} position={[-0.068, -0.012, 0.088]} rotation={[0, -0.6, 0]}>
+            <boxGeometry args={[0.004, 0.045, 0.004]} />
+          </mesh>
+        )}
+        {/* Data jack: a glowing port behind the right ear. */}
+        {has("data-jack") && (
+          <group position={[0.088, -0.035, -0.055]} rotation={[0, Math.PI / 2 - 0.6, 0]}>
+            <mesh material={accent}>
+              <cylinderGeometry args={[0.014, 0.014, 0.012, 8]} />
+            </mesh>
+            <mesh material={neon} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.011, 0.003, 4, 12]} />
+            </mesh>
+          </group>
+        )}
+        {has("ear-antenna") &&
+          [-1, 1].map((s) => (
+            <group key={s}>
+              <mesh material={accent} position={[s * 0.11, 0.12, -0.01]} rotation={[0, 0, -s * 0.3]}>
+                <cylinderGeometry args={[0.004, 0.004, 0.12, 5]} />
+              </mesh>
+              <mesh material={neon} position={[s * 0.128, 0.178, -0.01]}>
+                <sphereGeometry args={[0.009, 6, 6]} />
+              </mesh>
+            </group>
+          ))}
+        {has("respirator") && (
+          <group position={[0, -0.055, 0.092]}>
+            <mesh material={accent} scale={[1, 0.8, 1]}>
+              <boxGeometry args={[0.09, 0.055, 0.045]} />
+            </mesh>
+            {[-1, 1].map((s) => (
+              <mesh key={s} material={neon} position={[s * 0.022, 0, 0.024]}>
+                <boxGeometry args={[0.022, 0.005, 0.003]} />
+              </mesh>
+            ))}
+          </group>
+        )}
       </group>
       <Aura config={config} hologram={hologram} still={reducedMotion} />
       {(shift || flameShift) && !hologram && <VesselAura shift={(shift || flameShift)!} budget={hd ? 72 : track ? 40 : 0} />}
@@ -453,6 +584,25 @@ function VesselModelBody(props: BodyProps) {
   const resonance = look.aura != null && !props.hologram ? <ResonanceAura strength={look.aura} budget={props.hd ? 48 : props.track !== false ? 28 : 0} still={props.reducedMotion} /> : null;
   const { model } = props.config;
   const { kind, url } = model;
+  if (kind === "human") {
+    // Realistic body (public asset). Others' resonance holograms keep the
+    // light procedural projection.
+    if (props.hologram) return procedural;
+    return (
+      <AssetBoundary key={`human:${model.body ?? "female"}`} fallback={procedural}>
+        <Suspense fallback={procedural}>
+          <HumanVessel
+            config={props.config}
+            track={props.track !== false}
+            reducedMotion={props.reducedMotion}
+            onFrame={props.onFrame}
+            onLoaded={props.onLoaded}
+          />
+          {resonance}
+        </Suspense>
+      </AssetBoundary>
+    );
+  }
   if (kind === "procedural" || !url) return procedural;
   if (usesUploadedRuntime(model)) {
     // Owner-only route: other stewards' vessels (resonance holograms) can't load it.

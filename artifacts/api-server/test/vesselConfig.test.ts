@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeVesselConfig, VESSEL_SCHEMA_VERSION } from "../src/lib/vessel/vesselStore";
+import { PHOTO_HEAD_LM_CHARS, sanitizeVesselConfig, VESSEL_SCHEMA_VERSION } from "../src/lib/vessel/vesselStore";
 
 describe("sanitizeVesselConfig", () => {
   it("fills defaults and clamps", () => {
@@ -9,6 +9,36 @@ describe("sanitizeVesselConfig", () => {
     expect(c.height).toBe(1.15);
     expect(c.hair).toEqual({ style: "bob", color: "#ff0000" });
     expect(c.effects.particles).toBe(400);
+  });
+
+  it("keeps cyberpunk hair, cyberware and a valid neon colour", () => {
+    const c = sanitizeVesselConfig({
+      hair: { style: "mohawk", color: "#e11d48" },
+      accessories: ["cyber-arm", "neon-tattoos"],
+      neon: "#FF2BD6",
+    }) as any;
+    expect(c.hair.style).toBe("mohawk");
+    expect(c.accessories).toEqual(["cyber-arm", "neon-tattoos"]);
+    expect(c.neon).toBe("#ff2bd6");
+    expect((sanitizeVesselConfig({ neon: "hotpink" }) as any).neon).toBeUndefined();
+  });
+
+  it("keeps the realistic human body and a well-formed photo match", () => {
+    const lm = "A".repeat(PHOTO_HEAD_LM_CHARS);
+    const c = sanitizeVesselConfig({
+      model: { kind: "human", body: "male" },
+      photo: { photo: "/api/storage/objects/u/abc.jpg", lm, w: 800.4, h: 1000 },
+    }) as any;
+    expect(c.model).toEqual({ kind: "human", body: "male" });
+    expect(c.photo).toEqual({ photo: "/api/storage/objects/u/abc.jpg", lm, w: 800, h: 1000 });
+    expect(JSON.stringify(c).length).toBeLessThan(8 * 1024);
+  });
+
+  it("drops a photo match with a bad url or truncated landmarks", () => {
+    const lm = "A".repeat(PHOTO_HEAD_LM_CHARS);
+    expect((sanitizeVesselConfig({ photo: { photo: "javascript:alert(1)", lm, w: 100, h: 100 } }) as any).photo).toBeUndefined();
+    expect((sanitizeVesselConfig({ photo: { photo: "https://x.test/a.jpg", lm: lm.slice(4), w: 100, h: 100 } }) as any).photo).toBeUndefined();
+    expect((sanitizeVesselConfig({ model: { kind: "human", body: "robot" } }) as any).model).toEqual({ kind: "human" });
   });
 
   it("drops unknown keys, bad colors and unsafe model urls", () => {

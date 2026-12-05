@@ -1,0 +1,51 @@
+<!doctype html><html><body style="margin:0">
+<!-- Renders a MakeHuman GLB's bare face front-on (orthographic), runs the
+     MediaPipe Face Landmarker on the render and raycasts every landmark onto
+     the head. Driven by face-map.mjs. -->
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { FilesetResolver, FaceLandmarker } from "/tv/vision_bundle.mjs";
+const SIZE = 1024;
+const file = new URLSearchParams(location.search).get("f");
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(SIZE, SIZE); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x808890);
+s.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.2));
+const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(0, 1, 3); s.add(d);
+const g = await new GLTFLoader().loadAsync(file);
+s.add(g.scene); g.scene.updateMatrixWorld(true);
+const HIDE = /eyebrow|eyelash|long0|short0|bob0|ponytail|braid|afro/i;
+let body = null;
+g.scene.traverse((o) => { if (o.isMesh) { if (HIDE.test(o.name)) o.visible = false; if (o.name === "Human") body = o; } });
+// Head box from the body vertices above the neck.
+const box = new THREE.Box3().setFromObject(body); const top = box.max.y;
+const half = 0.15, cy = top - 0.12;
+const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 10);
+cam.position.set(0, cy, 2); cam.lookAt(0, cy, 0);
+r.render(s, cam);
+const fileset = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+const fl = await FaceLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: "/mediapipe/models/face_landmarker.task", delegate: "CPU" }, runningMode: "IMAGE", numFaces: 1 });
+const res = fl.detect(r.domElement);
+const lm = res.faceLandmarks?.[0];
+if (!lm) { window.__done = { error: "no face" }; throw new Error("no face"); }
+const plain = new THREE.Mesh(body.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+plain.matrixWorld.copy(body.matrixWorld); plain.matrixAutoUpdate = false;
+const targets = [plain];
+g.scene.traverse((o) => { if (o.isMesh && o !== body && /low-poly|high-poly/.test(o.name)) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.matrixWorld.copy(o.matrixWorld); m.matrixAutoUpdate = false; targets.push(m); } });
+const rc = new THREE.Raycaster();
+const pts = []; let miss = 0;
+for (let i = 0; i < lm.length; i++) {
+  rc.setFromCamera(new THREE.Vector2(lm[i].x * 2 - 1, 1 - lm[i].y * 2), cam);
+  const hit = rc.intersectObjects(i >= 468 ? targets : [plain], false)[0];
+  if (!hit) { miss++; pts.push(null); continue; }
+  pts.push([hit.point.x, hit.point.y, hit.point.z].map((v) => Math.round(v * 1e5) / 1e5));
+}
+// Debug overlay.
+const c = document.createElement("canvas"); c.width = c.height = SIZE; const x = c.getContext("2d");
+x.drawImage(r.domElement, 0, 0); x.fillStyle = "#0f0";
+for (const p of lm) x.fillRect(p.x * SIZE - 1.5, p.y * SIZE - 1.5, 3, 3);
+document.body.appendChild(c); r.domElement.style.display = "none";
+window.__done = { miss, n: lm.length, points: pts, image: lm.map((p) => [p.x, p.y, p.z]), cam: { half, cy } };
+</script></body></html>

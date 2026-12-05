@@ -10,8 +10,27 @@ node scripts/fetch-mediapipe-assets.mjs   # once: copies the WASM, downloads + c
 pnpm dev                                  # then open /vessel/lab
 ```
 
-`/vessel/lab` only exists in `vite dev` (or a build with `VITE_VESSEL_LAB=1`); production builds compile it out
-and drop `public/mediapipe/`.
+`/vessel/lab` only exists in `vite dev` (or a build with `VITE_VESSEL_LAB=1`); production builds compile it out.
+Production builds keep the wasm runtime and the face model (fetched with `--face-only` at build start) for the
+studio's realistic-body photo match below, and drop the pose model.
+
+## Realistic body + "Match profile photo" (Vessel Studio)
+
+Body style → **Realistic · female / male** renders a rigged MakeHuman body (`public/vessels/humans/*.glb`, CC0,
+built by `scripts/vessel-humans`). **Match profile photo** runs the Face Landmarker on the companion's
+`avatar_url` in the browser and saves `config.photo` = `{ photo, lm, w, h }` (478 landmarks, ~3.8 KB base64).
+Every device then fits the head itself (`components/vessel/HumanVessel.tsx`):
+
+- `lib/vessel/human/faceFit.ts` (pure): the GLB's `animaFace` map (where each landmark sits on the head) +
+  the photo landmarks → a Gaussian-RBF displacement field (photo proportions at the base head's size; eyelid
+  rings and inner lips move rigidly, so open eyes / a smile are not baked in) and a head → photo-pixel map
+  with a face-oval mask that cuts out the eyes and mouth opening.
+- `lib/vessel/human/humanFace.ts`: bends body / hair / brows / lashes / clothes on cloned geometry (eyeballs
+  move whole), bakes the skin map (base skin × photo-matched gain, photo painted over the face, mouth opening
+  filled with the photo's lip colour), recolours the irises from the photo.
+
+Without a photo the skin follows `skinTone` and the irises `eyes.color`; hair and brows follow `hair.color`.
+Best results: front-facing photo, relaxed or closed mouth.
 
 1. Pick a frontal photo (fictional or consenting likeness only).
 2. Face Landmarker (478 points, 52 ARKit blendshapes) + Pose Landmarker (33 points) run on-device and are overlaid.

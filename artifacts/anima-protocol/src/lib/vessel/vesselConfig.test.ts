@@ -46,3 +46,47 @@ describe("VesselConfig schema 2", () => {
     ).toBe(false);
   });
 });
+
+import { applyCyberpunkLook, CYBERPUNK_LOOKS, neonOf, vesselToPhotoDescriptor } from "./vesselConfig";
+import { applyVesselText } from "./vesselText";
+import { toggleAccessory } from "@/components/vessel/VesselCustomizer";
+
+describe("cyberpunk vessel", () => {
+  it("every look parses and keeps the companion's identity", () => {
+    const base = parseVesselConfig({ base: "serenity", skinTone: "#6f4429", height: 1.1 });
+    for (const key of Object.keys(CYBERPUNK_LOOKS)) {
+      const c = applyCyberpunkLook(base, key);
+      expect(c.base).toBe("serenity");
+      expect(c.skinTone).toBe("#6f4429");
+      expect(c.height).toBe(1.1);
+      expect(c.accessories.length).toBeLessThanOrEqual(8);
+      expect(c.neon).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
+  it("neon falls back to the eye colour", () => {
+    const c = parseVesselConfig({ eyes: { color: "#123456", glow: 0.4 } });
+    expect(c.neon).toBeUndefined();
+    expect(neonOf(c)).toBe("#123456");
+  });
+
+  it("parses a typed cyberpunk description", () => {
+    const r = applyVesselText("mohawk hair, cyber arm, neon pink tattoos, techwear and cargo pants", parseVesselConfig({}));
+    expect(r.config.hair.style).toBe("mohawk");
+    expect(r.config.outfit.top).toBe("techwear");
+    expect(r.config.outfit.bottom).toBe("cargo");
+    expect(r.config.accessories).toEqual(expect.arrayContaining(["cyber-arm"]));
+    expect(r.config.neon).toBe("#ec82aa");
+  });
+
+  it("describes cyberware for the photo generator", () => {
+    const c = parseVesselConfig({ accessories: ["cyber-arm"], neon: "#32dcf0" });
+    expect(vesselToPhotoDescriptor(c).distinguishing_marks).toContain("cyan neon cyber arm");
+  });
+
+  it("caps pieces at eight", () => {
+    const eight = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    expect(toggleAccessory(eight, "cyber-arm")).toEqual(eight);
+    expect(toggleAccessory(eight, "a")).toHaveLength(7);
+  });
+});

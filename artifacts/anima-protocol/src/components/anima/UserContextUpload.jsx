@@ -53,6 +53,8 @@ export default function UserContextPanel({ onContextUpdated }) {
     setDeleting(docId);
     try {
       await animaClient.entities.UserContext.delete(docId);
+      // The full text lives in a sibling row so the list stays light.
+      Promise.resolve(animaClient.entities.UserContextPassages.delete(docId)).catch(() => {});
       setContexts(prev => prev.filter(c => c.id !== docId));
       toast.success('Document deleted');
       onContextUpdated?.();
@@ -106,7 +108,8 @@ export default function UserContextPanel({ onContextUpdated }) {
                 <div className="flex-1 min-w-0">
                   <p className="text-[8px] font-mono text-purple-400/80 font-semibold">{doc.title}</p>
                   <p className="text-[7px] font-mono text-purple-400/50 mt-0.5">
-                    {doc.document_type} • {doc.word_count || 0} words
+                    {doc.document_type} • {Number(doc.word_count || 0).toLocaleString()} words
+                    {doc.passage_count > 0 && ' • the Anima has read it'}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
@@ -162,6 +165,13 @@ export default function UserContextPanel({ onContextUpdated }) {
               {doc.personal_values?.length > 0 && (
                 <p className="text-[7px] font-mono text-purple-400/60">
                   Values: {doc.personal_values.join(', ')}
+                </p>
+              )}
+
+              {/* Nothing was read: older uploads sent PDFs the server never opened. */}
+              {doc.processing_complete && !doc.word_count && !doc.file_url && (
+                <p className="text-[7px] font-mono text-yellow-400/70">
+                  No text was read from this file, so the Anima can't use it yet. Delete it and upload it again.
                 </p>
               )}
 

@@ -238,6 +238,9 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.0)(postgres@3.4.9)
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       html2canvas:
         specifier: ^1.4.1
         version: 1.4.1
@@ -298,6 +301,9 @@ importers:
       three:
         specifier: ^0.187.0
         version: 0.187.0
+      unpdf:
+        specifier: ^2.2.3
+        version: 2.2.3
     devDependencies:
       '@clerk/backend':
         specifier: ^3.33.1

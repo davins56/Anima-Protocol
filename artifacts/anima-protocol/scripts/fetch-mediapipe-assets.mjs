@@ -4,6 +4,8 @@
  *  - wasm/: copied from node_modules/@mediapipe/tasks-vision (Apache 2.0)
  *  - models/: Google's published .task files, checksum-verified
  * The folder is gitignored; run once per checkout:  node scripts/fetch-mediapipe-assets.mjs
+ * `--face-only` skips the pose model: production builds ship only what the
+ * vessel studio's "Match profile photo" needs (vite.config.ts runs it).
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -36,7 +38,9 @@ mkdirSync(join(out, "models"), { recursive: true });
 for (const f of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]) {
   copyFileSync(join(pkgDir, "wasm", f), join(out, "wasm", f));
 }
+const faceOnly = process.argv.includes("--face-only");
 for (const m of MODELS) {
+  if (faceOnly && m.file !== "face_landmarker.task") continue;
   const dest = join(out, "models", m.file);
   if (existsSync(dest) && sha(readFileSync(dest)) === m.sha256) continue;
   const res = await fetch(m.url);
