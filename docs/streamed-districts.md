@@ -55,7 +55,7 @@ Only then does React state change, and the scene re-renders with the new 5×5 bl
 The slack stops the world reloading every step when you walk along a border.
 
 Built districts are kept in a small cache, so moving one district east only builds 5 new ones.
-Each district is drawn by its own `VoxelCity`, keyed by district, so React keeps the 20 that didn't change.
+Each district's geometry is built once and cached by `StreamedCity` (see the known limits below), so the 20 districts that didn't change are not re-meshed.
 All `VoxelCity`s share one set of textures and materials, and the walkways of the whole loaded block are merged into two meshes (`StreamedWalkways` in `CyberworldScene.tsx`; the flowing pulses are left out there).
 
 ## Things to try
@@ -73,5 +73,5 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
 - Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
 - Districts beyond the loaded block are empty space, hidden partly by the fog.
   A cheap far-away skyline per district would fill the horizon.
-- Draw calls are merged: `StreamedCity` (in `voxel/VoxelCity.tsx`) builds each district's five geometries once (`buildCityGeometries`), caches them by district key, and concatenates the cached pieces whenever the loaded set changes. The whole block is five city draw calls plus the walkways, however many districts are loaded. The cost moved to the moment a row of districts changes: one buffer concatenation per family, no re-meshing.
+- Draw calls are merged: `StreamedCity` (in `voxel/VoxelCity.tsx`) builds each district's five geometries once (`buildCityGeometries`), caches them by district key, and concatenates the cached pieces whenever the loaded set changes. The whole block is five city draw calls plus the walkways, however many districts are loaded. The cost moved to the moment a row of districts changes: the new districts are meshed once, then each family is concatenated with the cached pieces. Districts that were already loaded are not re-meshed.
 - Building a new row happens in one frame. If the stats overlay shows a hitch when crossing a border, spread the work over a few frames.

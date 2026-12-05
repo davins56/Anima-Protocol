@@ -359,10 +359,10 @@ export function StreamedCity({
   useEffect(() => () => disposeCity(merged), [merged]);
   // Cached per-district geometry is only referenced by the cache; free it all on unmount.
   useEffect(() => {
-    const c = cache.current;
     return () => {
-      for (const v of c.values()) disposeCity(v.geo);
-      c.clear();
+      // cache.current is replaced on every merge, so read it at cleanup time.
+      for (const v of cache.current.values()) disposeCity(v.geo);
+      cache.current.clear();
     };
   }, []);
   return <CityMeshes geo={merged} onFloorClick={onFloorClick} />;

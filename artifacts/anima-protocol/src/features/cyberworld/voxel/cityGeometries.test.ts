@@ -10,14 +10,14 @@ describe("buildCityGeometries", () => {
   const accent = () => "#fff";
   const sets = ds.map((d) => buildCityGeometries(districtArea(d, theme), accent, 0, districtBounds(d)));
 
-  it("builds each family as a non-empty geometry in world space", () => {
+  it("builds each family as a non-empty geometry", () => {
     for (const g of sets) {
       expect(g.floor.getAttribute("position").count).toBeGreaterThan(0);
       expect(g.wall.getAttribute("position").count).toBeGreaterThan(0);
     }
   });
 
-  it("concatenates per family without losing a vertex (what StreamedCity draws)", () => {
+  it("concatenating the per-district geometries keeps every vertex", () => {
     for (const k of ["floor", "wall", "top", "solid", "glow"] as const) {
       const parts = sets.map((g) => g[k]).filter((g) => g.getAttribute("position").count > 0);
       const merged = mergeGeometries(parts);
