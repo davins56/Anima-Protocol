@@ -26,6 +26,7 @@ import {
 } from "./errands";
 import { useErrandLog } from "./useErrandLog";
 import { usePastSearches } from "./usePastSearches";
+import { browserRecipeStorage, loadRecipes, removeRecipe, saveRecipe, type ErrandRecipe } from "./recipes";
 import type { PastSearch } from "@/lib/search/searchHistory";
 
 type Tab = "new" | "log";
@@ -214,6 +215,16 @@ export function ErrandDesk({
   whoRef.current = who;
   useEffect(() => setHandError(null), [who]);
   const [reviewing, setReviewing] = useState<string | null>(null);
+  // Saved errands for the picked Anima, on this device only. "Use" fills the form; nothing runs from here.
+  // Tagged with their owner, so the render right after switching Anima never shows the previous one's recipes.
+  const [saved, setSaved] = useState<{ who: string | null; list: ErrandRecipe[] }>({ who: null, list: [] });
+  const recipes = saved.who === who ? saved.list : [];
+  const setRecipes = (list: ErrandRecipe[]) => setSaved({ who, list });
+  const [recipeNote, setRecipeNote] = useState<string | null>(null);
+  useEffect(() => {
+    setSaved({ who, list: loadRecipes(browserRecipeStorage(), who) });
+    setRecipeNote(null);
+  }, [who]);
 
   useEffect(() => {
     if (who && real.some((a) => a.id === who)) return;
@@ -245,6 +256,23 @@ export function ErrandDesk({
       return;
     }
     navigate(errandChatPath(built.command, anima.id, sid));
+  };
+
+  const keepRecipe = () => {
+    if (!built.ok) return;
+    const res = saveRecipe(browserRecipeStorage(), who, kind, fields);
+    setRecipes(res.recipes);
+    setRecipeNote("reason" in res ? res.reason : "Saved. It's under Recipes at the top of this tab.");
+  };
+  const applyRecipe = (r: ErrandRecipe) => {
+    setKind(r.kind);
+    setFields({ ...r.fields });
+    setRecipeNote(`Filled in "${r.label}". Check it, then hand it to chat.`);
+  };
+  const dropRecipe = (r: ErrandRecipe) => {
+    const next = removeRecipe(browserRecipeStorage(), who, r.id);
+    setRecipes(next);
+    setRecipeNote(next.some((x) => x.id === r.id) ? "Couldn't remove it: this device's storage is full or blocked." : null);
   };
 
   const input = "w-full border border-pink-300/30 bg-black/60 px-2 py-1 text-[12px] text-slate-100 placeholder:text-slate-500";
@@ -300,6 +328,34 @@ export function ErrandDesk({
 
           {tab === "new" && anima && (
             <div className="space-y-2">
+              {recipes.length > 0 && (
+                <section aria-label="Recipes" data-testid="errand-recipes" className="border-b border-pink-300/20 pb-2">
+                  <h3 className="mb-1 text-[10px] uppercase tracking-widest text-slate-400">Recipes</h3>
+                  <ul className="space-y-1">
+                    {recipes.map((r) => (
+                      <li key={r.id} className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => applyRecipe(r)}
+                          title={r.command}
+                          className={`${btn} min-h-[32px] flex-1 truncate border-pink-300/30 text-left normal-case tracking-normal text-pink-100`}
+                          data-testid="errand-recipe-use"
+                        >
+                          {r.label}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => dropRecipe(r)}
+                          aria-label={`Remove recipe ${r.label}`}
+                          className={`${btn} min-h-[32px] border-slate-400/30 text-slate-400`}
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Errand">
                 {ERRAND_KINDS.map((k) => (
                   <button
@@ -349,6 +405,20 @@ export function ErrandDesk({
               >
                 {handing ? "Opening chat…" : `Hand to ${anima.name} in chat`}
               </button>
+              <button
+                type="button"
+                onClick={keepRecipe}
+                disabled={!built.ok}
+                className={`${btn} w-full border-pink-300/30 text-slate-300`}
+                data-testid="errand-save-recipe"
+              >
+                Save as recipe
+              </button>
+              {recipeNote && (
+                <p role="status" className="text-[10px] text-slate-300" data-testid="errand-recipe-note">
+                  {recipeNote}
+                </p>
+              )}
               {handError && <p className="text-red-300">{handError}</p>}
               <p className="text-[10px] text-slate-500">The errand waits in the chat box. It only starts when you press send there.</p>
               {kind === "search" && (
