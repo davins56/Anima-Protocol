@@ -1,0 +1,53 @@
+/*
+ * "Animate" on a companion photo: a free, in-browser living-photo loop (slow
+ * push-in, drift and light breathing). No video model is called. A real
+ * image-to-video provider can replace this later without changing the button.
+ */
+@keyframes anima-living-photo {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: brightness(1) saturate(1);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.5%, -1%, 0);
+    filter: brightness(1.05) saturate(1.06);
+  }
+  100% {
+    transform: scale(1.14) translate3d(1%, -2%, 0);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes anima-living-photo-light {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+  50% {
+    opacity: 0.18;
+    transform: translateX(30%);
+  }
+}
+
+.anima-living-photo {
+  animation: anima-living-photo 9s ease-in-out infinite alternate;
+  transform-origin: 50% 35%;
+  will-change: transform, filter;
+}
+
+.anima-living-photo-light {
+  pointer-events: none;
+  /* Hidden unless the animation runs (reduced motion leaves it off). */
+  opacity: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 244, 220, 0.9) 50%, transparent 70%);
+  mix-blend-mode: soft-light;
+  animation: anima-living-photo-light 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anima-living-photo,
+  .anima-living-photo-light {
+    animation: none;
+  }
+}

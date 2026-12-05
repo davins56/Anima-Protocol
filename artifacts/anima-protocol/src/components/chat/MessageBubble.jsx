@@ -4,7 +4,8 @@ import EventBubble from "./EventBubble";
 import LoreTextWithKeywords from "./LoreTextWithKeywords";
 import LoreTextWithIndicators from "./LoreTextWithIndicators";
 import MemoryCallout from "./MemoryCallout";
-import EmotionalVoiceSynthesis from "./EmotionalVoiceSynthesis";
+import ReplyMediaActions from "./ReplyMediaActions";
+import "./livingPhoto.css";
 import LoreKeywordHighlighter from "@/components/lore/LoreKeywordHighlighter";
 import MediaLightbox from "./MediaLightbox";
 import PhotoAttachmentActions from "@/components/photo/PhotoAttachmentActions";
@@ -30,6 +31,10 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
   const [editText, setEditText] = useState(message.content || "");
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  // "Animate" on a reply photo: an in-browser living-photo loop, off until
+  // tapped. Keyed to the photo so a reused bubble (list shifts after a delete)
+  // never starts another reply's photo moving on its own.
+  const [animatedPhotoKey, setAnimatedPhotoKey] = useState(null);
   const { isMemoryReference, memoryDetail } = useMemoryHighlight(message, characterMemories);
   const { loreContext } = useLoreDetection(message, sessionId);
 
@@ -41,6 +46,8 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
   const studioPhotos = (message.attachments || []).filter((a) => a.type === "image" && a.photo_id);
   // A photo the companion sent on request (server lib/companionPhotos) shows
   // as one larger picture in its own shape, not a square thumbnail.
+  const photoKey = message.id || message.timestamp || images[0] || null;
+  const photoAnimated = animatedPhotoKey != null && animatedPhotoKey === photoKey;
   const companionPhoto =
     images.length === 1
       ? (message.attachments || []).find((a) => a.type === "image" && a.source === "companion_photo")
@@ -241,19 +248,21 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
                 setLightboxOpen(true);
               }}
               aria-label="View photo full size"
-              className="mt-2 block w-48 sm:w-64 overflow-hidden border border-primary/20 hud-corner hover:border-primary/50 transition-all"
+              className="relative mt-2 block w-48 sm:w-64 overflow-hidden border border-primary/20 hud-corner hover:border-primary/50 transition-all"
             >
               <img
+                data-living-photo={photoAnimated ? "on" : undefined}
                 src={companionPhoto.url}
                 alt={companionPhoto.description || `Photo from ${message.character_name || "your companion"}`}
                 loading="lazy"
-                className="w-full h-auto object-cover"
+                className={`w-full h-auto object-cover ${photoAnimated ? "anima-living-photo" : ""}`}
                 style={
                   companionPhoto.width && companionPhoto.height
                     ? { aspectRatio: `${companionPhoto.width} / ${companionPhoto.height}` }
                     : undefined
                 }
               />
+              {photoAnimated && <span className="anima-living-photo-light absolute inset-0" aria-hidden="true" />}
             </button>
            ) : images.length > 0 && (
             <div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3">
@@ -266,7 +275,7 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
                   }}
                   className="relative overflow-hidden border border-primary/20 hud-corner hover:border-primary/50 transition-all group"
                 >
-                  <img src={img} alt={`Memory ${idx}`} className="w-full aspect-square object-cover group-hover:scale-105 transition-transform" />
+                  <img src={img} alt={`Memory ${idx}`} className={`w-full aspect-square object-cover ${photoAnimated ? "anima-living-photo" : "group-hover:scale-105 transition-transform"}`} />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                     <span className="text-white/60 text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity">👁️</span>
                   </div>
@@ -289,18 +298,6 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
               <RotateCcw className="w-2 sm:w-2.5 h-2 sm:h-2.5" />
             </button>
           )}
-          {!isUser && !isTyping && !isStreaming && !isThinking && !isEditing && (
-            <div className="absolute -bottom-1.5 -right-1.5 sm:-bottom-2 sm:-right-2 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <EmotionalVoiceSynthesis
-                content={message.content}
-                characterId={character?.id}
-                characterName={character?.name || message.character_name}
-                characterEmotion={characterEmotion}
-                characterEmotionIntensity={characterEmotionIntensity}
-                voiceId={character?.elevenlabs_voice_id}
-              />
-            </div>
-          )}
           {message.device_scan && (
             <DeviceScanCard
               payload={message.device_scan}
@@ -311,6 +308,21 @@ function MessageBubble({ message, onRewind, canRewind, onSpeak, character, chara
             <ProtocolUpgradeConfirmCard payload={message.protocol_upgrade} />
           )}
         </div>
+
+        {/* Animate + Voice under her reply, finger-sized and always visible. */}
+        {!isUser && !isTyping && !isThinking && !isStreaming && !isEditing && (
+          <ReplyMediaActions
+            content={message.content}
+            hasPhoto={images.length > 0}
+            animated={photoAnimated}
+            onToggleAnimate={() => setAnimatedPhotoKey(photoAnimated ? null : photoKey)}
+            characterId={character?.id}
+            characterName={character?.name || message.character_name}
+            characterEmotion={characterEmotion}
+            characterEmotionIntensity={characterEmotionIntensity}
+            voiceId={character?.elevenlabs_voice_id}
+          />
+        )}
 
         {/* Retry on her latest reply and Edit on his latest line stay visible
             without hover so a finger can hit them on iPhone and iPad. Older
