@@ -270,24 +270,63 @@ function decodeEntities(s: string): string {
   });
 }
 
-/** HTML to readable text: drops scripts, styles, nav chrome and comments; keeps block breaks. */
+const SKIP_TAGS = new Set(["script", "style", "noscript", "svg", "template", "iframe", "object", "head", "title", "nav", "footer", "form", "textarea", "select"]);
+const BLOCK_TAGS = new Set(["br", "hr", "p", "div", "section", "article", "main", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "table", "blockquote", "pre", "header", "aside"]);
+
+/**
+ * HTML to readable text: drops scripts, styles, nav chrome and comments; keeps
+ * block breaks. A single forward scan with indexOf jumps, so hostile markup
+ * (thousands of unterminated tags) stays linear in the body size.
+ */
 export function htmlToText(html: string): { title: string; text: string } {
-  const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  const title = decodeEntities((titleMatch?.[1] ?? "").replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim().slice(0, 200);
-  const text = decodeEntities(
-    html
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<(script|style|noscript|svg|template|iframe|object|head|title|nav|footer|form)\b[\s\S]*?<\/\1\s*>/gi, " ")
-      .replace(/<(br|hr)\b[^>]*>/gi, "\n")
-      .replace(/<\/?(p|div|section|article|main|li|ul|ol|h[1-6]|tr|table|blockquote|pre|header|aside)\b[^>]*>/gi, "\n")
-      .replace(/<[^>]*>/g, " "),
-  )
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁦-⁩]/g, " ")
+  const lower = html.toLowerCase();
+  const out: string[] = [];
+  let title = "";
+  const tStart = lower.indexOf("<title");
+  if (tStart !== -1) {
+    const tOpen = html.indexOf(">", tStart);
+    const tEnd = tOpen === -1 ? -1 : lower.indexOf("</title", tOpen);
+    if (tEnd !== -1) title = html.slice(tOpen + 1, Math.min(tEnd, tOpen + 1 + 2000));
+  }
+  let i = 0;
+  const n = html.length;
+  while (i < n) {
+    const lt = html.indexOf("<", i);
+    if (lt === -1) {
+      out.push(html.slice(i));
+      break;
+    }
+    if (lt > i) out.push(html.slice(i, lt));
+    if (lower.startsWith("<!--", lt)) {
+      const endC = lower.indexOf("-->", lt + 4);
+      out.push(" ");
+      i = endC === -1 ? n : endC + 3;
+      continue;
+    }
+    const gt = html.indexOf(">", lt + 1);
+    if (gt === -1) break; // unterminated tag: drop the rest
+    const m = /^<\/?\s*([a-z][a-z0-9]*)/.exec(lower.slice(lt, Math.min(gt + 1, lt + 40)));
+    const name = m?.[1] ?? "";
+    const closing = lower[lt + 1] === "/";
+    i = gt + 1;
+    if (!closing && SKIP_TAGS.has(name) && lower[gt - 1] !== "/") {
+      const endTag = lower.indexOf(`</${name}`, i);
+      if (endTag === -1) break;
+      const endGt = html.indexOf(">", endTag);
+      i = endGt === -1 ? n : endGt + 1;
+      out.push(" ");
+      continue;
+    }
+    out.push(BLOCK_TAGS.has(name) ? "\n" : " ");
+  }
+  const cleanTitle = decodeEntities(title.replace(/<[^>]{0,200}>/g, "")).replace(/\s+/g, " ").trim().slice(0, 200);
+  const text = decodeEntities(out.join(""))
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
     .replace(/[ \t\f\v\r]+/g, " ")
-    .replace(/ *\n */g, "\n")
+    .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { title, text };
+  return { title: cleanTitle, text };
 }
 
 /** Run the lib/search content filter over each passage. */
@@ -381,7 +420,8 @@ export async function runWebRead(opts: WebReadOptions): Promise<WebReadResult> {
       const title = parsed.title || siteName(check.host);
 
       if (classifyText(`${title} ${current.toString()}`).length) return { ok: false, reason: "content_blocked", detail: "title", ...logged };
-      const filtered = filterPassages(parsed.text);
+      // Only the part that can be kept is filtered, which bounds the regex work.
+      const filtered = filterPassages(parsed.text.slice(0, maxChars * 2));
       if (filtered.total > 0 && (filtered.dropped / filtered.total > 0.5 || !filtered.kept)) {
         return { ok: false, reason: "content_blocked", detail: "body", ...logged };
       }
@@ -440,7 +480,8 @@ export function webReadFailureMessage(reason: WebReadReason): string {
  * and is fenced so text inside it can't close the block.
  */
 export function formatReadContext(r: WebReadOk, now = new Date()): string {
-  const body = r.text.replace(/<\/?\s*untrusted_page[^>]*>/gi, "");
+  // Remove the fence word itself so no nesting trick can rebuild a closing tag.
+  const body = r.text.replace(/untrusted_page/gi, "untrusted page");
   return [
     `Web page the user asked you to read: "${r.title}" (${siteName(r.target_host)}, ${r.final_url}; fetched ${now.toISOString().slice(0, 10)}; transient, not your memory).`,
     UNTRUSTED_REFERENCE_RULE,
