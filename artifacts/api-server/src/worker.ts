@@ -16,6 +16,7 @@ import {
   jsonApiErrorResponse,
 } from "./lib/workerApiGuard";
 import { apexRedirectForWww } from "./lib/wwwHostRedirect";
+import { collapseClerkProxyPathname } from "./middlewares/clerkProxyHosts";
 import {
   httpsRedirectFor,
   securityHeaderKindForPath,
@@ -56,7 +57,16 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<Response> {
-    const url = new URL(request.url);
+    let url = new URL(request.url);
+
+    // `/api/__clerk//v1/oauth_callback` (Clerk proxy URL saved with a
+    // trailing slash) → `/api/__clerk/v1/oauth_callback` before routing.
+    const collapsedClerkPath = collapseClerkProxyPathname(url.pathname);
+    if (collapsedClerkPath) {
+      url = new URL(url);
+      url.pathname = collapsedClerkPath;
+      request = new Request(url.toString(), request);
+    }
 
     // Plain http → https (301 GET/HEAD, 308 otherwise) for every path this
     // Worker sees. Static documents not in run_worker_first never reach the
