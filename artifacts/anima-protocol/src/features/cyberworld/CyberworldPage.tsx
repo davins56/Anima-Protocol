@@ -26,6 +26,7 @@ import { useExploration } from "./explore/useExploration";
 import { cosmeticsOf, give, giftName, SHOP_BY_ID } from "./market/economy";
 import { MarketPanel } from "./market/MarketPanel";
 import { ErrandDesk } from "./errands/ErrandDesk";
+import { useActiveErrands } from "./errands/useActiveErrands";
 import type { Progress } from "./explore/progress";
 import { useRegionContext } from "./explore/useRegionContext";
 import { NetHudFrame } from "@/components/hud/NetHud";
@@ -84,7 +85,8 @@ export default function CyberworldPage() {
   const { state: exploreState, scan, collect, inspect, closeInspect, jack } = explore;
 
   // ── Journeys: residents travel on purpose (motives → destination → activity), on- and off-screen.
-  const { travellers, views: journeyViews, gift: giveToTraveller } = useJourneys({ world, animas, areaId: area.id, dayKey: region.dayKey, telemetry, companionId });
+  const errands = useActiveErrands();
+  const { travellers, views: journeyViews, gift: giveToTraveller } = useJourneys({ world, animas, areaId: area.id, dayKey: region.dayKey, telemetry, companionId, errands });
   const areaLabels = useMemo(() => Object.fromEntries(world.areas.map((a) => [a.id, a.label])), [world]);
   const thoughts = useMemo(() => Object.fromEntries(journeyViews.map((v) => [v.id, v.thought])), [journeyViews]);
 

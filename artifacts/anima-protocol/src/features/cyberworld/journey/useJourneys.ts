@@ -12,6 +12,7 @@ import { NO_HINTS, type InterestHints } from "./choose";
 import { initTraveller, releaseAt, statusLine, tickTraveller, type JourneyMode, type Traveller } from "./journeys";
 import { recordGift } from "../market/gift";
 import { backendJourneySink, journeyInterests } from "./api";
+import type { ActiveErrand } from "../errands/activeErrands";
 import { localStorageSink, multiSink, type JourneyEvent, type JourneySink } from "./log";
 
 const FINE_MS = 250;
@@ -31,9 +32,11 @@ type Options = {
   /** TODO(Anima Backend Data / Builder): per-companion interest hints (recent chat topics, memories). */
   hintsFor?: (animaId: string) => InterestHints;
   sink?: JourneySink;
+  /** Running errands by companion id (see errands/useActiveErrands). */
+  errands?: MutableRefObject<ReadonlyMap<string, ActiveErrand>>;
 };
 
-export function useJourneys({ world, animas, areaId, dayKey, telemetry, companionId, hintsFor, sink }: Options) {
+export function useJourneys({ world, animas, areaId, dayKey, telemetry, companionId, hintsFor, sink, errands }: Options) {
   const travellers = useRef<Traveller[]>([]);
   const [views, setViews] = useState<TravellerView[]>([]);
   // Local log (list/history) + backend queue (#724; silent no-op when signed out or not deployed).
@@ -80,7 +83,7 @@ export function useJourneys({ world, animas, areaId, dayKey, telemetry, companio
         if (!onScreen && n % COARSE_EVERY !== 0) return t;
         const prevAt = lastTick.get(t.id) ?? last;
         lastTick.set(t.id, now);
-        const r = tickTraveller(world, t, { now, dt: Math.min(5, (now - prevAt) / 1000), playerArea: here, playerPos: [p.x, p.z], hints: hints?.(t.id) ?? NO_HINTS, homeIds });
+        const r = tickTraveller(world, t, { now, dt: Math.min(5, (now - prevAt) / 1000), playerArea: here, playerPos: [p.x, p.z], hints: hints?.(t.id) ?? NO_HINTS, homeIds, errand: errands?.current.get(t.id) ?? null });
         events.push(...r.events);
         return r.t;
       });
@@ -91,7 +94,7 @@ export function useJourneys({ world, animas, areaId, dayKey, telemetry, companio
       }
     }, FINE_MS);
     return () => clearInterval(id);
-  }, [world, telemetry, logSink]);
+  }, [world, telemetry, logSink, errands]);
 
   /** Give a gift (Data Bazaar): updates the companion's motives/thought and logs the event. */
   const gift = useCallback(

@@ -16,6 +16,7 @@ import { hashString, mulberry32 } from "../explore/rng";
 import { HUB_AREA_ID, homeZoneId, type Area, type Need, type Portal, type Vec2, type World, type WorldAnima } from "../layout";
 import { chooseJourney, destinationsFor, journeySummary, NO_HINTS, type Destination, type InterestHints, type JourneyChoice } from "./choose";
 import type { JourneyEvent } from "./log";
+import { errandThought, type ActiveErrand } from "../errands/activeErrands";
 import { driftMotives, initialMotives, personalityFromRecord, satisfy, type Motives, type Personality } from "./motives";
 
 export const JOURNEY_SPEED = 2.4; // units / s (the player walks at 6)
@@ -58,6 +59,8 @@ export type Traveller = {
   thoughtUntil: number;
   seed: number;
   decisions: number;
+  /** The person's errand this companion is running (walks to the Errand Desk and works there). */
+  errand?: Pick<ActiveErrand, "actionId" | "summary" | "waiting"> | null;
 };
 
 export type TickContext = {
@@ -69,7 +72,12 @@ export type TickContext = {
   hints?: InterestHints;
   /** Companions currently at home (social visits only make sense if the host is in). */
   homeIds?: ReadonlySet<string>;
+  /** This companion's running errand, if any (from the tool action log). */
+  errand?: ActiveErrand | null;
 };
+
+/** Journey id of the Errand Desk terminal (areas.ts decor "desk" in the landing area). */
+export const ERRAND_DESK_ID = "landing:desk";
 
 const areaOf = (world: World, id: string): Area | undefined => world.areas.find((a) => a.id === id);
 
@@ -210,6 +218,17 @@ export function tickTraveller(world: World, t0: Traveller, ctx: TickContext): { 
   if (near && ctx.playerPos) return { t: { ...t, mode: "greet", heading: Math.atan2(ctx.playerPos[0] - t.pos[0], ctx.playerPos[1] - t.pos[1]) }, events: [] };
   if (t.mode === "greet") t = { ...t, mode: t.resume };
 
+  const errand = ctx.errand ?? null;
+  if (errand && t.errand?.actionId !== errand.actionId) return { t: goToDesk(world, t, errand, now), events: [] };
+  if (t.errand && !errand) {
+    // Errand finished (or stopped): say so, then carry on with the day from the desk.
+    const done: Traveller = { ...t, errand: null, plan: null, chain: 0, decisions: t.decisions + 1 };
+    return { t: { ...goHome(world, done, now), thought: "✓ Errand done", thoughtUntil: now + THOUGHT_MS }, events: [] };
+  }
+  if (t.errand && errand && (t.errand.waiting !== errand.waiting || t.errand.summary !== errand.summary)) {
+    t = { ...t, errand: { actionId: errand.actionId, summary: errand.summary, waiting: errand.waiting } };
+  }
+
   switch (t.mode) {
     case "home": {
       // Resting at home quietly satisfies rest.
@@ -226,6 +245,11 @@ export function tickTraveller(world: World, t0: Traveller, ctx: TickContext): { 
       const k = now / 1000 + (t.seed % 97);
       const sway: Vec2 = [a[0] + Math.sin(k * 0.6) * 0.35, a[1] + Math.cos(k * 0.45) * 0.35];
       if (area && isWalkable(area, sway, 0.3)) t = { ...t, pos: sway };
+      // At the desk on an errand: keep working (and showing it) until the errand ends.
+      if (t.errand) {
+        const thought = errandThought(t.errand);
+        return { t: { ...t, until: now + HOME_CHECK_MS, thought, thoughtUntil: now + HOME_CHECK_MS }, events: [] };
+      }
       if (now < t.until) return { t, events: [] };
       const done = { ...t, motives: satisfy(t.motives, t.plan?.destination.tags.needs ?? {}), chain: t.chain + 1, plan: null, decisions: t.decisions + 1 };
       if (done.chain >= MAX_CHAIN) return { t: goHome(world, done, now), events: [] };
@@ -245,6 +269,17 @@ export function tickTraveller(world: World, t0: Traveller, ctx: TickContext): { 
     default:
       return { t, events: [] };
   }
+}
+
+/** Head to the Errand Desk to run the person's errand (from wherever the companion is). */
+export function goToDesk(world: World, t: Traveller, e: ActiveErrand, now: number): Traveller {
+  const marked: Traveller = { ...t, errand: { actionId: e.actionId, summary: e.summary, waiting: e.waiting }, chain: 0 };
+  const desk = destinationsFor(world.areas, t).find((d) => d.id === ERRAND_DESK_ID);
+  if (!desk) return { ...marked, thought: errandThought(e), thoughtUntil: now + THOUGHT_MS };
+  const summary = `${t.name} went to the Errand Desk to run an errand for you.`;
+  const started = startJourney(world, marked, { destination: desk, activity: "run your errand", reason: "you asked for an errand", motive: "curiosity", score: 0, topic: null, summary }, now);
+  // Unreachable desk: work from where they are.
+  return started.plan ? started : { ...started, thought: errandThought(e), thoughtUntil: now + THOUGHT_MS };
 }
 
 /** Accompany mode ends: the companion stays where the player is, then heads home. */
@@ -270,6 +305,8 @@ export function nearestTraveller(ts: readonly Traveller[], areaId: string, p: Ve
 /** One line for the Talk panel: what they're up to and why. */
 export function statusLine(t: Traveller, world: World): string {
   const where = areaOf(world, t.areaId)?.label ?? t.areaId;
+  if (t.errand && t.plan?.destination.id === ERRAND_DESK_ID && (t.mode === "travel" || t.resume === "travel")) return "On the way to the Errand Desk to run your errand.";
+  if (t.errand) return t.errand.waiting ? `Waiting for your OK on: ${t.errand.summary}.` : `Running your errand: ${t.errand.summary}.`;
   if (t.plan && (t.mode === "travel" || t.resume === "travel")) return `On the way to ${t.plan.destination.label} — ${t.plan.reason}.`;
   if (t.plan && (t.mode === "activity" || t.resume === "activity")) return `Here to ${t.plan.activity} — ${t.plan.reason}.`;
   return t.areaId === t.homeArea ? "Home, taking it easy." : `Hanging out in ${where}.`;

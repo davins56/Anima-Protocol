@@ -92,6 +92,14 @@ describe("listToolActions", () => {
     expect(init.method).toBe("GET");
   });
 
+  it("asks for every companion's actions when no companion is given", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { actions: [] }));
+    await listToolActions(null, 30, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/tools/actions?limit=30");
+    expect(url).not.toContain("character_id");
+  });
+
   it("reports the kill switch and returns no actions", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse(423, { error: "killed" }));
     const res = await listToolActions("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
