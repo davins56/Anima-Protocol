@@ -298,6 +298,7 @@ export function runTerminalCommand(line, files = [], baseline = []) {
       const p = clean(args[0] || "");
       if (!p || !byPath.has(p)) return fail(`run: ${args[0] || ""}: no such file`);
       if (!/\.(m?js|py|html?)$/i.test(p)) return fail("run: only .js, .py and .html files can run.");
+      if (/\.html?$/i.test(p) && p !== "index.html") return fail("run: the web preview always renders index.html. Run index.html, or move this page there.");
       return { lines: out, edits: [], run: { path: p }, ok: true };
     }
     case "touch":

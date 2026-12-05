@@ -501,7 +501,7 @@ export default function Codespace({ isRepoMode = false }) {
     if (res.run) {
       const ran = await runCode({ path: res.run.path, mode: /\.html?$/i.test(res.run.path) ? "web" : undefined });
       runOk = Boolean(ran.ran && ran.ok);
-      lines = [...lines, { level: ran.ok ? "info" : "error", text: ran.ran ? (ran.ok ? `ran ${res.run.path}: ok` : `ran ${res.run.path}: ${(ran.errors || []).join("; ")}`) : (ran.reason || "not run") }];
+      lines = [...lines, ...(ran.console || []).map((text) => ({ level: "log", text })), { level: ran.ok ? "info" : "error", text: ran.ran ? (ran.ok ? `ran ${res.run.path}: ok` : `ran ${res.run.path}: ${(ran.errors || []).join("; ")}`) : (ran.reason || "not run") }];
     }
     return { ok: res.ok && runOk, lines, clear: res.clear };
   }, [applyFiles, runCode]);

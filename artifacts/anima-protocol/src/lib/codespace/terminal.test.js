@@ -102,6 +102,9 @@ describe("workspace terminal", () => {
   it("asks the host to run a file only when it can run", () => {
     expect(runTerminalCommand("run src/a.js", files).run).toEqual({ path: "src/a.js" });
     expect(runTerminalCommand("run README.md", files).ok).toBe(false);
+    const withPages = [...files, { path: "index.html", content: "<p>" }, { path: "page.html", content: "<p>" }];
+    expect(runTerminalCommand("run index.html", withPages).run).toEqual({ path: "index.html" });
+    expect(runTerminalCommand("run page.html", withPages).ok).toBe(false);
   });
 });
 
