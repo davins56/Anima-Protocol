@@ -1,6 +1,7 @@
 /**
- * three.js side of the living face (maths in ./faceLife): adds a blink shape
- * to the body and lashes and eye-turn shapes to the eyeballs, as morph
+ * three.js side of the living face (maths in ./faceLife, ./mouthLife): adds
+ * blink and mouth shapes to the body, a blink shape to the lashes and
+ * eye-turn shapes to the eyeballs, as morph
  * targets on cloned geometry (the shared GLB cache is never touched), and
  * drives them each frame.
  *
@@ -10,13 +11,22 @@
 import * as THREE from "three";
 import { evaluateFaceFit, insideFitBounds, type FaceFit, type FaceMap } from "./faceFit";
 import type { HumanParts } from "./humanFace";
+import { mouthDeltas, mouthShape, type MouthWeights } from "./mouthLife";
 import { blinkDeltas, eyeInfluences, eyeShapes, eyeTurnDeltas, gazeAngles, seededRandom, EyeLife, type V3 } from "./faceLife";
 
 type Morphed = { mesh: THREE.Mesh; index: number };
 
 export type FaceRig = {
-  /** Look toward `target` (world space; null = straight ahead), blink and dart. */
-  update: (dt: number, target: THREE.Vector3 | null) => void;
+  /**
+   * Look toward `target` (world space; null = straight ahead), blink and
+   * dart; `mouth` = talking shape weights (null = closed). `still`
+   * (reduced motion): blinks and talking only, eyes stay ahead.
+   */
+  update: (dt: number, target: THREE.Vector3 | null, mouth?: MouthWeights | null, still?: boolean) => void;
+  /** Whether the body got mouth shapes. */
+  canTalk: boolean;
+  /** Frees what the rig made besides cloned geometry (mouth interior). */
+  dispose: () => void;
 };
 
 /** Root-space positions of a mesh (rest pose). */
@@ -82,7 +92,7 @@ export function buildFaceRig(
   map: FaceMap,
   fit: FaceFit | null,
   ownedGeometries: Set<THREE.BufferGeometry>,
-  opts: { seed: number; still?: boolean },
+  opts: { seed: number },
 ): FaceRig | null {
   root.updateMatrixWorld(true);
   const shapes = eyeShapes(fittedShapes(map, fit));
@@ -126,24 +136,37 @@ export function buildFaceRig(
     const [iy, ip] = addMorphs(mesh, ownedGeometries, [yaw, pitch]);
     turns.push({ mesh, yaw: iy, pitch: ip });
   }
-  if (!blinks.length && !turns.length) return null;
+  // Mouth: jaw open, wide and round on the body.
+  let mouthIdx: { open: number; wide: number; round: number } | null = null;
+  const mouth = mouthShape(fittedShapes(map, fit));
+  if (mouth) {
+    const d = mouthDeltas(rootPositions(parts.body), mouth);
+    if (moves(d.open)) {
+      const [open, wide, round] = addMorphs(parts.body, ownedGeometries, [d.open, d.wide, d.round]);
+      mouthIdx = { open, wide, round };
+    }
+  }
+  if (!blinks.length && !turns.length && !mouthIdx) return null;
 
   // Gaze is measured in the head's rest frame: world → head (now) → rest.
-  const head = root.getObjectByName("Head");
+  const head = root.getObjectByName("Head") ?? null;
   const headRest = head ? head.matrixWorld.clone() : null;
   const mid: V3 = pivots.length
-    ? [0, 1, 2].map((k) => pivots.reduce((s, p) => s + p[k], 0) / pivots.length) as V3
+    ? ([0, 1, 2].map((k) => pivots.reduce((sum, p) => sum + p[k], 0) / pivots.length) as V3)
     : [(shapes[0].cx + shapes[1].cx) / 2, (shapes[0].upperY + shapes[1].lowerY) / 2, shapes[0].frontZ];
   const toRest = new THREE.Matrix4();
   const local = new THREE.Vector3();
-  const life = new EyeLife(seededRandom(opts.seed || 1), opts.still ?? false);
+  const life = new EyeLife(seededRandom(opts.seed || 1));
   const gaze = { yaw: 0, pitch: 0 };
 
   return {
-    update(dt, target) {
+    canTalk: !!mouthIdx,
+    dispose: () => {},
+    update(dt, target, talk, still = false) {
+      life.still = still;
       const f = life.update(dt);
       let want = { yaw: 0, pitch: 0 };
-      if (target && head && headRest) {
+      if (target && !still && head && headRest) {
         toRest.copy(head.matrixWorld).invert().premultiply(headRest);
         local.copy(target).applyMatrix4(toRest);
         want = gazeAngles(mid, [local.x, local.y, local.z]) ?? want;
@@ -167,6 +190,12 @@ export function buildFaceRig(
       for (const b of blinks) {
         const m = b.mesh.morphTargetInfluences;
         if (m) m[b.index] = lid;
+      }
+      const bm = parts.body.morphTargetInfluences;
+      if (mouthIdx && bm) {
+        bm[mouthIdx.open] = talk?.open ?? 0;
+        bm[mouthIdx.wide] = talk?.wide ?? 0;
+        bm[mouthIdx.round] = talk?.round ?? 0;
       }
     },
   };

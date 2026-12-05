@@ -39,6 +39,8 @@ import {
 } from "@/lib/vessel/human/humanFace";
 import { applyHumanStyle } from "@/lib/vessel/human/humanStyle";
 import { buildFaceRig, type FaceRig } from "@/lib/vessel/human/faceRig";
+import { MouthDriver, MOUTH_REST, mouthFromRhythm, mouthFromSpectrum, type MouthWeights } from "@/lib/vessel/human/mouthLife";
+import { speechAnalyser } from "@/lib/voice/speechLevel";
 import HumanCyberware from "@/components/vessel/HumanCyberware";
 import { loadBodyClips } from "@/lib/vessel/human/animAsset";
 import { LocomotionMixer } from "@/lib/vessel/human/locomotionMixer";
@@ -74,8 +76,10 @@ type Props = {
   motion?: MutableRefObject<HumanMotion>;
   /** Natural walk / run speeds (parent units) once the clips are ready. */
   onGait?: (gait: Gait) => void;
-  /** Talking: a subtle head / neck motion (the rig has no jaw bone). */
+  /** Talking: lip sync to the playing voice (or a talking rhythm) and a subtle head / neck motion. */
   speaking?: boolean;
+  /** Mouth shapes from the caller (e.g. the Cyberworld's resident voices); overrides `speaking`'s lip sync. */
+  mouth?: MutableRefObject<MouthWeights | null>;
   onFrame?: () => void;
   onLoaded?: () => void;
 };
@@ -103,7 +107,6 @@ async function buildHuman(
   gl: THREE.WebGLRenderer,
   source: THREE.Object3D,
   config: VesselConfig,
-  reducedMotion = false,
 ): Promise<Built | null> {
   const root = cloneSkinned(source);
   const parts = humanParts(root);
@@ -206,7 +209,7 @@ async function buildHuman(
   const faceMap = readFaceMap(source.userData);
   if (faceMap) {
     try {
-      face = buildFaceRig(root, parts, faceMap, fit, ownGeometries, { seed: (Math.random() * 2 ** 32) >>> 0, still: reducedMotion });
+      face = buildFaceRig(root, parts, faceMap, fit, ownGeometries, { seed: (Math.random() * 2 ** 32) >>> 0 });
     } catch (e) {
       console.warn("[vessel] living face unavailable", e);
     }
@@ -232,11 +235,14 @@ async function buildHuman(
     parts,
     face,
     scale: (HEAD_TOP * config.height) / height,
-    dispose: () => owned.forEach((o) => o.dispose()),
+    dispose: () => {
+      face?.dispose();
+      owned.forEach((o) => o.dispose());
+    },
   };
 }
 
-export default function HumanVessel({ config, track = true, reducedMotion = false, motion, onGait, speaking = false, onFrame, onLoaded }: Props) {
+export default function HumanVessel({ config, track = true, reducedMotion = false, motion, onGait, speaking = false, mouth, onFrame, onLoaded }: Props) {
   const body: Body = config.model.body ?? "female";
   const gltf = useGLTF(humanModelUrl(body));
   const gl = useThree((s) => s.gl);
@@ -247,7 +253,7 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
   useEffect(() => {
     let alive = true;
     let made: Built | null = null;
-    buildHuman(gl, gltf.scene, config, reducedMotion)
+    buildHuman(gl, gltf.scene, config)
       .then((b) => {
         if (!alive) {
           b?.dispose();
@@ -265,7 +271,7 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
     };
     // Rebuild only when what the body looks like changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height, config.hair.style, config.outfit.top, config.outfit.bottom, config.outfit.color, config.outfit.accent, reducedMotion]);
+  }, [gl, gltf.scene, photoKey, config.skinTone, config.hair.color, config.eyes.color, config.height, config.hair.style, config.outfit.top, config.outfit.bottom, config.outfit.color, config.outfit.accent]);
 
   // Locomotion clips: fetched once a body is on screen, retargeted per body.
   const [loco, setLoco] = useState<LocomotionMixer | null>(null);
@@ -297,14 +303,32 @@ export default function HumanVessel({ config, track = true, reducedMotion = fals
     return { neck: get("Neck1"), head: get("Head") };
   }, [built]);
   const look = useRef({ yaw: 0, pitch: 0, talk: 0 });
+  const mouthDriver = useMemo(() => new MouthDriver(), []);
+  const spectrum = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const tmpQ = useMemo(() => new THREE.Quaternion(), []);
   const tmpE = useMemo(() => new THREE.Euler(), []);
 
   useFrame(({ clock, pointer, camera }, delta) => {
     const dt = Math.min(delta, 0.1);
     // Eyes meet the viewer when they are in front and near; blinks always.
-    built?.face?.update(dt, camera.position);
+    // Mouth: the caller's shapes, else the playing voice's spectrum, else a rhythm.
+    if (built?.face) {
+      let target: MouthWeights = MOUTH_REST;
+      if (mouth?.current) target = mouth.current;
+      else if (speaking) {
+        const an = speechAnalyser();
+        if (an) {
+          // Voice sources differ in bin count (voice bus vs tapped TTS), so resize on a switch.
+          if (spectrum.current?.length !== an.frequencyBinCount) spectrum.current = new Uint8Array(an.frequencyBinCount);
+          an.getByteFrequencyData(spectrum.current);
+          target = mouthFromSpectrum(spectrum.current, an.context.sampleRate / an.fftSize);
+        } else if (!reducedMotion) target = mouthFromRhythm(clock.elapsedTime);
+      }
+      built.face.update(dt, camera.position, mouthDriver.update(target, dt), reducedMotion);
+    }
     if (!bones || reducedMotion || !loco) {
+      // Demand-frameloop hosts that pass onFrame keep blinks running; others
+      // show them only while they render anyway.
       if (built?.face) onFrame?.();
       return;
     }

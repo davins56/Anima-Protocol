@@ -59,6 +59,10 @@ export function voicePitch(id: string): number {
 }
 
 /** Number of babble syllables for a line (3–6), from its length. */
+/** Resident voice timing: each syllable sounds for VOICE_SYLLABLE s, one every VOICE_STEP s. */
+export const VOICE_SYLLABLE = 0.085;
+export const VOICE_STEP = 0.11;
+
 export function syllablesFor(text: string): number {
   return Math.max(3, Math.min(6, Math.round(text.trim().length / 12)));
 }
@@ -235,10 +239,11 @@ export class CyberworldAudio {
    * world, placed in 3D (HRTF) relative to the player and the camera, so it
    * comes from the left / right / behind and fades with distance.
    */
-  voice(id: string, at: { x: number; z: number }, ear: Ear, text = "") {
+  /** Plays a resident's line; true when it was heard (so the mouth can move with it). */
+  voice(id: string, at: { x: number; z: number }, ear: Ear, text = ""): boolean {
     const ctx = this.ctx;
-    if (!ctx || !this.sfxBus || this.muted || ctx.state !== "running") return;
-    if (Math.hypot(at.x - ear.x, at.z - ear.z) > VOICE_MAX_DISTANCE) return;
+    if (!ctx || !this.sfxBus || this.muted || ctx.state !== "running") return false;
+    if (Math.hypot(at.x - ear.x, at.z - ear.z) > VOICE_MAX_DISTANCE) return false;
     const t0 = ctx.currentTime;
     this.placeListener(ctx, ear);
     const panner = ctx.createPanner();
@@ -251,9 +256,9 @@ export class CyberworldAudio {
     panner.connect(this.sfxBus);
     const base = voicePitch(id);
     const n = syllablesFor(text);
-    const SYL = 0.085;
+    const SYL = VOICE_SYLLABLE;
     for (let i = 0; i < n; i++) {
-      const t = t0 + i * (SYL + 0.025);
+      const t = t0 + i * VOICE_STEP;
       const o = ctx.createOscillator();
       o.type = "sawtooth";
       // Gentle sentence contour: rises, then falls at the end.
@@ -272,7 +277,8 @@ export class CyberworldAudio {
       o.stop(t + SYL + 0.02);
     }
     // Free the panner once the line is over.
-    setTimeout(() => panner.disconnect(), (n * (SYL + 0.025) + 0.3) * 1000);
+    setTimeout(() => panner.disconnect(), (n * VOICE_STEP + 0.3) * 1000);
+    return true;
   }
 
   private placeListener(ctx: AudioContext, ear: Ear) {

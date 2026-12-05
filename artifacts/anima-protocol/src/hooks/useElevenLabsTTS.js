@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback } from 'react';
 import { apiUrl } from '@/lib/apiOrigin';
 import { authHeaders } from '@/api/authBridge';
+import { tapSpeechAudio } from '@/lib/voice/speechLevel';
 
 function stripMarkup(text) {
   return text
@@ -35,8 +36,14 @@ export function useElevenLabsTTS() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
   const audioRef = useRef(null);
+  const releaseTapRef = useRef(null);
+  // Each speak/stop bumps this, so a slow TTS reply for an older request is dropped.
+  const genRef = useRef(0);
 
   const stop = useCallback(() => {
+    genRef.current += 1;
+    releaseTapRef.current?.();
+    releaseTapRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
@@ -48,6 +55,7 @@ export function useElevenLabsTTS() {
   const speak = useCallback(async (text, voiceId, intensity = 5, emotion = null) => {
     if (!isEnabled || !text) return;
     stop();
+    const gen = genRef.current;
 
     const clean = stripMarkup(text);
     if (!clean) return;
@@ -61,16 +69,22 @@ export function useElevenLabsTTS() {
         emotion,
       });
 
+      if (gen !== genRef.current) return; // Superseded by a newer speak or a stop.
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
+      // Lip sync: realistic bodies read this voice's level (no-op if audio can't be tapped).
+      const releaseTap = tapSpeechAudio(audio);
+      releaseTapRef.current = releaseTap;
 
       audio.onended = () => {
+        releaseTap();
         URL.revokeObjectURL(url);
         setIsSpeaking(false);
         audioRef.current = null;
       };
       audio.onerror = () => {
+        releaseTap();
         URL.revokeObjectURL(url);
         setIsSpeaking(false);
         audioRef.current = null;

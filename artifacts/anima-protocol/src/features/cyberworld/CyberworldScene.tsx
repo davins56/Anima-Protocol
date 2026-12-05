@@ -23,6 +23,9 @@ import HumanVessel, { type HumanMotion } from "@/components/vessel/HumanVessel";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { VesselConfig } from "@/lib/vessel/vesselConfig";
 import { approachVelocity, damp, desiredVelocity, turnToward } from "@/lib/vessel/human/locomotion";
+import type { MouthWeights } from "@/lib/vessel/human/mouthLife";
+import { isTalking, residentMouth } from "./residentTalk";
+import { PRESENCE_BADGES, publishedPresence, resolvePresence, type PresenceState } from "@/lib/presence/presence";
 import { connectedPads, readPads, typingInField } from "./input/gamepad";
 import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
 import { portalAt } from "./areas";
@@ -520,6 +523,79 @@ function NameTag({ text, color, position, bright, height = 0.46, upper = true }:
   );
 }
 
+/**
+ * Presence bubble over a resident (lib/presence): talking, on an errand,
+ * needs your OK, or a state chat published (listening / thinking). Read every
+ * frame from refs, so it never re-renders the world. Hidden when idle.
+ */
+const presenceTextures = new Map<string, { texture: THREE.CanvasTexture; aspect: number }>();
+function presenceTexture(state: Exclude<PresenceState, "idle">) {
+  const hit = presenceTextures.get(state);
+  if (hit) return hit;
+  const { label, color } = PRESENCE_BADGES[state];
+  const c = document.createElement("canvas");
+  const g = c.getContext("2d");
+  const font = "bold 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+  let w = 90;
+  if (g) {
+    g.font = font;
+    w = Math.ceil(g.measureText(label).width) + 26;
+  }
+  c.width = w;
+  c.height = 18;
+  if (g) {
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = "rgba(10,7,26,0.92)";
+    g.fillRect(0, 0, w, 18);
+    g.fillStyle = color;
+    g.fillRect(0, 0, w, 1);
+    g.fillRect(0, 17, w, 1);
+    g.fillRect(6, 6, 6, 6);
+    g.font = font;
+    g.textBaseline = "middle";
+    g.fillText(label, 17, 10);
+  }
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  const made = { texture, aspect: w / 18 };
+  presenceTextures.set(state, made);
+  return made;
+}
+
+function PresenceBubble({ id, travellers, y }: { id: string; travellers?: MutableRefObject<Traveller[]>; y: number }) {
+  const sprite = useRef<THREE.Sprite>(null);
+  const material = useRef<THREE.SpriteMaterial>(null);
+  const shown = useRef<PresenceState>("idle");
+  const reduced = usePrefersReducedMotion();
+  const H = 0.34;
+  useFrame(({ clock }) => {
+    const s = sprite.current;
+    const m = material.current;
+    if (!s || !m) return;
+    const errand = travellers?.current.find((x) => x.id === id)?.errand ?? null;
+    const state = resolvePresence({ published: publishedPresence(id), talking: isTalking(id, performance.now()), errand });
+    if (state !== shown.current) {
+      shown.current = state;
+      if (state !== "idle") {
+        const t = presenceTexture(state);
+        m.map = t.texture;
+        m.needsUpdate = true;
+        s.scale.set(H * t.aspect, H, 1);
+      }
+    }
+    s.visible = state !== "idle";
+    if (s.visible) m.opacity = state !== "idle" && PRESENCE_BADGES[state].pulse && !reduced ? 0.75 + 0.25 * Math.sin(clock.elapsedTime * 4) : 1;
+  });
+  return (
+    <sprite ref={sprite} position={[0, y, 0]} visible={false}>
+      <spriteMaterial ref={material} transparent toneMapped={false} depthWrite={false} />
+    </sprite>
+  );
+}
+
 /* ── Characters ───────────────────────────────────────────────────────── */
 
 const isHuman = (v: VesselConfig | null | undefined): v is VesselConfig => v?.model.kind === "human";
@@ -529,15 +605,18 @@ const isHuman = (v: VesselConfig | null | undefined): v is VesselConfig => v?.mo
  * read every frame): idle, walk and run mocap blend by speed and play at the
  * matching rate (components/vessel/HumanVessel).
  */
-function HumanWalker({ config, speed }: { config: VesselConfig; speed: MutableRefObject<number> }) {
+function HumanWalker({ config, speed, talkId }: { config: VesselConfig; speed: MutableRefObject<number>; talkId?: string }) {
   const reduced = usePrefersReducedMotion();
   const motion = useRef<HumanMotion>({ speed: 0 });
+  const mouth = useRef<MouthWeights | null>(null);
   useFrame(() => {
     motion.current.speed = speed.current / HUMAN_SCALE;
+    // Mouth moves with the resident's voice line (residentTalk).
+    mouth.current = talkId ? residentMouth(talkId, performance.now()) : null;
   });
   return (
     <group scale={HUMAN_SCALE}>
-      <HumanVessel config={config} motion={motion} track={false} reducedMotion={reduced} />
+      <HumanVessel config={config} motion={motion} track={false} reducedMotion={reduced} mouth={mouth} />
     </group>
   );
 }
@@ -610,7 +689,7 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
           <Suspense fallback={null}>
             <FeatureBoundary name={`figure for ${anima.name}`}>
               {human ? (
-                <HumanWalker config={human} speed={speed} />
+                <HumanWalker config={human} speed={speed} talkId={anima.id} />
               ) : (
                 <SerenityFigure model={model} anchored quality={quality} expression={near ? 0.6 : 0.15} presentationLite={!near} />
               )}
@@ -618,6 +697,7 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
           </Suspense>
         </group>
         <NameTag text={home?.label ?? `${anima.name}.EXE`} color={color} position={[0, 2.75, 0]} bright={near} height={0.55} />
+        <PresenceBubble id={anima.id} travellers={travellers} y={thought ? 3.85 : 3.3} />
         {thought && (
           <FeatureBoundary name="thought text">
             <NameTag text={thought.length > 60 ? `${thought.slice(0, 57)}…` : thought} color="#F1F5F9" position={[0, 3.4, 0]} bright height={0.36} upper={false} />
