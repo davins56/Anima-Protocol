@@ -14,6 +14,8 @@ describe("gamepad", () => {
     expect(stick(0.5, 0).x).toBeGreaterThan(0);
     expect(stick(0.5, 0).x).toBeLessThan(0.5);
     expect(stick(Number.NaN, 0)).toEqual({ x: 0, y: 0 });
+    // Just past the deadzone is already above the world's 0.05 movement cutoff.
+    expect(stick(0.19, 0).x).toBeGreaterThan(0.05);
   });
 
   it("stick up moves forward, d-pad moves too, diagonals are capped at 1", () => {
@@ -42,5 +44,13 @@ describe("gamepad", () => {
     const released = newPresses([pad()], held.held);
     expect(released.held.size).toBe(0);
     expect(newPresses([pad([0, 0], [9])], released.held).codes).toEqual(["KeyL"]);
+  });
+
+  it("maps every action button and ignores disconnected or non-standard pads", () => {
+    expect(newPresses([pad([0, 0], [2, 3, 4, 5])], new Set()).codes).toEqual(["KeyQ", "KeyF", "KeyC", "KeyJ"]);
+    expect(newPresses([pad([0, 0], [0], false)], new Set()).codes).toEqual([]);
+    const odd = { ...pad([1, 0], [0, 7]), mapping: "" } as unknown as Gamepad;
+    expect(newPresses([odd], new Set()).codes).toEqual([]);
+    expect(padMove(odd)).toEqual({ move: { x: 0, z: 0 }, run: false });
   });
 });
