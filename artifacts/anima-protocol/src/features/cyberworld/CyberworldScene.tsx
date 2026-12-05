@@ -767,7 +767,7 @@ function useHeldKeys() {
   useEffect(() => {
     const isTyping = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
     };
     const down = (e: KeyboardEvent) => {
       if (isTyping(e)) return;
@@ -781,10 +781,17 @@ function useHeldKeys() {
     };
     const up = (e: KeyboardEvent) => held.current.delete(e.code);
     const clear = () => held.current.clear();
+    // Focusing a form field (e.g. a HUD picker) drops keys held from before.
+    const focusIn = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) clear();
+    };
+    window.addEventListener("focusin", focusIn);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", clear);
     return () => {
+      window.removeEventListener("focusin", focusIn);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);

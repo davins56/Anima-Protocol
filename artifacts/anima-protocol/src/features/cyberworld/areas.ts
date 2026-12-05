@@ -24,6 +24,14 @@ import {
 import { buildMarketArea, HUB_MARKET_GATE_ID, MARKET_AREA_ID, MARKET_GATE_ID } from "./market/area";
 
 export const LANDING_AREA_ID = "landing";
+/** Where the errand desk terminal stands; Inspect within DESK_RADIUS opens the Errand Desk. */
+export const DESK_POINT: Vec2 = [-4.5, -4.2];
+export const DESK_RADIUS = 2.6;
+
+/** Standing at the Errand Desk terminal (the old Landing Page area). */
+export function nearErrandDesk(areaId: string, p: Vec2): boolean {
+  return areaId === LANDING_AREA_ID && Math.hypot(p[0] - DESK_POINT[0], p[1] - DESK_POINT[1]) <= DESK_RADIUS;
+}
 
 export const HUB_GATE_RADIUS = 4.2;
 
@@ -34,7 +42,7 @@ function hubPortals(homeCount: number): Portal[] {
   return [
     {
       id: "hub:to-landing",
-      label: "Landing Page",
+      label: "Errand Desk",
       position: at(a),
       radius: PORTAL_RADIUS,
       color: "#F472B6",
@@ -52,16 +60,18 @@ function hubPortals(homeCount: number): Portal[] {
 }
 
 /**
- * Placeholder "website" area: a landing page laid out as a walkable page —
- * hero section, a content strip and a footer with the gate back to the hub.
- * No real site rendering yet; decor is just neon stand-ins for page blocks.
+ * Errand Desk: the old placeholder landing page, laid out as a walkable page
+ * (hero, a content strip and a footer with the gate back to the hub), now
+ * with a desk terminal in the hero where you hand your Anima a web errand
+ * and read its action log (./errands). Ids stay "landing" so saved journeys
+ * and links keep working.
  */
 export function buildLandingArea(): Area {
   const pink = "#F472B6";
   const violet = "#8B5CF6";
   return {
     id: LANDING_AREA_ID,
-    label: "Landing Page",
+    label: "Errand Desk",
     kind: "site",
     theme: { accent: pink, gridCell: "#3b1030", gridSection: "#9d174d" },
     zones: [
@@ -85,8 +95,18 @@ export function buildLandingArea(): Area {
       },
     ],
     decor: [
-      { kind: "billboard", id: "title", text: "LANDING PAGE", position: [0, 3.4, -10], color: pink, height: 1.4, journey: { needs: { curiosity: 0.8 }, topics: ["signs", "news", "construction"], activity: "read the new signs", label: "the Landing Page signs" } },
-      { kind: "billboard", id: "sub", text: "area under construction", position: [0, 2.3, -10], color: "#F1F5F9", height: 0.5 },
+      { kind: "billboard", id: "title", text: "ERRAND DESK", position: [0, 3.4, -10], color: pink, height: 1.4, journey: { needs: { curiosity: 0.8 }, topics: ["signs", "news", "errands"], activity: "read the errand board", label: "the Errand Desk signs" } },
+      { kind: "billboard", id: "sub", text: "hand your anima a task · you approve every change", position: [0, 2.3, -10], color: "#F1F5F9", height: 0.45 },
+      // The desk terminal (opens the Errand Desk panel).
+      {
+        kind: "prop",
+        id: "landing:desk",
+        prop: "terminal",
+        position: [DESK_POINT[0], 0, DESK_POINT[1] - 0.9],
+        color: pink,
+        label: "ERRANDS",
+        journey: { needs: { curiosity: 0.5, social: 0.3 }, topics: ["errands", "web", "shopping", "help"], activity: "check the errand desk", label: "the errand desk" },
+      },
       // nav bar
       ...[-4.5, -1.5, 1.5, 4.5].map((x, i) => ({ kind: "panel" as const, id: `nav${i}`, position: [x, 4.6, -10.2] as const, size: [2.4, 0.5] as const, color: violet, lines: 0 })),
       // hero CTA + image block

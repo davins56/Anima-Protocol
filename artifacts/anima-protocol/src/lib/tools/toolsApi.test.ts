@@ -4,7 +4,7 @@ vi.mock("@/api/animaApi", () => ({
   requireChatAuthHeaders: vi.fn(async (extra: Record<string, string> = {}) => ({ ...extra, Authorization: "Bearer test" })),
 }));
 
-import { decideToolAction, stopToolAction, followToolAction, parseSseBlocks } from "./toolsApi";
+import { decideToolAction, stopToolAction, followToolAction, parseSseBlocks, listToolActions } from "./toolsApi";
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -78,5 +78,36 @@ describe("followToolAction", () => {
     const { rest, payloads } = parseSseBlocks('data: {"a":1}\r\n\r\ndata: {"b"');
     expect(payloads).toEqual([{ a: 1 }]);
     expect(rest).toBe('data: {"b"');
+  });
+});
+
+describe("listToolActions", () => {
+  it("asks for one companion's latest actions and returns the frames", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { actions: [{ action_id: "a1", seq: 2, event: "succeeded", tool: "web_read" }] }));
+    const res = await listToolActions("c/1", 500, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res.ok).toBe(true);
+    expect(res.actions).toEqual([{ action_id: "a1", seq: 2, event: "succeeded", tool: "web_read" }]);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/tools/actions?character_id=c%2F1&limit=50");
+    expect(init.method).toBe("GET");
+  });
+
+  it("reports the kill switch and returns no actions", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(423, { error: "killed" }));
+    const res = await listToolActions("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res).toMatchObject({ ok: false, killed: true, actions: [] });
+  });
+
+  it("reports a missing list route as not available yet", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(404, {}));
+    const res = await listToolActions("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res).toMatchObject({ ok: false, code: "not_available", actions: [] });
+    expect((res as { message?: string }).message).toMatch(/isn't available on this server yet/);
+  });
+
+  it("flags tools_disabled", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(503, { error: "tools_disabled" }));
+    const res = await listToolActions("c1", 20, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(res).toMatchObject({ ok: false, disabled: true, actions: [] });
   });
 });
