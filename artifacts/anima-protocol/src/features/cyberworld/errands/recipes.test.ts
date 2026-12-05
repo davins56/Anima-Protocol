@@ -82,6 +82,23 @@ describe("errand recipes", () => {
     expect(s.data.has(recipesKey("c1"))).toBe(false);
   });
 
+  it("returns null from remove when storage can't be read or written", () => {
+    const s = memory();
+    const { recipes } = saveRecipe(s, "c1", "search", { query: "x" });
+    expect(removeRecipe(null, "c1", recipes[0].id)).toBeNull();
+    const getItem = s.getItem;
+    s.getItem = () => {
+      throw new Error("SecurityError");
+    };
+    expect(removeRecipe(s, "c1", recipes[0].id)).toBeNull();
+    s.getItem = getItem;
+    s.removeItem = () => {
+      throw new Error("SecurityError");
+    };
+    expect(removeRecipe(s, "c1", recipes[0].id)).toBeNull();
+    expect(loadRecipes(s, "c1")).toHaveLength(1);
+  });
+
   it("reports a storage failure without losing the list", () => {
     const s = memory();
     saveRecipe(s, "c1", "search", { query: "x" });

@@ -160,11 +160,19 @@ export function saveRecipe(
   return { ok: true, recipes: next };
 }
 
-export function removeRecipe(storage: RecipeStorage | null, characterId: string | null, id: string): ErrandRecipe[] {
-  const current = loadRecipes(storage, characterId);
-  if (!storage || !characterId) return current;
-  const next = current.filter((r) => r.id !== id);
-  return store(storage, characterId, next) ? next : current;
+/**
+ * The list after removing `id`, or null when storage can't be read or written,
+ * so the caller keeps the list it shows instead of blanking it.
+ */
+export function removeRecipe(storage: RecipeStorage | null, characterId: string | null, id: string): ErrandRecipe[] | null {
+  if (!storage || !characterId) return null;
+  try {
+    storage.getItem(recipesKey(characterId)); // loadRecipes turns a read error into [], so probe first.
+  } catch {
+    return null;
+  }
+  const next = loadRecipes(storage, characterId).filter((r) => r.id !== id);
+  return store(storage, characterId, next) ? next : null;
 }
 
 /** localStorage when the browser allows it (private modes may throw on access). */

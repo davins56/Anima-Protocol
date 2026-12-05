@@ -271,8 +271,13 @@ export function ErrandDesk({
   };
   const dropRecipe = (r: ErrandRecipe) => {
     const next = removeRecipe(browserRecipeStorage(), who, r.id);
+    if (!next) {
+      // Any storage error: keep the list as shown rather than blanking it.
+      setRecipeNote("Couldn't remove it: this device's storage is full or blocked.");
+      return;
+    }
     setRecipes(next);
-    setRecipeNote(next.some((x) => x.id === r.id) ? "Couldn't remove it: this device's storage is full or blocked." : null);
+    setRecipeNote(null);
   };
 
   const input = "w-full border border-pink-300/30 bg-black/60 px-2 py-1 text-[12px] text-slate-100 placeholder:text-slate-500";
