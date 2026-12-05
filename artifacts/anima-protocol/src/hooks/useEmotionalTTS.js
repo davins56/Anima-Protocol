@@ -37,8 +37,11 @@ export function useEmotionalTTS() {
   const [isEnabled, setIsEnabled] = useState(false);
   const audioRef = useRef(null);
   const releaseTapRef = useRef(null);
+  // Each speak/stop bumps this, so a slow TTS reply for an older request is dropped.
+  const genRef = useRef(0);
 
   const stop = useCallback(() => {
+    genRef.current += 1;
     releaseTapRef.current?.();
     releaseTapRef.current = null;
     if (audioRef.current) {
@@ -54,6 +57,7 @@ export function useEmotionalTTS() {
   const speakWithEmotion = useCallback(async (content, voiceId, emotion = 'neutral', intensity = 5) => {
     if (!isEnabled || !content) return;
     stop();
+    const gen = genRef.current;
 
     const clean = stripMarkup(content);
     if (!clean) return;
@@ -67,6 +71,7 @@ export function useEmotionalTTS() {
         intensity,
       });
 
+      if (gen !== genRef.current) return; // Superseded by a newer speak or a stop.
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
