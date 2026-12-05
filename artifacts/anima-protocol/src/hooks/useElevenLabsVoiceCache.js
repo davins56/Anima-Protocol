@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { animaClient } from '@/api/animaClient';
+import { fetchElevenLabsVoices } from '@/lib/voice/elevenLabsVoices';
 
 // Global voice cache to prevent multiple API calls
 let voiceCache = null;
@@ -11,9 +11,9 @@ export function useElevenLabsVoiceCache() {
   useEffect(() => {
     // Preload voices on mount (fires once per app lifecycle)
     if (!voiceCache && !voiceCachePromise) {
-      voiceCachePromise = animaClient.functions.invoke('elevenLabsVoices', {})
+      voiceCachePromise = fetchElevenLabsVoices()
         .then((res) => {
-          voiceCache = res?.data?.voices || [];
+          voiceCache = res?.voices || [];
           return voiceCache;
         })
         .catch((err) => {

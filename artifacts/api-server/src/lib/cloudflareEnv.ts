@@ -191,6 +191,8 @@ export const CLOUDFLARE_RUNTIME_ENV_NAMES = [
   "DEEPSEEK_PUBLISHABLE_KEY",
   "DEEPSHI_API_KEY",
   // Photo generator (fal.ai) — see supabase/migrations/*_photo_generator.sql.
+  "ELEVENLABS_API_KEY",
+  "ELEVENLABS_VOICE_ID",
   "FAL_KEY",
   "FAL_KONTEXT_MODEL",
   "FAL_LORA_MODEL",

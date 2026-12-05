@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { animaClient } from "@/api/animaClient";
+import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
+import { speakToAnima } from "./speakToAnima";
 import { Loader, Volume2, Check, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,10 +25,10 @@ export default function CharacterVoiceConfig({ sessionId }) {
     try {
       const [chars, voicesList] = await Promise.all([
         animaClient.entities.Character.list("-created_date", 100),
-        animaClient.functions.invoke("elevenLabsVoices", {}),
+        fetchElevenLabsVoices(),
       ]);
       setCharacters(chars || []);
-      setVoices(voicesList?.data?.voices || []);
+      setVoices(voicesList?.voices || []);
       if (chars?.length > 0) {
         setSelectedCharacter(chars[0]);
         setSelectedVoice(chars[0].elevenlabs_voice_id || "");
@@ -56,10 +58,12 @@ export default function CharacterVoiceConfig({ sessionId }) {
     if (!selectedVoice || !testDialogue.trim()) return;
     setTesting(true);
     try {
-      await animaClient.functions.invoke("elevenLabsTTS", {
-        text: testDialogue,
-        voice_id: selectedVoice,
-      });
+      const { audioUrl } = await speakToAnima({ text: testDialogue, voiceId: selectedVoice });
+      if (audioUrl) {
+        const audio = new Audio(audioUrl);
+        audio.onended = () => URL.revokeObjectURL(audioUrl);
+        await audio.play();
+      }
     } catch (err) {
       console.error("Error playing voice:", err);
     } finally {

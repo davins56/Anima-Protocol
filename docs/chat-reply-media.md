@@ -30,3 +30,15 @@ Not built yet: real image-to-video. A paid provider (for example an
 image-to-video model on fal.ai, which this repo already calls for photos via
 `FAL_KEY`) could replace the CSS loop behind the same button. That needs the
 owner's go-ahead because it costs money per clip.
+
+## Real ElevenLabs voices
+
+Voice uses ElevenLabs only when the Worker has `ELEVENLABS_API_KEY`. Without
+it, `POST /api/tts` answers 503 and the button falls back to the device's
+built-in speech, which sounds robotic. The key can be a Worker secret or a
+Secrets Store binding; both reach `process.env` (it is listed in
+`CLOUDFLARE_RUNTIME_ENV_NAMES`). `ELEVENLABS_VOICE_ID` sets the default voice.
+
+Each companion's voice is picked in its edit form (ElevenLabs Voice picker),
+which now loads the account's voices from `GET /api/voices`. The old
+`functions.invoke("elevenLabsVoices")` stub always returned an empty list.

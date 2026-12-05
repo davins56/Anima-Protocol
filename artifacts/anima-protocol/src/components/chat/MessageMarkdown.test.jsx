@@ -79,13 +79,23 @@ describe("MessageMarkdown", () => {
     const mdEm = md.container.querySelector("em");
     expect(mdEm).toBeTruthy();
     expect(mdEm.textContent).toBe("smiles softly");
-    expect(mdEm.className).toBe(ROLEPLAY_ACTION_CLASS);
+    expect(mdEm.className).toContain(ROLEPLAY_ACTION_CLASS);
 
     const italic = mount(<div>{renderItalicText("Hello *smiles softly* there")}</div>);
     const legacyEm = italic.container.querySelector("em");
     expect(legacyEm.textContent).toBe("smiles softly");
     expect(legacyEm.className).toBe(mdEm.className);
-    expect(legacyEm.className).toBe("text-primary/70 opacity-75");
+    expect(legacyEm.className).toBe("text-primary/70 opacity-75 roleplay-action-parens");
+  });
+
+  it("shows actions in parentheses but leaves one-word emphasis and already-bracketed actions alone", () => {
+    const { container } = mount(
+      <MessageMarkdown content={"I *really* mean it. *laughs softly* and *(waves)* back."} />,
+    );
+    const ems = [...container.querySelectorAll("em")];
+    expect(ems.map((e) => e.className.includes("roleplay-action-parens"))).toEqual([false, true, false]);
+    // The text itself is unchanged; the brackets are drawn by CSS.
+    expect(ems[1].textContent).toBe("laughs softly");
   });
 
   it("renders actions, parenthesized character thoughts, unquoted speech, and genuine quotations", () => {
@@ -93,7 +103,7 @@ describe("MessageMarkdown", () => {
     const { container } = mount(<MessageMarkdown content={source} />);
     expect(container.querySelectorAll("em")).toHaveLength(1);
     expect(container.querySelector("em")?.textContent).toBe("rests a hand on the rail");
-    expect(container.querySelector("em")?.className).toBe(ROLEPLAY_ACTION_CLASS);
+    expect(container.querySelector("em")?.className).toContain(ROLEPLAY_ACTION_CLASS);
     expect(container.textContent).toBe('We can wait here. rests a hand on the rail (I hope the storm passes.) The captain said, "Hold the line."');
   });
 

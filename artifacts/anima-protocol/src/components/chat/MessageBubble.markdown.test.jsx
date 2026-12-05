@@ -42,7 +42,7 @@ describe("MessageBubble markdown rendering", () => {
     });
     const em = container.querySelector("em");
     expect(em?.textContent).toBe("tucks a strand of hair");
-    expect(em?.className).toBe(ROLEPLAY_ACTION_CLASS);
+    expect(em?.className).toContain(ROLEPLAY_ACTION_CLASS);
     expect(container.querySelector("code")?.textContent).toBe("code");
     const link = container.querySelector("a");
     expect(link?.getAttribute("href")).toBe("https://example.com");

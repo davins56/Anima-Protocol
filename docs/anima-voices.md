@@ -122,6 +122,10 @@ The shared reply-format rule applies to built-in and custom companions in solo,
 group, Continue, and local/hosted/legacy prompt paths:
 
 - Actions use single asterisks: `*rests a hand on the rail*`.
+  On screen, an action of two or more words is shown in italics inside
+  parentheses, `(rests a hand on the rail)`. The brackets are CSS only
+  (`roleplay-action-parens`), so the stored text, copy and Voice are unchanged,
+  and Voice still skips actions. One-word `*emphasis*` stays plain italics.
 - Narrative character thoughts use parentheses: `(I hope the storm passes.)`.
 - Ordinary speech is unquoted. Quotation marks are for actual quotations.
 

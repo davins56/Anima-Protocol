@@ -6,6 +6,22 @@
  */
 export const ROLEPLAY_ACTION_CLASS = "text-primary/70 opacity-75";
 
+/** Adds "( )" around an action on screen (CSS only; text and voice unchanged). */
+export const ROLEPLAY_ACTION_PARENS_CLASS = "roleplay-action-parens";
+
+/**
+ * Class for an italic span. Actions (two or more words) are shown in
+ * parentheses, like "(laughs softly)". A one-word *emphasis* and an action the
+ * companion already wrote as *(laughs)* are left alone.
+ * @param {unknown} text
+ * @returns {string}
+ */
+export function roleplayActionClass(text) {
+  const t = String(text ?? "").trim();
+  if (!t || /^\(.*\)$/s.test(t) || t.split(/\s+/).length < 2) return ROLEPLAY_ACTION_CLASS;
+  return `${ROLEPLAY_ACTION_CLASS} ${ROLEPLAY_ACTION_PARENS_CLASS}`;
+}
+
 /**
  * Allow only http(s), mailto, tel, and relative/hash URLs.
  * Rejects javascript:, data:, vbscript:, file:, and protocol-relative URLs.
