@@ -149,11 +149,13 @@ const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
 export function startOfChronicleDay(dateKey: string, timeZone = DEFAULT_CHRONICLE_TIMEZONE): Date {
-  // Interpret YYYY-MM-DD as midnight in the given zone. Every zone's local
-  // midnight for that date falls within 14 hours of UTC noon on that date.
-  const probe = Date.parse(`${dateKey}T12:00:00.000Z`);
-  const start = probe - 14 * HOUR_MS;
-  const end = probe + 14 * HOUR_MS;
+  // Interpret YYYY-MM-DD as midnight in the given zone. Offsets run from
+  // UTC-12 to UTC+14, so local midnight falls between 14 hours before and
+  // 12 hours after UTC midnight of that date. (The old window was centred on
+  // UTC noon and missed midnight for every zone east of UTC+2.)
+  const midnightUtc = Date.parse(`${dateKey}T00:00:00.000Z`);
+  const start = midnightUtc - 14 * HOUR_MS;
+  const end = midnightUtc + 14 * HOUR_MS;
   // Hour steps find the first whole hour already on the target date, then
   // minute steps over the hour before it find the exact flip (zones with
   // :30 / :45 offsets). About 90 probes instead of ~1700.

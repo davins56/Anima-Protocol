@@ -1,7 +1,8 @@
 /**
  * Journals written while the app is closed: the Cloudflare crons must open
  * their own DB scope, the dream cron must create its tables, and the
- * chronicle day math must stay cheap and exact. Pure — no Postgres.
+ * chronicle day math must stay cheap and exact. Source and date checks
+ * only; no test here queries the database.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -10,15 +11,12 @@ import {
   startOfChronicleDay,
 } from "../src/lib/chronicles/compileChronicles";
 
-/** The old minute-by-minute search, kept as the reference answer. */
-function bruteStartOfDay(dateKey: string, timeZone: string): Date {
-  const probe = Date.parse(`${dateKey}T12:00:00.000Z`);
-  const t = new Date(probe - 14 * 3600e3);
-  t.setUTCMinutes(0, 0, 0);
-  for (let ms = t.getTime(); ms <= probe + 14 * 3600e3; ms += 60e3) {
-    if (chronicleDateFor(new Date(ms), timeZone) === dateKey) return new Date(ms);
-  }
-  return new Date(`${dateKey}T00:00:00.000Z`);
+/** True when `at` is the first minute of `dateKey` in `zone`. */
+function isLocalMidnight(at: Date, dateKey: string, zone: string): boolean {
+  return (
+    chronicleDateFor(at, zone) === dateKey &&
+    chronicleDateFor(new Date(at.getTime() - 60e3), zone) !== dateKey
+  );
 }
 
 describe("chronicle day math", () => {
@@ -26,28 +24,38 @@ describe("chronicle day math", () => {
     "UTC",
     "America/New_York",
     "America/Los_Angeles",
+    "America/St_Johns",
+    "Pacific/Pago_Pago",
+    "Europe/Berlin",
     "Asia/Kolkata",
     "Asia/Kathmandu",
+    "Asia/Tokyo",
+    "Australia/Sydney",
     "Australia/Lord_Howe",
+    "Pacific/Auckland",
+    "Pacific/Chatham",
     "Pacific/Kiritimati",
-    "Pacific/Pago_Pago",
-    "America/St_Johns",
   ];
-  const days = ["2026-03-08", "2026-03-29", "2026-11-01", "2026-12-05", "2026-04-05"];
+  const days = ["2026-03-08", "2026-03-29", "2026-04-05", "2026-10-04", "2026-11-01", "2026-12-05"];
 
-  it("matches the minute-by-minute search in every zone", () => {
+  it("finds the exact local midnight in every zone, east and west", () => {
     for (const zone of zones) {
       for (const day of days) {
-        expect(startOfChronicleDay(day, zone).toISOString(), `${zone} ${day}`).toBe(
-          bruteStartOfDay(day, zone).toISOString(),
-        );
+        const at = startOfChronicleDay(day, zone);
+        expect(isLocalMidnight(at, day, zone), `${zone} ${day} -> ${at.toISOString()}`).toBe(true);
       }
     }
   });
 
-  it("finds New York midnight", () => {
+  it("finds New York, Sydney and Kiritimati midnight", () => {
     expect(startOfChronicleDay("2026-12-05", "America/New_York").toISOString()).toBe(
       "2026-12-05T05:00:00.000Z",
+    );
+    expect(startOfChronicleDay("2026-12-05", "Australia/Sydney").toISOString()).toBe(
+      "2026-12-04T13:00:00.000Z",
+    );
+    expect(startOfChronicleDay("2026-12-05", "Pacific/Kiritimati").toISOString()).toBe(
+      "2026-12-04T10:00:00.000Z",
     );
   });
 });
@@ -65,7 +73,11 @@ describe("cron wiring", () => {
   it("dream cron creates missing dream tables before giving up", () => {
     const layer = readFileSync(new URL("../src/lib/dreams/dreamLayer.ts", import.meta.url), "utf8");
     const cycle = layer.slice(layer.indexOf("export async function runDreamCycle"));
-    expect(cycle).toContain("await ensureDreamJournalSchema()");
+    const missing = cycle.slice(cycle.indexOf("if (!isMissingDreamSchema(err)) throw err;"));
+    const ensureAt = missing.indexOf("ensureDreamJournalSchema()");
+    const retryAt = missing.indexOf("candidates = await findDreamCandidates(cfg)");
+    expect(ensureAt).toBeGreaterThan(-1);
+    expect(retryAt).toBeGreaterThan(ensureAt);
   });
 
   it("chronicles only load messages from the lookback window", () => {

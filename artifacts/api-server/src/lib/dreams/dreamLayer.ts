@@ -194,7 +194,10 @@ export async function runDreamCycle(cfg = dreamConfig()): Promise<DreamRunSummar
     // (idempotent) and try once more. memory_events is not created here: with
     // no memory core there is nothing to dream over yet.
     try {
-      await ensureDreamJournalSchema();
+      // A journal-page request can be creating the same tables right now;
+      // the loser of that race sees duplicate_object. A second pass finds
+      // everything in place.
+      await ensureDreamJournalSchema().catch(() => ensureDreamJournalSchema());
       candidates = await findDreamCandidates(cfg);
     } catch (retryErr) {
       if (isMissingDreamSchema(retryErr)) {
