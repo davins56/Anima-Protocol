@@ -76,6 +76,10 @@ with `ctx.waitUntil`, on the background model `ANIMA_WORKERS_AI_BACKGROUND_MODEL
    one short first-person "Today…" entry is written as a `BookOfEcho` entity
    after 6 messages and then every 10 new ones (`through_seq` on the entry).
    This replaced a client sidecar call that production always skipped.
+   On the same cadence, for any companion, a `MoodReading` entity records the
+   user's mood (palette of the Insights page), intensity 1–10, optional
+   `breakthrough` / `shadow-work` tags and a short note (`moodReading.ts`);
+   `/insights` shows them next to manual check-ins.
 10. **Fact extraction** (`userFacts.ts`, `postTurn.ts`): one JSON-only call
    per turn (skipped for lines under 4 words). It stores up to 6 durable
    facts as `memory_events` `note` rows with `payload.kind = "user_fact"`. An
