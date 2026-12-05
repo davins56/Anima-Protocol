@@ -1,5 +1,6 @@
 // @ts-check
 import VesselPortrait from "@/components/vessel/VesselPortrait";
+import { actMoodFor } from "@/lib/actTags";
 import AffectCue from "@/components/chat/AffectCue";
 import { useEmotionCues } from "@/components/chat/EmotionCuesContext";
 
@@ -13,7 +14,7 @@ import { useEmotionCues } from "@/components/chat/EmotionCuesContext";
  *   onAvatarClick?: (character: { id: string, name: string }) => void,
  * }} props
  */
-export default function TalkHeaderSummary({ session, characters = [], characterEmotions, onAvatarClick }) {
+export default function TalkHeaderSummary({ session, characters = [], characterEmotions, onAvatarClick, actExpression = null }) {
   const isGroup = session?.mode === "group";
   const charIds = isGroup
     ? session.group_character_ids || []
@@ -60,9 +61,9 @@ export default function TalkHeaderSummary({ session, characters = [], characterE
           <VesselPortrait
             characterId={primaryChar.id}
             name={primaryChar.name}
-            mood={characterEmotions?.[primaryChar.id]?.emotion}
+            mood={actMoodFor(actExpression, primaryChar.id) || characterEmotions?.[primaryChar.id]?.emotion}
             intensity={characterEmotions?.[primaryChar.id]?.intensity}
-            dims={primaryCue?.dims || undefined}
+            dims={actMoodFor(actExpression, primaryChar.id) ? undefined : primaryCue?.dims || undefined}
             fallback={
               primaryChar.avatar_url ? (
                 <img src={primaryChar.avatar_url} alt={primaryChar.name} className="w-full h-full object-cover" />

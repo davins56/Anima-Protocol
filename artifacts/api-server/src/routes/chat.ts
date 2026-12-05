@@ -12,6 +12,7 @@ import {
   type SceneTurnStart,
 } from "../lib/scenes/scenePlanStore";
 import { StageMarkerFilter, extractStageMarkers, type StageMarker } from "../lib/scenes/scenePlan";
+import { ACT_TAG_MAX, ActTagFilter, extractActTags, replyKeepsStreamedOpening, stripActTags, type ActSegment } from "../lib/actTags";
 import {
   heardByCharacter,
   historyForCharacter,
@@ -3123,6 +3124,8 @@ router.post("/messages", async (req, res) => {
   if (sceneTurn?.frame) writeSse(res, { scene_plan: sceneTurn.frame });
   // Stage markers are held back across chunks and never shown (M9).
   const stageFilter = sceneTurn?.frame ? new StageMarkerFilter() : null;
+  // ACT tags (`<|ACT {…}|>`) never reach the bubble or the stored reply.
+  const actFilter = new ActTagFilter();
   let clientLeft: () => boolean = () => false;
   const clientWatch = watchClientLeave(res);
   clientLeft = clientWatch.left;
@@ -3961,9 +3964,32 @@ router.post("/messages", async (req, res) => {
     else telemetry.markFirstToken();
     sse.markStreaming();
     telemetry.markVisibleDelta(delta);
-    const shown = stageFilter ? stageFilter.push(delta) : delta;
+    const segments = actFilter.push(delta);
+    if (!segments.length) {
+      // Empty first-token frame, or text held back as a possible ACT tag.
+      if (!delta) writeVisible(delta);
+      return;
+    }
+    writeActSegments(segments);
+  };
+  // Stage markers come off after ACT tags; only text goes through them.
+  let streamedVisible = "";
+  // Characters the person has actually been shown (after stage markers).
+  let shownLength = 0;
+  const writeVisible = (text: string) => {
+    streamedVisible += text;
+    const shown = stageFilter ? stageFilter.push(text) : text;
+    shownLength += shown.length;
     if (stageFilter && !shown) return;
     writeSse(res, { content: shown });
+  };
+  // `{ act }` frames go out in order with the text, so the client changes
+  // the companion's face on the sentence the tag stood before.
+  const writeActSegments = (segments: ActSegment[]) => {
+    for (const segment of segments) {
+      if ("act" in segment) writeSse(res, { act: { ...segment.act, at: shownLength } });
+      else writeVisible(segment.text);
+    }
   };
   const emitReasoning = () => writeSse(res, { status: "thinking" });
   const freeTierCascade = usesFreeTierOpenBudget();
@@ -4348,7 +4374,9 @@ router.post("/messages", async (req, res) => {
           }
           held += delta;
           if (cutReason || suppressFourthWall) return;
-          const visible = held.trim();
+          // Guards judge the words, not a leading ACT tag (or one still open).
+          const visible = stripActTags(held).trim();
+          if (visible.startsWith("<|") && visible.length < ACT_TAG_MAX) return;
           // Stop before the 40-character repeat window. "You are Natasha"
           // is already the bug, and the droplet has one slot.
           if (!crisisTurn && isRoleSwapReply(visible, activeChar?.name)) {
@@ -4400,7 +4428,7 @@ router.post("/messages", async (req, res) => {
           }) || fullResponse;
       }
       if (localHost && !flushed && !cutReason && held && !fullResponse) {
-        fullResponse = held;
+        fullResponse = stripActTags(held);
       }
       const mainSettled = fullResponse;
       const mainPartial =
@@ -4415,7 +4443,7 @@ router.post("/messages", async (req, res) => {
       const copiedReply = crisisTurn
         ? null
         : matchingRepeatedReply(fullResponse, priorReplies) ||
-          (cutReason === "repeat" ? matchingRepeatedReply(held, priorReplies) : null);
+          (cutReason === "repeat" ? matchingRepeatedReply(stripActTags(held), priorReplies) : null);
       const repeated =
         !crisisTurn &&
         (Boolean(copiedReply) ||
@@ -4425,7 +4453,7 @@ router.post("/messages", async (req, res) => {
           (Boolean(personaGuard) && echoesRecentReply(fullResponse, priorReplies.slice(-4), 0.85)));
       const stockLine =
         !crisisTurn &&
-        (cutReason === "stock" || replyIsStock(fullResponse) || replyIsStock(held));
+        (cutReason === "stock" || replyIsStock(fullResponse) || replyIsStock(stripActTags(held)));
       const fourthWall =
         replyBreaksFourthWall(fullResponse) && fourthWallRetryOpen();
       const swapped =
@@ -4433,7 +4461,7 @@ router.post("/messages", async (req, res) => {
         localHost &&
         (cutReason === "role_swap" ||
           isRoleSwapReply(fullResponse, activeChar?.name) ||
-          isRoleSwapReply(held, activeChar?.name));
+          isRoleSwapReply(stripActTags(held), activeChar?.name));
       let otherWorkQueued = false;
       const wantsExtra =
         (repeated || stockLine || fourthWall || swapped) &&
@@ -4561,7 +4589,7 @@ router.post("/messages", async (req, res) => {
         const unresolvedStock =
           replyIsStock(fullResponse) ||
           (cutReason === "stock" &&
-            replyIsStock(held) &&
+            replyIsStock(stripActTags(held)) &&
             !String(fullResponse || "").trim());
         if (unresolvedStock) {
           fullResponse = stockDeflection();
@@ -4573,7 +4601,7 @@ router.post("/messages", async (req, res) => {
           (isRoleSwapReply(fullResponse, activeChar?.name) ||
             (cutReason === "role_swap" &&
               !String(fullResponse || "").trim() &&
-              isRoleSwapReply(held, activeChar?.name)));
+              isRoleSwapReply(stripActTags(held), activeChar?.name)));
         if (unresolvedSwap) {
           fullResponse = stockDeflection();
           flushed = false;
@@ -4610,6 +4638,17 @@ router.post("/messages", async (req, res) => {
     // same ones), then the check. A reply that was only markers is a valid
     // marker-only turn: `done.visible: ""` plus its scene_event rows. The
     // stream filter's markers count too, in case the settled text lost them.
+    writeActSegments(actFilter.finish());
+    const settled = extractActTags(fullResponse);
+    fullResponse = settled.visible;
+    // A guard replaced the streamed reply (regenerate or deflection) without
+    // streaming it: the old expressions belong to text the person will not
+    // keep, so clear them and show the replacement's opening expression.
+    if (!replyKeepsStreamedOpening(fullResponse, streamedVisible)) {
+      if (actFilter.acts.length) writeSse(res, { act_clear: true });
+      const opening = settled.acts[0];
+      if (opening) writeSse(res, { act: { ...opening, at: 0 } });
+    }
     let stageMarkers: StageMarker[] = [];
     if (stageFilter) {
       const tail = stageFilter.finish();

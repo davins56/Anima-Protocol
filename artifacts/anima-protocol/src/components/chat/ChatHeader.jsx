@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { actMoodFor } from "@/lib/actTags";
 import { ChevronLeft, Zap, BookText, Check, Loader, BookOpen, Sparkles, Palette, ScrollText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { animaClient } from "@/api/animaClient";
@@ -21,7 +22,7 @@ import {
   llmDisplayTitle,
 } from "@/lib/llmProviderLabel";
 
-export default function ChatHeader({ session, characters, mood, moodIntensity, characterEmotions, onToggleDeepMode, onToggleStoryMode, storyModeOn, onAvatarClick, llmProvider, llmBrand, replying = false, speaking = false }) {
+export default function ChatHeader({ session, characters, mood, moodIntensity, actExpression = null, characterEmotions, onToggleDeepMode, onToggleStoryMode, storyModeOn, onAvatarClick, llmProvider, llmBrand, replying = false, speaking = false }) {
   const navigate = useNavigate();
   const [summarizing, setSummarizing] = useState(false);
   const [summarized, setSummarized] = useState(false);
@@ -33,6 +34,9 @@ export default function ChatHeader({ session, characters, mood, moodIntensity, c
   // Each companion's own felt state, easing back toward her baseline while quiet.
   const shownEmotions = useDriftingEmotions(characterEmotions);
   const primaryEmotion = primaryChar?.id ? shownEmotions?.[primaryChar.id] : null;
+  // ACT tag on the sentence being shown: a short-lived expression that wins
+  // over the settled felt state for this companion.
+  const actMood = actMoodFor(actExpression, primaryChar?.id);
   const activeAt = useMemo(() => latestActivityAt(session?.messages), [session?.messages]);
   // #765 (ANIMA_EMOTIONS): with the flag on, the label/number felt-state row
   // and the mood chip give way to a soft cue. Off, nothing below changes.
@@ -144,9 +148,9 @@ export default function ChatHeader({ session, characters, mood, moodIntensity, c
           <VesselPortrait
             characterId={primaryChar.id}
             name={primaryChar.name}
-            mood={primaryEmotion?.emotion}
+            mood={actMood || primaryEmotion?.emotion}
             intensity={primaryEmotion?.intensity}
-            dims={primaryCue?.dims || undefined}
+            dims={actMood ? undefined : primaryCue?.dims || undefined}
             speaking={speaking}
             fallback={
               primaryChar.avatar_url ? (
@@ -267,7 +271,7 @@ export default function ChatHeader({ session, characters, mood, moodIntensity, c
               })}
             </div>
           )}
-          {!cuesOn && !isGroup && mood && <MoodIndicator mood={mood} intensity={moodIntensity} />}
+          {!isGroup && (actMood || (!cuesOn && mood)) && <MoodIndicator mood={actMood || mood} intensity={moodIntensity} />}
           {!isGroup && primaryChar?.id && (
             <MemoryHealth
               characterId={primaryChar.id}

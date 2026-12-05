@@ -9,6 +9,7 @@ import storageRouter from "./storage";
 import pdfRouter from "./pdf";
 import chatRouter from "./chat";
 import chatClientFailureRouter from "./chatClientFailure";
+import turnEndRouter from "./turnEnd";
 import llmWarmRouter from "./llmWarm";
 import intimacyRouter from "./intimacy";
 import operatorModelRouter from "./operatorModel";
@@ -53,6 +54,7 @@ router.use(characterImageRouter);
 router.use(battleModelsRouter);
 // Before the chat router so a failure report does not wait on schema setup.
 router.use("/chat/client-failure", chatClientFailureRouter);
+router.use("/chat/turn-end", turnEndRouter);
 router.use("/chat", chatRouter);
 router.use("/llm", llmWarmRouter);
 router.use("/intimacy", intimacyRouter);

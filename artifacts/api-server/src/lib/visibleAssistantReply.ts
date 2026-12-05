@@ -5,6 +5,7 @@
  * unclosed `<think>`-only text with no post-think answer. Waiting for
  * `</think>` hides the only usable tokens and leaves an empty bubble.
  */
+import { stripActTags } from "./actTags";
 
 const CLOSED_THINK_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>/gi;
 const UNCLOSED_THINK_RE = /<think(?:ing)?\b[^>]*>[\s\S]*$/i;
@@ -34,17 +35,24 @@ export function visibleAssistantReply(
   return inners.join("\n\n");
 }
 
-/** Canonical visible text for a finished turn. Never waits for `</think>`. */
-export function finalizeAssistantReply(
-  ...parts: Array<string | null | undefined>
-): string {
+function finalizeRaw(parts: Array<string | null | undefined>, stripActs: boolean): string {
   for (const part of parts) {
-    const visible = visibleAssistantReply(part || "", {
-      allowThinkFallback: true,
-    }).trim();
+    const text = stripActs ? stripActTags(part || "") : part || "";
+    const visible = visibleAssistantReply(text, { allowThinkFallback: true }).trim();
     if (visible) return visible;
   }
   return "";
+}
+
+/**
+ * Canonical visible text for a finished turn. Never waits for `</think>`.
+ * ACT expression tags come off, so every reply guard (repeat, stock line,
+ * role swap) judges the words the person will see.
+ */
+export function finalizeAssistantReply(
+  ...parts: Array<string | null | undefined>
+): string {
+  return finalizeRaw(parts, true);
 }
 
 const SENTENCE_END_RE = /[.!?…]["'”’)\]*_~]*(?=\s|$)/g;
@@ -222,7 +230,10 @@ export function createVisibleReplyFilter() {
       return "";
     },
     finish(): { visible: string; emitted: string } {
-      const next = finalizeAssistantReply(raw);
+      // Compare like with like: the streamed deltas still carry ACT tags
+      // (the route's ActTagFilter removes them), so the tail is computed on
+      // the raw text, or a tagged reply would be emitted a second time.
+      const next = finalizeRaw([raw], false);
       let extra = "";
       if (next.startsWith(emittedVisible)) {
         extra = next.slice(emittedVisible.length);

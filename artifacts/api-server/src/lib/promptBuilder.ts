@@ -15,6 +15,7 @@
 
 import { builtInIdentityLock, canonicalCompanionName, isPreinstalledCharacter } from "./companions/builtIn";
 import { readRuntimeEnv } from "./cloudflareEnv";
+import { actTagGuidance } from "./actTags";
 import { creativeFreedomPrompt } from "./chatStyle";
 import { dialogueTurnNote, DIALOGUE_PATTERN_NOTE } from "./dialogueVariety";
 import { acceptedIdentityLines } from "./identityProposals";
@@ -1446,6 +1447,7 @@ function localCompanionSections(params: PromptBuilderParams): LocalCompanionSect
     uncensoredToneBlock,
     TURN_TAKING,
     REPLY_FORMAT_GUIDANCE,
+    actTagGuidance(),
     LANGUAGE_QUALITY,
     params.mind ? CHARACTER_CANDOR : "",
     identityRuleFor(mainChar ? [mainChar] : characters, Boolean(params.mind)),
@@ -2991,6 +2993,7 @@ ${sceneExcerpt}
       { rank: 60, text: groupInstruction },
       { rank: 110, text: TURN_TAKING },
       { rank: 110, text: REPLY_FORMAT_GUIDANCE },
+      { rank: 100, text: actTagGuidance() },
       { rank: 80, text: dialogueNoteFor(params) },
       { rank: 110, text: LANGUAGE_QUALITY },
       { rank: 110, text: CHARACTER_CANDOR },
