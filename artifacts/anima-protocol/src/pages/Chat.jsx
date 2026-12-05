@@ -300,6 +300,7 @@ import SystemDisclosure from "@/components/chat/SystemDisclosure";
 import ScenePanel from "@/components/chat/ScenePanel";
 import { SITUATIONAL_SCENE_OFF, SituationalSceneContext } from "@/components/chat/SituationalSceneContext";
 import { useSituationalScene } from "@/hooks/useSituationalScene";
+import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
 import {
   blockedFromServer,
   blockedNotice,
@@ -814,7 +815,7 @@ export default function Chat() {
       // and prompt building even if bootstrap seeding raced auth.
       loadCharacters({ retrySeed: true });
       // Preload ElevenLabs voices in background
-      animaClient.functions.invoke('elevenLabsVoices', {}).catch(() => {});
+      fetchElevenLabsVoices();
       animaClient.auth.me().then((me) => {
         if (me?.settings?.chat_bg_theme) setBgTheme(me.settings.chat_bg_theme);
         if (me?.settings?.chat_bg_image) setBgImage(me.settings.chat_bg_image);

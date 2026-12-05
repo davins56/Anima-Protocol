@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { animaClient } from "@/api/animaClient";
+import { fetchElevenLabsVoices } from "@/lib/voice/elevenLabsVoices";
 import { Volume2, Loader, CheckCircle2, Play } from "lucide-react";
 
 export default function VoicePicker({ value, onChange }) {
   const [voices, setVoices] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [previewingId, setPreviewingId] = useState(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -13,8 +14,12 @@ export default function VoicePicker({ value, onChange }) {
   useEffect(() => {
     if (!open || voices.length > 0) return;
     setLoading(true);
-    animaClient.functions.invoke("elevenLabsVoices", {})
-      .then((res) => setVoices(res.data?.voices || []))
+    setLoadError(null);
+    fetchElevenLabsVoices()
+      .then(({ voices: list, error }) => {
+        setVoices(list);
+        setLoadError(error);
+      })
       .finally(() => setLoading(false));
   }, [open]);
 
@@ -77,6 +82,11 @@ export default function VoicePicker({ value, onChange }) {
               </div>
             ) : (
               <>
+                {loadError && (
+                  <p data-testid="voice-picker-error" role="alert" className="px-3 py-2 font-mono text-[10px] text-red-300/80">
+                    Couldn&apos;t load ElevenLabs voices: {loadError}
+                  </p>
+                )}
                 {/* No voice option */}
                 <button
                   type="button"

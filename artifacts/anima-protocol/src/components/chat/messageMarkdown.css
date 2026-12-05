@@ -160,3 +160,12 @@
 .message-md .token-deleted {
   color: hsl(var(--destructive));
 }
+
+/* Roleplay actions show in parentheses: *laughs softly* -> (laughs softly).
+   Pseudo-elements keep the text itself, copy and voice unchanged. */
+.roleplay-action-parens::before {
+  content: "(";
+}
+.roleplay-action-parens::after {
+  content: ")";
+}

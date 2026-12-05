@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import MessageCodeBlock from "./MessageCodeBlock";
 import {
-  ROLEPLAY_ACTION_CLASS,
+  roleplayActionClass,
   prepareStreamingMarkdown,
   remarkRehypeMathHandlers,
   sanitizeHref,
@@ -92,7 +92,7 @@ const markdownComponents = {
   h4: ({ children }) => <h4 className="md-heading md-h4">{children}</h4>,
   h5: ({ children }) => <h5 className="md-heading md-h5">{children}</h5>,
   h6: ({ children }) => <h6 className="md-heading md-h6">{children}</h6>,
-  em: ({ children }) => <em className={ROLEPLAY_ACTION_CLASS}>{children}</em>,
+  em: ({ children }) => <em className={roleplayActionClass(nodeText(children))}>{children}</em>,
   strong: ({ children }) => <strong className="font-semibold text-primary/90">{children}</strong>,
   a: ({ href, children }) => {
     const safe = sanitizeHref(href);
