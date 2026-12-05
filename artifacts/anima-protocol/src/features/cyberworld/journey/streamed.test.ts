@@ -5,7 +5,7 @@ import { SPRAWL_AREA_ID, SPRAWL_HOME_PORTAL, SPRAWL_SEED } from "../districts/ar
 import { isWalkable } from "../collision";
 import { MOCK_ANIMAS } from "../mockAnimas";
 import { initTraveller, tickTraveller, type Traveller } from "./journeys";
-import { isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
+import { dropUnloadedPlan, isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
 import { destinationsFor } from "./choose";
 import type { Area } from "../layout";
 
@@ -89,5 +89,18 @@ describe("residents in the streamed Sprawl", () => {
       }
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("drops a plan whose Sprawl destination has unloaded, and keeps one that is still loaded", () => {
+    const l0 = live(0, 0);
+    const t = resident();
+    const dest = destinationsFor(withLiveArea(world, l0).areas, t).find((d) => d.id.startsWith("d1_0:"))!;
+    const walking = { ...t, areaId: SPRAWL_AREA_ID, pos: registry.spawn as [number, number], mode: "travel" as const, resume: "travel" as const, route: [dest.point], plan: { destination: dest, activity: "x", reason: "y", motive: "curiosity" as const, score: 1, topic: null } };
+    expect(dropUnloadedPlan(withLiveArea(world, l0), walking, T0)).toBe(walking);
+    // The player has walked far east: district 1,0 is no longer part of the live area.
+    const dropped = dropUnloadedPlan(withLiveArea(world, live(5, 0)), walking, T0);
+    expect(dropped.plan).toBeNull();
+    expect(dropped.route).toEqual([]);
+    expect(dropped.mode).toBe("activity");
   });
 });

@@ -13,7 +13,7 @@ import { initTraveller, releaseAt, statusLine, tickTraveller, type JourneyMode, 
 import { recordGift } from "../market/gift";
 import { backendJourneySink, journeyInterests } from "./api";
 import type { ActiveErrand } from "../errands/activeErrands";
-import { isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
+import { dropUnloadedPlan, isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
 import { localStorageSink, multiSink, type JourneyEvent, type JourneySink } from "./log";
 
 const FINE_MS = 250;
@@ -93,6 +93,7 @@ export function useJourneys({ world, animas, areaId, dayKey, telemetry, companio
         lastTick.set(t.id, now);
         // Residents whose ground has unloaded go home unseen.
         if (isStranded(tickWorld, t)) t = sendHome(tickWorld, t, now);
+        else t = dropUnloadedPlan(tickWorld, t, now);
         const r = tickTraveller(tickWorld, t, { now, dt: Math.min(5, (now - prevAt) / 1000), playerArea: here, playerPos: [p.x, p.z], hints: hints?.(t.id) ?? NO_HINTS, homeIds, errand: errands?.current.get(t.id) ?? null, allow });
         events.push(...r.events);
         return r.t;

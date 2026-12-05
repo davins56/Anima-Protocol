@@ -39,6 +39,19 @@ export function isStranded(world: World, t: Traveller): boolean {
   return !!area && !isWalkable(area, t.pos, 0.3);
 }
 
+/**
+ * A resident heading for a Sprawl spot that has since unloaded (the player
+ * walked on) drops that plan and chooses again, rather than following a stale
+ * route and logging an arrival at a place they never reached.
+ */
+export function dropUnloadedPlan(world: World, t: Traveller, now: number): Traveller {
+  const dest = t.plan?.destination;
+  if (!dest || dest.areaId !== SPRAWL_AREA_ID || t.areaId !== SPRAWL_AREA_ID) return t;
+  const area = world.areas.find((a) => a.id === SPRAWL_AREA_ID);
+  if (!area || isWalkable(area, dest.point, 0.3)) return t;
+  return { ...t, mode: "activity", resume: "activity", plan: null, route: [], via: null, anchor: t.pos, until: now };
+}
+
 /** Put a resident back at their homepage, as if they had walked home while nobody watched. */
 export function sendHome(world: World, t: Traveller, now: number): Traveller {
   const home = world.areas.find((a) => a.id === t.homeArea)?.zones.find((z) => z.id === t.homeZoneId);
