@@ -45,3 +45,19 @@ describe("streamChatReply onAct (ACT expression tags)", () => {
     expect(result.content).toBe("Hi there.");
   });
 });
+
+describe("streamChatReply act_clear", () => {
+  it("calls onAct(null) when the server replaced the streamed reply", async () => {
+    const seen = [];
+    await streamChatReply(
+      frames([
+        { act: { expression: "happy" } },
+        { content: "First try." },
+        { act_clear: true },
+        { done: true, visible: "Second try." },
+      ]),
+      { onAct: (act) => seen.push(act ? act.expression : null) },
+    );
+    expect(seen).toEqual(["happy", null]);
+  });
+});

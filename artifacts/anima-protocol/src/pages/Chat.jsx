@@ -3219,7 +3219,9 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
         // ACT tags: the server sends `{ act }` frames in order with the text.
         onAct: (act) => {
           if (openSessionIdRef.current && openSessionIdRef.current !== sendSessionId) return;
-          applyAct(act, activeChar?.id || activeSession.character_id || null);
+          // null: the server replaced the streamed reply; drop its expression.
+          if (!act) clearAct();
+          else applyAct(act, activeChar?.id || activeSession.character_id || null);
         },
         // #765: machine tags hidden chunk-safely; the early affect frame only tints.
         ...(emotionsOnForSend

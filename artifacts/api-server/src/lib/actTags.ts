@@ -261,3 +261,15 @@ export const ACT_TAG_GUIDANCE = `EXPRESSION TAGS: When my feeling visibly shifts
 export function actTagGuidance(): string {
   return actTagsEnabled() ? ACT_TAG_GUIDANCE : "";
 }
+
+/**
+ * Does the final reply still open with what was streamed? False means a
+ * guard swapped the reply out after the person saw (and the face showed)
+ * the first version.
+ */
+export function replyKeepsStreamedOpening(finalText: string, streamed: string): boolean {
+  const squash = (v: string) => String(v ?? "").replace(/\s+/g, " ").trim();
+  const head = squash(streamed).slice(0, 24);
+  if (!head) return true;
+  return squash(finalText).startsWith(head);
+}

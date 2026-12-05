@@ -102,3 +102,17 @@ describe("actTagGuidance", () => {
     expect(actTagGuidance()).toMatch(/<\|ACT/);
   });
 });
+
+describe("guards see the words, not the tags", () => {
+  it("finalizeAssistantReply drops ACT tags, so a leading tag cannot hide a role swap", async () => {
+    const { finalizeAssistantReply } = await import("../src/lib/visibleAssistantReply");
+    expect(finalizeAssistantReply('<|ACT {"expression":"happy"}|> You are Natasha.')).toBe("You are Natasha.");
+  });
+
+  it("replyKeepsStreamedOpening spots a replaced reply", async () => {
+    const { replyKeepsStreamedOpening } = await import("../src/lib/actTags");
+    expect(replyKeepsStreamedOpening("Oh! You came back. I missed you.", "Oh! You came back.")).toBe(true);
+    expect(replyKeepsStreamedOpening("Something else entirely.", "Oh! You came back.")).toBe(false);
+    expect(replyKeepsStreamedOpening("Anything", "")).toBe(true);
+  });
+});

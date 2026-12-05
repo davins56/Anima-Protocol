@@ -5,6 +5,7 @@
  * unclosed `<think>`-only text with no post-think answer. Waiting for
  * `</think>` hides the only usable tokens and leaves an empty bubble.
  */
+import { stripActTags } from "./actTags";
 
 const CLOSED_THINK_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>/gi;
 const UNCLOSED_THINK_RE = /<think(?:ing)?\b[^>]*>[\s\S]*$/i;
@@ -39,7 +40,9 @@ export function finalizeAssistantReply(
   ...parts: Array<string | null | undefined>
 ): string {
   for (const part of parts) {
-    const visible = visibleAssistantReply(part || "", {
+    // ACT expression tags come off first, so every reply guard (repeat,
+    // stock line, role swap) judges the words the person will see.
+    const visible = visibleAssistantReply(stripActTags(part || ""), {
       allowThinkFallback: true,
     }).trim();
     if (visible) return visible;

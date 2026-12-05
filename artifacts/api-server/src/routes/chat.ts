@@ -12,7 +12,7 @@ import {
   type SceneTurnStart,
 } from "../lib/scenes/scenePlanStore";
 import { StageMarkerFilter, extractStageMarkers, type StageMarker } from "../lib/scenes/scenePlan";
-import { ActTagFilter, stripActTags, type ActSegment } from "../lib/actTags";
+import { ACT_TAG_MAX, ActTagFilter, replyKeepsStreamedOpening, stripActTags, type ActSegment } from "../lib/actTags";
 import {
   heardByCharacter,
   historyForCharacter,
@@ -3973,7 +3973,9 @@ router.post("/messages", async (req, res) => {
     writeActSegments(segments);
   };
   // Stage markers come off after ACT tags; only text goes through them.
+  let streamedVisible = "";
   const writeVisible = (text: string) => {
+    streamedVisible += text;
     const shown = stageFilter ? stageFilter.push(text) : text;
     if (stageFilter && !shown) return;
     writeSse(res, { content: shown });
@@ -4369,7 +4371,9 @@ router.post("/messages", async (req, res) => {
           }
           held += delta;
           if (cutReason || suppressFourthWall) return;
-          const visible = held.trim();
+          // Guards judge the words, not a leading ACT tag (or one still open).
+          const visible = stripActTags(held).trim();
+          if (visible.startsWith("<|") && visible.length < ACT_TAG_MAX) return;
           // Stop before the 40-character repeat window. "You are Natasha"
           // is already the bug, and the droplet has one slot.
           if (!crisisTurn && isRoleSwapReply(visible, activeChar?.name)) {
@@ -4421,7 +4425,7 @@ router.post("/messages", async (req, res) => {
           }) || fullResponse;
       }
       if (localHost && !flushed && !cutReason && held && !fullResponse) {
-        fullResponse = held;
+        fullResponse = stripActTags(held);
       }
       const mainSettled = fullResponse;
       const mainPartial =
@@ -4436,7 +4440,7 @@ router.post("/messages", async (req, res) => {
       const copiedReply = crisisTurn
         ? null
         : matchingRepeatedReply(fullResponse, priorReplies) ||
-          (cutReason === "repeat" ? matchingRepeatedReply(held, priorReplies) : null);
+          (cutReason === "repeat" ? matchingRepeatedReply(stripActTags(held), priorReplies) : null);
       const repeated =
         !crisisTurn &&
         (Boolean(copiedReply) ||
@@ -4446,7 +4450,7 @@ router.post("/messages", async (req, res) => {
           (Boolean(personaGuard) && echoesRecentReply(fullResponse, priorReplies.slice(-4), 0.85)));
       const stockLine =
         !crisisTurn &&
-        (cutReason === "stock" || replyIsStock(fullResponse) || replyIsStock(held));
+        (cutReason === "stock" || replyIsStock(fullResponse) || replyIsStock(stripActTags(held)));
       const fourthWall =
         replyBreaksFourthWall(fullResponse) && fourthWallRetryOpen();
       const swapped =
@@ -4454,7 +4458,7 @@ router.post("/messages", async (req, res) => {
         localHost &&
         (cutReason === "role_swap" ||
           isRoleSwapReply(fullResponse, activeChar?.name) ||
-          isRoleSwapReply(held, activeChar?.name));
+          isRoleSwapReply(stripActTags(held), activeChar?.name));
       let otherWorkQueued = false;
       const wantsExtra =
         (repeated || stockLine || fourthWall || swapped) &&
@@ -4582,7 +4586,7 @@ router.post("/messages", async (req, res) => {
         const unresolvedStock =
           replyIsStock(fullResponse) ||
           (cutReason === "stock" &&
-            replyIsStock(held) &&
+            replyIsStock(stripActTags(held)) &&
             !String(fullResponse || "").trim());
         if (unresolvedStock) {
           fullResponse = stockDeflection();
@@ -4594,7 +4598,7 @@ router.post("/messages", async (req, res) => {
           (isRoleSwapReply(fullResponse, activeChar?.name) ||
             (cutReason === "role_swap" &&
               !String(fullResponse || "").trim() &&
-              isRoleSwapReply(held, activeChar?.name)));
+              isRoleSwapReply(stripActTags(held), activeChar?.name)));
         if (unresolvedSwap) {
           fullResponse = stockDeflection();
           flushed = false;
@@ -4633,6 +4637,11 @@ router.post("/messages", async (req, res) => {
     // stream filter's markers count too, in case the settled text lost them.
     writeActSegments(actFilter.finish());
     fullResponse = stripActTags(fullResponse);
+    // A guard replaced the streamed reply (regenerate or deflection): its
+    // expressions belong to text the person will not keep, so clear them.
+    if (actFilter.acts.length && !replyKeepsStreamedOpening(fullResponse, streamedVisible)) {
+      writeSse(res, { act_clear: true });
+    }
     let stageMarkers: StageMarker[] = [];
     if (stageFilter) {
       const tail = stageFilter.finish();

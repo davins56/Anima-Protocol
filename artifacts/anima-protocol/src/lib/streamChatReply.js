@@ -67,9 +67,10 @@ function rememberChatClientTrace(err, trace) {
  *
  * With `onAct` each `{ act }` frame (ACT expression tag, ANIMA_ACT_TAGS) is
  * handed over as `{ expression, duration, motion?, at }`, in order with the
- * text, so the caller can change the face on that sentence.
+ * text, so the caller can change the face on that sentence. `{ act_clear }`
+ * (a guard replaced the streamed reply) calls `onAct(null)`.
  *
- * @param {{ onDelta?: (accumulated: string) => void, onFirstToken?: (accumulated: string) => void, onStatus?: (event: object) => void, onAffect?: (frame: unknown) => void, stripTags?: boolean, stripStage?: boolean, onScene?: (frame: { scene_plan?: unknown, scene_event?: unknown }) => void, onTool?: (frame: unknown) => void, onAct?: (act: import("./actTags").Act) => void }} [hooks]
+ * @param {{ onDelta?: (accumulated: string) => void, onFirstToken?: (accumulated: string) => void, onStatus?: (event: object) => void, onAffect?: (frame: unknown) => void, stripTags?: boolean, stripStage?: boolean, onScene?: (frame: { scene_plan?: unknown, scene_event?: unknown }) => void, onTool?: (frame: unknown) => void, onAct?: (act: import("./actTags").Act | null) => void }} [hooks]
  */
 export async function streamChatReply(events, { onDelta, onFirstToken, onStatus, onAffect, stripTags = false, stripStage = false, onScene, onTool, onAct } = {}) {
   let content = "";
@@ -209,6 +210,13 @@ export async function streamChatReply(events, { onDelta, onFirstToken, onStatus,
           onTool(event.tool);
         } catch {
           // Tool cards are UI around the reply; they never break it.
+        }
+      }
+      if (onAct && !event?.done && event?.act_clear) {
+        try {
+          onAct(null);
+        } catch {
+          // Decoration only.
         }
       }
       if (onAct && !event?.done && event?.act) {
@@ -359,7 +367,7 @@ function defaultMintTurnId() {
  *   stripStage?: boolean,
  *   onScene?: (frame: { scene_plan?: unknown, scene_event?: unknown }) => void,
  *   onTool?: (frame: unknown) => void,
- *   onAct?: (act: import("./actTags").Act) => void,
+ *   onAct?: (act: import("./actTags").Act | null) => void,
  * }} args
  */
 export async function streamChatReplyWithTurnRetry({
