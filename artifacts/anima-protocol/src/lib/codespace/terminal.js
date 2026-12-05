@@ -13,7 +13,7 @@ import { isSessionPath } from "./projectModel";
 import { isSecretPath } from "./secretPaths";
 
 const HELP = [
-  "Virtual workspace terminal (not a real shell: no host, no network).",
+  "Virtual workspace terminal (not a real shell: no host, no installs; `run` uses the browser sandbox).",
   "  ls [dir]            list files in a folder",
   "  tree                show every file",
   "  cat <file>          print a file",

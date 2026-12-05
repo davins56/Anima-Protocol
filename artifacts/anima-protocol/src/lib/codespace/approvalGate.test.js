@@ -35,6 +35,10 @@ describe("approval gate", () => {
       expect(isSecretPath(p)).toBe(true);
     }
     for (const p of ["id_ecdsa", "id_dsa", "id_ed25519"]) expect(isSecretPath(p)).toBe(true);
+    for (const p of ["config/api_token.txt", "db-password.yml", "secrets.json", "app/.netrc", " .env ", "foo\\.env"]) {
+      expect(isSecretPath(p), p).toBe(true);
+    }
+    for (const p of ["src/tokenizer.js", "README.md", "src/passwordless.js"]) expect(isSecretPath(p), p).toBe(false);
     expect(isSecretPath("src/environment.js")).toBe(false);
   });
 });

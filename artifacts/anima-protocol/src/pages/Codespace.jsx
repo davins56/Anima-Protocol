@@ -586,7 +586,8 @@ export default function Codespace({ isRepoMode = false }) {
         setBottomTab("terminal");
         setTermLines((prev) => [...prev, { level: "cmd", text: `$ ${command}  (assistant, approved)` }].slice(-400));
         const res = await runTerminalLine(command);
-        setTermLines((prev) => [...prev, ...res.lines].slice(-400));
+        if (res.clear) setTermLines([]);
+        else setTermLines((prev) => [...prev, ...res.lines].slice(-400));
         return { ok: res.ok, output: res.lines.map((l) => l.text).join("\n").slice(0, 4000) };
       }
       default:
@@ -645,7 +646,7 @@ export default function Codespace({ isRepoMode = false }) {
     getFiles: () => filesRef.current,
     onAssistantMessage: (text) => appendAgentLog({ type: "msg", role: "assistant", content: text }),
     onToolEvent: (ev) => {
-      if (ev.status === "done") {
+      if (ev.status === "done" && ev.result?.error !== "user_denied") {
         appendAgentLog({ type: "tool", name: ev.name, detail: ev.args?.path || ev.args?.command || "" });
       }
     },

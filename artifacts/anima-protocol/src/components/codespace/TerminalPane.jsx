@@ -60,7 +60,7 @@ export default function TerminalPane({ lines, onCommand, onClear }) {
         <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] uppercase text-primary/60">
           <TerminalIcon className="w-3 h-3" /> Terminal · workspace only
         </span>
-        <button onClick={onClear} className="text-primary/40 hover:text-primary transition-colors" title="Clear terminal">
+        <button onClick={onClear} className="text-primary/40 hover:text-primary transition-colors" title="Clear terminal" aria-label="Clear terminal">
           <Trash2 className="w-3 h-3" />
         </button>
       </div>

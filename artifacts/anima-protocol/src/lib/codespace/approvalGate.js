@@ -70,7 +70,7 @@ export function approvalFor(name, args = {}, files = []) {
   if (name === "run_terminal") {
     const command = String(args.command || "");
     if (classifyCommand(command) === "read") return null;
-    return { kind: "terminal", title: "Run terminal command", detail: "Virtual workspace terminal (no host, no network)", preview: clip(command) };
+    return { kind: "terminal", title: "Run terminal command", detail: "Virtual workspace terminal (no host, no installs)", preview: clip(command) };
   }
   // Unknown tool: ask rather than guess.
   return { kind: "other", title: `Use tool ${name}`, detail: "", preview: JSON.stringify(args).slice(0, 400) };
