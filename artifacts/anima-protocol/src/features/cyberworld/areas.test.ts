@@ -7,10 +7,10 @@ import { MOCK_ANIMAS } from "./mockAnimas";
 const residents = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `a${i}`, name: `A${i}` }));
 
 describe("world registry", () => {
-  it("has a hub start area, a landing page and the Data Bazaar, one builder each", () => {
+  it("has a hub start area, a landing page, the Data Bazaar and the Neon Sprawl, one builder each", () => {
     const world = buildWorld(MOCK_ANIMAS);
     expect(world.start).toBe(HUB_AREA_ID);
-    expect(world.areas.map((a) => a.id)).toEqual([HUB_AREA_ID, LANDING_AREA_ID, "market"]);
+    expect(world.areas.map((a) => a.id)).toEqual([HUB_AREA_ID, LANDING_AREA_ID, "market", "sprawl"]);
     expect(AREA_BUILDERS).toHaveLength(world.areas.length);
   });
 

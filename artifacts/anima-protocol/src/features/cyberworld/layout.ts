@@ -79,6 +79,9 @@ export type WorldLayout = {
   spawn: Vec2;
 };
 
+/** A streamed area (the Neon Sprawl): the scene rebuilds the districts around the player from this. */
+export type StreamSpec = { seed: string; radius: number };
+
 export type Area = WorldLayout & {
   id: string;
   label: string;
@@ -86,6 +89,13 @@ export type Area = WorldLayout & {
   portals: Portal[];
   decor: AreaDecor[];
   theme: AreaTheme;
+  /**
+   * Extra walkways whose far end is outside this area (streamed districts: a bridge to the
+   * neighbour's gate). Used only to keep rooftop props off the approach and floor it as walkway.
+   */
+  corridors?: readonly { a: Vec2; b: Vec2; width: number }[];
+  /** Set on streamed areas; this Area then holds only the part around the origin (see districts/). */
+  stream?: StreamSpec;
 };
 
 export type World = { areas: Area[]; start: string };

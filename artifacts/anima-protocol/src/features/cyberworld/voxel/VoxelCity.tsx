@@ -181,14 +181,79 @@ function useDisposable<T extends { dispose: () => void }>(make: () => T, deps: u
   return v;
 }
 
+/**
+ * Textures and materials are identical for every VoxelCity, so all instances
+ * (the streamed Sprawl draws one per district) share one set. A reference
+ * count frees it when the last city unmounts.
+ */
+type CityMaterials = { wallMat: THREE.Material; floorMat: THREE.Material; plainMat: THREE.Material; glowMat: THREE.Material; dispose: () => void };
+let shared: CityMaterials | null = null;
+let sharedUsers = 0;
+
+function createCityMaterials(): CityMaterials {
+  const facade = makeFacade("anima-city", 0.26);
+  const floorTex = makeFloorTiles();
+  const wallMat = new THREE.MeshLambertMaterial({ map: facade.map, emissiveMap: facade.emissiveMap, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 1.6 });
+  const floorMat = new THREE.MeshLambertMaterial({ map: floorTex, vertexColors: true });
+  const plainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  return {
+    wallMat,
+    floorMat,
+    plainMat,
+    glowMat,
+    dispose: () => {
+      for (const m of [wallMat, floorMat, plainMat, glowMat]) m.dispose();
+      facade.map.dispose();
+      facade.emissiveMap.dispose();
+      floorTex.dispose();
+    },
+  };
+}
+
+function useSharedCityMaterials(): CityMaterials {
+  shared ??= createCityMaterials();
+  const mine = shared;
+  useEffect(() => {
+    sharedUsers++;
+    return () => {
+      sharedUsers--;
+      if (sharedUsers === 0 && shared === mine) {
+        mine.dispose();
+        shared = null;
+      }
+    };
+  }, [mine]);
+  return mine;
+}
+
 /* ── Component ────────────────────────────────────────────────────────── */
 
-export function VoxelCity({ area, accentFor, skylineCount, onFloorClick }: { area: Area; accentFor: (zone: Zone) => string; skylineCount: number; onFloorClick: (e: ThreeEvent<MouseEvent>) => void }) {
+type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
+
+export function VoxelCity({
+  area,
+  accentFor,
+  skylineCount,
+  onFloorClick,
+  clip,
+}: {
+  area: Area;
+  accentFor: (zone: Zone) => string;
+  skylineCount: number;
+  onFloorClick: (e: ThreeEvent<MouseEvent>) => void;
+  /** Keep only background towers fully inside this square (streamed districts, so neighbours never overlap). */
+  clip?: Bounds;
+}) {
   // Hub accent can change with the real-world tint, so key the build on it.
   const accentKey = area.zones.map((z) => accentFor(z)).join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps -- accentKey captures accentFor's output
   const vox = useMemo(() => buildVoxelArea(area, accentFor), [area, accentKey]);
-  const skyline = useMemo(() => [...buildSkyline(area, skylineCount), ...buildUnderCity(area)], [area, skylineCount]);
+  const skyline = useMemo(() => {
+    const all = [...buildSkyline(area, skylineCount), ...buildUnderCity(area)];
+    return clip ? all.filter((t) => t.x - t.w / 2 >= clip.minX && t.x + t.w / 2 <= clip.maxX && t.z - t.d / 2 >= clip.minZ && t.z + t.d / 2 <= clip.maxZ) : all;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clip is compared by value
+  }, [area, skylineCount, clip?.minX, clip?.maxX, clip?.minZ, clip?.maxZ]);
 
   const floorGeo = useDisposable(
     () =>
@@ -228,13 +293,7 @@ export function VoxelCity({ area, accentFor, skylineCount, onFloorClick }: { are
   const solidGeo = useDisposable(() => mergeBoxes(vox.solids), [vox]);
   const glowGeo = useDisposable(() => mergeBoxes([...vox.glows, ...skylineGlows(skyline)]), [vox, skyline]);
 
-  const facade = useMemo(() => makeFacade("anima-city", 0.26), []);
-  useEffect(() => () => (facade.map.dispose(), facade.emissiveMap.dispose()), [facade]);
-  const wallMat = useDisposable(() => new THREE.MeshLambertMaterial({ map: facade.map, emissiveMap: facade.emissiveMap, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 1.6 }), [facade]);
-  const floorTex = useDisposable(() => makeFloorTiles(), []);
-  const floorMat = useDisposable(() => new THREE.MeshLambertMaterial({ map: floorTex, vertexColors: true }), [floorTex]);
-  const plainMat = useDisposable(() => new THREE.MeshLambertMaterial({ vertexColors: true }), []);
-  const glowMat = useDisposable(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), []);
+  const { wallMat, floorMat, plainMat, glowMat } = useSharedCityMaterials();
 
   return (
     <group>

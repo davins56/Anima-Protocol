@@ -29,7 +29,10 @@ import { portalAt } from "./areas";
 import { footstepInterval } from "./audio";
 import { pathEndpoints, zoneEdgeDistance, type Area, type AreaDecor, type Portal, type Vec2, type WorldAnima, type Zone } from "./layout";
 import { NEON, roofZone } from "./voxel/voxel";
-import { STREET_Y, VoxelCity } from "./voxel/VoxelCity";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeBoxes, STREET_Y, VoxelCity } from "./voxel/VoxelCity";
+import { districtArea, districtBounds } from "./districts/districts";
+import { useStreamedArea } from "./districts/useStreamedArea";
 import { nearestTraveller, type Traveller } from "./journey/journeys";
 import { FeatureBoundary } from "./gl/FeatureBoundary";
 import { clampDpr, GL_TIERS, isIOSLike, type GLTier } from "./gl/glLadder";
@@ -96,6 +99,8 @@ type SceneProps = {
   glTier?: GLTier;
   /** Context lost and not restored: the host remounts on the next tier. */
   onGLLost?: (reason: string) => void;
+  /** Streamed areas (Neon Sprawl): called with the loaded part each time it changes, for the minimap. */
+  onStreamedArea?: (live: Area) => void;
   /** Live on-screen joystick / d-pad vector, camera-relative (x right, z forward). */
   touchMove: MutableRefObject<MoveInput>;
   /** On-screen RUN toggle (Shift does the same on a keyboard). */
@@ -395,6 +400,62 @@ function Walkway({ a, b, width, color, onFloorClick }: { a: Vec2; b: Vec2; width
           </mesh>
         ))}
       </group>
+    </group>
+  );
+}
+
+/**
+ * All walkways of a streamed area as two draw calls (solid parts, glowing rails).
+ * A 5x5 block of Sprawl districts has hundreds of walkways; as individual
+ * <Walkway>s each post and pulse would be its own mesh. Rebuilt when the loaded
+ * block changes (a few thousand boxes), no per-frame work, so no flowing pulses here.
+ */
+function StreamedWalkways({ area, onFloorClick }: { area: Area; onFloorClick: (e: ThreeEvent<MouseEvent>) => void }) {
+  const { solids, glows } = useMemo(() => {
+    const zones = new Map(area.zones.map((z) => [z.id, z]));
+    const solid: THREE.BufferGeometry[] = [];
+    const glow: THREE.BufferGeometry[] = [];
+    for (const path of area.paths) {
+      const ends = pathEndpoints(area, path);
+      if (!ends) continue;
+      const [a, b] = trimToEdges(ends[0], ends[1], zones.get(path.from), zones.get(path.to));
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const length = Math.hypot(dx, dz);
+      if (length < 0.01) continue;
+      const w = path.width;
+      const posts = Math.max(2, Math.floor(length / 1.5));
+      const boxes: { p: [number, number, number]; s: [number, number, number]; color: string }[] = [
+        { p: [0, -0.3, 0], s: [w + 0.3, 0.6, length], color: "#2A2250" },
+        { p: [0, -0.85, 0], s: [w * 0.5, 0.5, length], color: "#151028" },
+      ];
+      const rails: typeof boxes = [];
+      for (const side of [-1, 1]) {
+        const x = (side * (w + 0.2)) / 2;
+        for (let i = 0; i < posts; i++) boxes.push({ p: [x, 0.2, -length / 2 + ((i + 0.5) * length) / posts], s: [0.14, 0.4, 0.14], color: "#241C46" });
+        rails.push({ p: [x, 0.43, 0], s: [0.1, 0.06, length], color: path.color || zones.get(path.to)?.color || CYAN });
+      }
+      const place = new THREE.Matrix4().makeRotationY(Math.atan2(dx, dz)).setPosition((a[0] + b[0]) / 2, PLATFORM_Y, (a[1] + b[1]) / 2);
+      solid.push(mergeBoxes(boxes).applyMatrix4(place));
+      glow.push(mergeBoxes(rails).applyMatrix4(place));
+    }
+    const join = (gs: THREE.BufferGeometry[]) => {
+      const out = gs.length ? mergeGeometries(gs) : new THREE.BufferGeometry();
+      for (const g of gs) g.dispose();
+      return out;
+    };
+    return { solids: join(solid), glows: join(glow) };
+  }, [area]);
+  useEffect(() => () => solids.dispose(), [solids]);
+  useEffect(() => () => glows.dispose(), [glows]);
+  return (
+    <group>
+      <mesh geometry={solids} onClick={onFloorClick}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh geometry={glows}>
+        <meshBasicMaterial vertexColors toneMapped={false} />
+      </mesh>
     </group>
   );
 }
@@ -811,9 +872,12 @@ const CAMERA_FOV = 34;
 
 const SKYLINE_COUNT: Record<string, number> = { low: 60, medium: 120, high: 170 };
 
-function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier }: SceneProps & { quality: Quality }) {
+function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, telemetry, commands, onPortal, onStep, nearAnimaId, onNearChange, quality, tint, nodes, scanPulseAt = 0, companion, travellers, thoughts, playerStyle, glTier, onStreamedArea }: SceneProps & { quality: Quality }) {
   const player = useRef<THREE.Group>(null);
   const pos = useRef<Vec2>(spawn);
+  // Streamed areas swap in the districts around the player; everything below
+  // (collision, routes, portals, rendering) uses `area`, the loaded part.
+  const { live: area, districts } = useStreamedArea(base, spawn, pos, onStreamedArea);
   // Controller state: eased velocity, smoothed heading, ground speed for the body.
   const vel = useRef({ x: 0, z: 0 });
   const heading = useRef(Math.PI);
@@ -846,11 +910,14 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
     vel.current = { x: 0, z: 0 };
     heading.current = Math.PI;
     groundSpeed.current = 0;
-    armed.current = !portalAt(area, spawn);
+    armed.current = !portalAt(base, spawn);
     camera.position.set(spawn[0] + CAMERA_OFFSET[0], CAMERA_OFFSET[1], spawn[1] + CAMERA_OFFSET[2]);
     camera.lookAt(spawn[0], 1, spawn[1]);
     telemetry.current = { x: spawn[0], z: spawn[1], heading: Math.PI, moving: false };
-  }, [area, spawn, camera, telemetry]);
+    // Keyed on the area id and the spawn's values, not object identity: the world is rebuilt when
+    // the resident roster resolves, which must not teleport the player back to the arrival point.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- base and spawn are read once per arrival
+  }, [base.id, spawn[0], spawn[1], camera, telemetry]);
   const walkTo = (p: Vec2) => {
     route.current = planRoute(area, pos.current, p);
     let length = 0;
@@ -998,8 +1065,14 @@ function World({ area, spawn, animas, touchMove, touchRun, playerVessel, telemet
         <meshBasicMaterial color={haze} />
       </mesh>
 
-      <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
-      {area.paths.map((path) => {
+      {districts ? (
+        // One VoxelCity per district, keyed, so walking on only builds the new ones.
+        districts.map((d) => <VoxelCity key={d.key} area={districtArea(d, area.theme)} accentFor={accentFor} skylineCount={0} clip={districtBounds(d)} onFloorClick={onFloorClick} />)
+      ) : (
+        <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
+      )}
+      {districts && <StreamedWalkways area={area} onFloorClick={onFloorClick} />}
+      {!districts && area.paths.map((path) => {
         const ends = pathEndpoints(area, path);
         if (!ends) return null;
         const from = zonesById.get(path.from);

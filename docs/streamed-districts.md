@@ -1,0 +1,77 @@
+# Streamed districts (the Neon Sprawl)
+
+The Sprawl is the first part of the Cyberworld that loads in pieces as you walk.
+This note explains how it works and where to change things. Code lives in
+`artifacts/anima-protocol/src/features/cyberworld/districts/`.
+
+To try it, open `/cyberworld?area=sprawl`, or walk through the "Neon Sprawl" gate in the Central Plaza.
+
+## The idea in one paragraph
+
+A district is built from its grid coordinates and a seed string alone (the origin district also gets the portal home, which is passed in).
+A district is built from its grid coordinates and a seed string alone.
+Nothing about it is stored, so the game can build any district again at any time, and it always comes out the same.
+The scene keeps the 5×5 block of districts around the player (`LOAD_RADIUS = 2`), fewer near the edge of the world.
+When you walk into a new district, it builds the new row or column and drops the ones far behind.
+
+## The files
+
+| File | What it does |
+| --- | --- |
+| `districts.ts` | Pure data: `buildDistrict`, `composeSprawl`, `recentre`. No React, no three.js. |
+| `area.ts` | The Sprawl as a world area: id, seed, the portal back to the plaza. |
+| `useStreamedArea.ts` | React hook used by the scene. It watches the player and swaps districts in and out. |
+| `districts.test.ts` | Tests: same seed gives the same district, gates line up, every plaza can be reached. |
+
+## How one district is built (`buildDistrict`)
+
+1. Names, the plaza, blocks and props draw from one random generator seeded from `seed|district|cx|cz`, in order.
+   Colours use their own hash, `seed|color|cx|cz`, and gate offsets use the shared-border hash described below.
+   Keeping these inputs stable is why a district never changes between visits, and why changing one stream (say, adding a prop) doesn't reshuffle the others.
+2. **Plaza.** A rectangle near the middle, nudged a few units off-centre so the grid doesn't look like a grid.
+3. **Blocks.** One to three smaller rooftops in the corners, each joined to the plaza by a walkway (a `DataPath`).
+4. **Gates.** One small platform per side, `GATE_INSET` units in from the border. Gates are left out at the edge of the world (`WORLD_RADIUS`).
+5. **Decor.** A billboard with the district's name and two market props.
+6. The origin district `(0, 0)` is the **Sprawl Gate**. It also gets the portal back to the plaza, placed by `clearSpot` at the point farthest from every walkway.
+
+## Why neighbours line up (`edgeOffset`)
+
+Two neighbouring districts must put their gates at the same point along their shared border, or the bridge between them would be crooked.
+Each district builds itself without looking at its neighbour, so they can't ask each other.
+Instead both compute the offset from a hash of the *border*, not of the district.
+`edgeOffset` turns "my east side" and "my neighbour's west side" into the same key, so both get the same number.
+
+## Joining districts together (`composeSprawl`)
+
+`composeSprawl` takes the loaded districts and merges them into one ordinary `Area`: all their zones, paths, decor and portals.
+It then adds a **bridge** path across every border where both districts are loaded.
+Collision (`isWalkable`), route finding (`planRoute`), the minimap and the walkway renderer all work on any `Area`, so none of them needed changing.
+
+## Streaming as you walk (`recentre` + `useStreamedArea`)
+
+Each frame, the hook calls `recentre(centre, playerPosition)`.
+It returns the same centre until you are `RECENTRE_SLACK` (4) units past the current district's border.
+Only then does React state change, and the scene re-renders with the new 5×5 block.
+The slack stops the world reloading every step when you walk along a border.
+
+Built districts are kept in a small cache, so moving one district east only builds 5 new ones.
+Each district is drawn by its own `VoxelCity`, keyed by district, so React keeps the 20 that didn't change.
+All `VoxelCity`s share one set of textures and materials, and the walkways of the whole loaded block are merged into two meshes (`StreamedWalkways` in `CyberworldScene.tsx`; the flowing pulses are left out there).
+
+## Things to try
+
+- **Change the look.** Edit `NAME_A` / `NAME_B` for new names, or the plaza and block sizes in `buildDistrict`.
+  Run `pnpm --filter @workspace/anima-protocol exec vitest run src/features/cyberworld/districts` afterwards.
+  The "rooftops inside their own square" test tells you if something grew too big.
+- **New seed, new city.** Change `SPRAWL_SEED` in `area.ts`.
+- **A special district.** `buildDistrict` already treats `(0, 0)` differently. Try a park district at `(2, -1)` with one big disc zone and a `spot` decor that the player can visit (residents only know the Sprawl Gate for now).
+- **Bigger world.** Raise `WORLD_RADIUS`. Keep `LOAD_RADIUS` at 2 unless the stats overlay (backquote key) shows spare frame time.
+
+## Known limits (next steps)
+
+- Residents' journeys only know the Sprawl Gate, not the streamed districts.
+- Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
+- Districts beyond the loaded block are empty space, hidden partly by the fog.
+  A cheap far-away skyline per district would fill the horizon.
+- Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
+- Building a new row happens in one frame. If the stats overlay shows a hitch when crossing a border, spread the work over a few frames.
