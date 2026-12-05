@@ -1,6 +1,6 @@
 # Companion tools guardrails: schema (feature/tools-guardrails-schema)
 
-Schema only. Migration: `supabase/migrations/20261111020000_tools_guardrails.sql`. No route, chat or Worker code uses it yet. It needs the user's OK to apply, in order after `20261110230000_recall_turn_linkage.sql` and `20261111010000_memory_health_join_scope.sql` if those land first.
+Migration: `supabase/migrations/20261111020000_tools_guardrails.sql`. The API in `artifacts/api-server/src/routes/tools.ts` and `src/lib/tools/` uses it (see "API" below). Chat does not start tools yet. It needs the user's OK to apply, in order after `20261110230000_recall_turn_linkage.sql` and `20261111010000_memory_health_join_scope.sql` if those land first.
 
 ## Rules the schema encodes
 - **Only an explicit command or button triggers a tool.** `tool_action_log.trigger_kind` is `command` (for example `/search`, `/read <url>`, `/webhook <name>`) or `button`. Plain language, initiative, background and cron have no value to write. The only other value is `settings_test`: a webhook test from Settings, which must have no turn.
@@ -32,3 +32,28 @@ Schema only. Migration: `supabase/migrations/20261111020000_tools_guardrails.sql
 - Changes to permissions and kill switches are mutable rows with `updated_at`, with no audit trail.
 - Each action has one confirmation (`action_id` is UNIQUE). A webpage action that needs several confirmed steps would need one action per step, or a schema change.
 - Account deletion conflicts with append-only, the same as for `search_audit` and `memory_recalls`.
+
+## API (`/api/tools`, `routes/tools.ts`)
+Client: `artifacts/anima-protocol/src/lib/tools/toolsApi.ts`. Off unless the Worker setting `ANIMA_TOOLS` is `on`; `ANIMA_TOOLS_KILL` is the global kill switch.
+
+| Route | What it does |
+|---|---|
+| `GET /settings?character_id=` | Per-tool `enabled`, `confirm_all`, `requires_confirmation`, `daily_limit`, `used_today`, `remaining`, `available`, plus `killed` / `killed_by` (`global` or `user`). |
+| `PUT /settings` | `{ character_id, tools?: [{ tool, enabled?, confirm_all?, daily_limit? }], tools_killed? }`. Turning the per-user kill on also stops open actions. Proposed shape: the client has no writer yet. |
+| `GET /actions?character_id=&limit=20` | `{ actions: [latest frame per action] }`, newest first. |
+| `POST /actions/:id/confirm` | `{ confirmation_id, decision: "confirm" \| "deny", request_hash }`. Confirm starts the executor in the background; follow it on `/events`. |
+| `POST /actions/:id/stop`, `POST /stop` | Stop one action, or every open action. Cancels a pending confirmation and aborts a running executor. |
+| `GET /actions/:id/events?after_seq=N` | SSE, `event: tool` / `data: {"tool": frame}`, until the action ends or about 25 s pass. |
+| `GET /actions/:id/preview` | `501 preview_not_available` until phase 3. |
+
+Frame: `{ action_id, tool, turn_id, user_message_id, character_id, seq, event, summary, reason, confirmation?, result?, created_at }`. `confirmation` (webhook and browser only) is `{ id, action_kind, expires_at, request_hash, target, payload_summary, amount, currency, status }`.
+
+Errors: `401 auth`; `503 tools_disabled`; `503 tools_schema_missing` until the migration is applied; `404 not_found` (also for another user's action); `409 already_decided`; `410 expired`; `412 changed` (hash differs); `423 killed` with `killed: true` (confirm only: deny and stop still work); `501 not_available` when no executor is registered for the tool.
+
+Nothing in `/api/tools` starts a tool. The chat route calls `startToolAction()` from `lib/tools/toolActions.ts` with the turn ids from the `chat_turns` row it created. That function checks the flag, kill switches, permission (`not_allowed`), daily limit (`limit`) and confirmation rule, logs every step, and runs the executor registered with `registerToolExecutor(tool, fn)`.
+
+Choices made without a spec (change freely):
+- Default daily limits when `daily_limit` is NULL: web_search 25, web_read 50, webhook 20, browser 20.
+- Confirmations expire after 10 minutes.
+- `confirm_all` on web_search or web_read denies the action (`confirmation_unavailable`), because the confirmations table only allows webhook and browser.
+- Expired confirmations are marked lazily, when the action is listed, replayed or confirmed.

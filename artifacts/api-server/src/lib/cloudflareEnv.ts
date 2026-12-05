@@ -175,6 +175,9 @@ export const CLOUDFLARE_RUNTIME_ENV_NAMES = [
   "ANIMA_AETHERIAL_NET_USER_IDS",
   "ANIMA_DEEPNET",
   "ANIMA_DEEPNET_USER_IDS",
+  // Companion tools (/api/tools). Unset ANIMA_TOOLS is off; ANIMA_TOOLS_KILL is the global kill switch.
+  "ANIMA_TOOLS",
+  "ANIMA_TOOLS_KILL",
   // Situational scenes, #763. Unset is off (scene routes answer 409).
   "ANIMA_SITUATIONAL_SCENES",
   "API_KEY",
