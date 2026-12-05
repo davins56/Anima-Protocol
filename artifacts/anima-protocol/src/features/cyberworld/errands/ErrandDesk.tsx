@@ -216,10 +216,13 @@ export function ErrandDesk({
   useEffect(() => setHandError(null), [who]);
   const [reviewing, setReviewing] = useState<string | null>(null);
   // Saved errands for the picked Anima, on this device only. "Use" fills the form; nothing runs from here.
-  const [recipes, setRecipes] = useState<ErrandRecipe[]>([]);
+  // Tagged with their owner, so the render right after switching Anima never shows the previous one's recipes.
+  const [saved, setSaved] = useState<{ who: string | null; list: ErrandRecipe[] }>({ who: null, list: [] });
+  const recipes = saved.who === who ? saved.list : [];
+  const setRecipes = (list: ErrandRecipe[]) => setSaved({ who, list });
   const [recipeNote, setRecipeNote] = useState<string | null>(null);
   useEffect(() => {
-    setRecipes(loadRecipes(browserRecipeStorage(), who));
+    setSaved({ who, list: loadRecipes(browserRecipeStorage(), who) });
     setRecipeNote(null);
   }, [who]);
 
@@ -267,8 +270,9 @@ export function ErrandDesk({
     setRecipeNote(`Filled in "${r.label}". Check it, then hand it to chat.`);
   };
   const dropRecipe = (r: ErrandRecipe) => {
-    setRecipes(removeRecipe(browserRecipeStorage(), who, r.id));
-    setRecipeNote(null);
+    const next = removeRecipe(browserRecipeStorage(), who, r.id);
+    setRecipes(next);
+    setRecipeNote(next.some((x) => x.id === r.id) ? "Couldn't remove it: this device's storage is full or blocked." : null);
   };
 
   const input = "w-full border border-pink-300/30 bg-black/60 px-2 py-1 text-[12px] text-slate-100 placeholder:text-slate-500";

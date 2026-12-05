@@ -29,7 +29,8 @@ export function recipesKey(characterId: string): string {
 }
 
 function cleanLabel(raw: unknown, fallback: string): string {
-  const s = String(raw ?? "")
+  // Strings only: a tampered entry like { toString: null } must not throw.
+  const s = (typeof raw === "string" ? raw : "")
     .replace(/\s+/g, " ")
     .trim();
   const label = s || fallback;
@@ -38,11 +39,14 @@ function cleanLabel(raw: unknown, fallback: string): string {
 
 /** A short default name, e.g. "Read example.com" or "Look up: rain tomorrow". */
 export function defaultRecipeLabel(kind: ErrandKind, fields: ErrandFields): string {
+  const raw = typeof fields.url === "string" ? fields.url.trim() : "";
   const host = (() => {
+    // Same label with or without a scheme ("example.com/x" and "https://www.example.com/x").
+    const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
     try {
-      return new URL(String(fields.url ?? "")).hostname.replace(/^www\./, "");
+      return raw ? new URL(withScheme).hostname.replace(/^www\./, "") : "";
     } catch {
-      return String(fields.url ?? "").trim();
+      return raw;
     }
   })();
   switch (kind) {
@@ -88,11 +92,19 @@ export function loadRecipes(storage: RecipeStorage | null, characterId: string |
     const parsed = JSON.parse(storage.getItem(recipesKey(characterId)) ?? "[]");
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
+    const ids = new Set<string>();
     const out: ErrandRecipe[] = [];
     for (const raw of parsed) {
-      const r = revive(raw);
-      if (!r || seen.has(r.command)) continue;
+      let r: ErrandRecipe | null = null;
+      try {
+        r = revive(raw);
+      } catch {
+        r = null; // One bad entry never hides the rest.
+      }
+      // Unique commands and ids, so React keys and Remove stay one-to-one.
+      if (!r || seen.has(r.command) || ids.has(r.id)) continue;
       seen.add(r.command);
+      ids.add(r.id);
       out.push(r);
       if (out.length >= MAX_RECIPES) break;
     }

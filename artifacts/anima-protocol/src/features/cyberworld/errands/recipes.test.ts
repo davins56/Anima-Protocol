@@ -63,7 +63,8 @@ describe("errand recipes", () => {
     );
     const list = loadRecipes(s, "c1");
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ id: "3", label: "Fine", command: "/search ok", fields: { query: "ok" } });
+    expect(list[0]).toMatchObject({ id: "3", label: "Fine", command: "/search ok" });
+    expect(list[0].fields).toEqual({ query: "ok" });
   });
 
   it("survives broken JSON and missing storage", () => {
@@ -96,5 +97,27 @@ describe("errand recipes", () => {
     expect(defaultRecipeLabel("webhook", { name: "lights" })).toBe("Webhook lights");
     expect(defaultRecipeLabel("browse", { url: "https://shop.example.org/x", note: "reorder coffee" })).toBe("On shop.example.org: reorder coffee");
     expect(defaultRecipeLabel("search", { query: "z".repeat(200) }).length).toBe(60);
+  });
+
+  it("drops entries with duplicate ids or a non-string label without hiding the rest", () => {
+    const s = memory();
+    s.setItem(
+      recipesKey("c1"),
+      JSON.stringify([
+        { id: "a", kind: "search", fields: { query: "one" }, label: { toString: null } },
+        { id: "a", kind: "search", fields: { query: "two" } },
+        { id: "b", kind: "search", fields: { query: "three" } },
+      ]),
+    );
+    const list = loadRecipes(s, "c1");
+    expect(list.map((r) => [r.id, r.label])).toEqual([
+      ["a", "Look up: one"],
+      ["b", "Look up: three"],
+    ]);
+  });
+
+  it("labels a site the same with or without a scheme", () => {
+    expect(defaultRecipeLabel("read", { url: "www.example.com/x" })).toBe("Read example.com");
+    expect(defaultRecipeLabel("read", { url: "https://www.example.com/x" })).toBe("Read example.com");
   });
 });
