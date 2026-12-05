@@ -16,8 +16,12 @@ const moodColors = {
   neutral: "#6b7280"
 };
 
+/** When a check-in or mood reading happened (check-ins store `timestamp` or only `created_date`). */
+const whenOf = (r) => new Date(r.timestamp || r.created_date || 0).getTime();
+
 export default function Insights() {
   const [checkIns, setCheckIns] = useState([]);
+  const [readings, setReadings] = useState([]);
   const [reflections, setReflections] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,56 +32,69 @@ export default function Insights() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [cis, refs] = await Promise.all([
-        animaClient.entities.CheckIn.list('-created_date', 100),
-        animaClient.entities.Reflection.list('-created_date', 100),
+      // MoodReading rows are written by the server from chats
+      // (api-server lib/mind/moodReading.ts); CheckIns are the manual rituals.
+      const [cis, moods, refs] = await Promise.all([
+        animaClient.entities.CheckIn.list('-created_date', 100).catch(() => []),
+        animaClient.entities.MoodReading.list('-created_date', 200).catch(() => []),
+        animaClient.entities.Reflection.list('-created_date', 100).catch(() => []),
       ]);
       setCheckIns(cis || []);
+      setReadings(moods || []);
       setReflections(refs || []);
     } catch (err) {
       console.warn("Failed to load insights:", err);
       setCheckIns([]);
+      setReadings([]);
       setReflections([]);
     } finally {
       setLoading(false);
     }
   };
 
+  // Every mood point, oldest first: manual check-ins and readings from chats.
+  const points = [...checkIns, ...readings]
+    .filter((r) => r && r.mood)
+    .sort((a, b) => whenOf(a) - whenOf(b));
+
   // Prepare mood trend data
-  const moodTrendData = checkIns
-    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
-    .map(ci => ({
-      date: new Date(ci.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      mood: ci.mood,
-      intensity: ci.mood_intensity,
-      timestamp: ci.timestamp
+  const moodTrendData = points
+    .map((p) => ({
+      date: new Date(whenOf(p)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      mood: p.mood,
+      intensity: p.mood_intensity,
+      timestamp: p.timestamp || p.created_date,
     }))
     .slice(-30);
 
   // Mood distribution
   const moodCounts = {};
-  checkIns.forEach(ci => {
-    moodCounts[ci.mood] = (moodCounts[ci.mood] || 0) + 1;
+  points.forEach((p) => {
+    moodCounts[p.mood] = (moodCounts[p.mood] || 0) + 1;
   });
   const moodDistribution = Object.entries(moodCounts).map(([mood, count]) => ({
     name: mood,
     value: count,
-    color: moodColors[mood]
+    color: moodColors[mood] || moodColors.neutral,
   }));
 
   // Intensity trend
-  const intensityData = checkIns
-    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
-    .map((ci, idx) => ({
-      date: `Day ${idx + 1}`,
-      intensity: ci.mood_intensity || 0
+  const intensityData = points
+    .filter((p) => typeof p.mood_intensity === "number")
+    .map((p) => ({
+      date: new Date(whenOf(p)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      intensity: p.mood_intensity,
     }))
     .slice(-30);
 
-  // Growth metrics
-  const breakthroughs = reflections.filter(r => r.tags?.includes('breakthrough')).length;
-  const shadowWorkSessions = reflections.filter(r => r.tags?.includes('shadow-work')).length;
-  const avgIntensity = checkIns.length > 0 ? (checkIns.reduce((sum, ci) => sum + (ci.mood_intensity || 0), 0) / checkIns.length).toFixed(1) : 0;
+  // Growth metrics: reflections tagged by hand, plus moments chats were read as.
+  const tagged = (tag) =>
+    reflections.filter((r) => r.tags?.includes(tag)).length + readings.filter((r) => r.tags?.includes(tag)).length;
+  const breakthroughs = tagged('breakthrough');
+  const shadowWorkSessions = tagged('shadow-work');
+  const withIntensity = points.filter((p) => typeof p.mood_intensity === "number");
+  const avgIntensity = withIntensity.length > 0 ? (withIntensity.reduce((sum, p) => sum + p.mood_intensity, 0) / withIntensity.length).toFixed(1) : 0;
+  const recentMoments = readings.filter((r) => r.note).slice(0, 8);
 
   // Dominant mood
   const dominantMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A';
@@ -144,10 +161,10 @@ export default function Insights() {
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={intensityData}>
                     <CartesianGrid stroke="hsl(185 50% 20%)" />
-                    <XAxis stroke="hsl(185 100% 50% / 0.5)" />
-                    <YAxis stroke="hsl(185 100% 50% / 0.5)" />
+                    <XAxis stroke="hsl(185 100% 50% / 0.5)" dataKey="date" />
+                    <YAxis stroke="hsl(185 100% 50% / 0.5)" domain={[0, 10]} />
                     <Tooltip contentStyle={{ background: '#0a0f1e', border: '1px solid hsl(185 100% 50% / 0.3)' }} />
-                    <Line type="monotone" dataKey="intensity" stroke="hsl(185 100% 50%)" dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="intensity" stroke="hsl(185 100% 50%)" dot={intensityData.length < 3} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -203,6 +220,24 @@ export default function Insights() {
               </div>
             )}
 
+            {recentMoments.length > 0 && (
+              <div className="border border-primary/15 bg-black/40 p-6 hud-corner">
+                <h3 className="font-mono text-sm text-primary tracking-wider uppercase mb-4">Read From Your Conversations</h3>
+                <ul className="space-y-2">
+                  {recentMoments.map((r) => (
+                    <li key={r.id} className="flex items-baseline gap-3 font-mono text-xs">
+                      <span className="shrink-0 w-20" style={{ color: moodColors[r.mood] || moodColors.neutral }}>{r.mood}</span>
+                      <span className="text-primary/70 flex-1">{r.note}</span>
+                      <span className="shrink-0 text-primary/30 text-[10px]">
+                        {r.companion_name ? `${r.companion_name} · ` : ""}
+                        {new Date(whenOf(r)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Insights Summary */}
             <div className="border border-primary/15 bg-black/40 p-6 hud-corner">
               <h3 className="font-mono text-sm text-primary tracking-wider uppercase mb-4">Reflection Summary</h3>
@@ -213,7 +248,7 @@ export default function Insights() {
                 </div>
                 <div className="border border-primary/10 p-3">
                   <p className="text-[9px] font-mono text-primary/40 tracking-widest uppercase mb-1">Check-Ins</p>
-                  <p className="font-mono text-xl text-primary">{checkIns.length}</p>
+                  <p className="font-mono text-xl text-primary">{checkIns.length}{readings.length > 0 ? ` + ${readings.length} from chats` : ""}</p>
                 </div>
                 <div className="border border-primary/10 p-3">
                   <p className="text-[9px] font-mono text-primary/40 tracking-widest uppercase mb-1">Growth Rate</p>

@@ -7,6 +7,11 @@ const CATEGORIES = ["character_fact", "item", "location", "event", "relationship
 const IMPORTANCE = ["low", "medium", "high", "critical"];
 const EMPTY_FORM = { category: "event", subject: "", fact: "", importance: "medium", session_id: "" };
 
+/** Everyone in a chat: the lead character plus any group cast. */
+function sessionCast(s) {
+  return [s?.character_id, ...(Array.isArray(s?.group_character_ids) ? s.group_character_ids : [])].filter(Boolean);
+}
+
 export default function GlobalWiki() {
   const [loreEntries, setLoreEntries] = useState([]);
   const [characterMemories, setCharacterMemories] = useState([]);
@@ -29,29 +34,38 @@ export default function GlobalWiki() {
 
   const loadData = async () => {
     setLoading(true);
-    const [lore, chars, sess] = await Promise.all([
-      animaClient.entities.WorldState.filter({ is_active: true }, "-created_date", 500),
-      animaClient.entities.Character.list("-created_date", 200),
+    const [lore, chars, animas, sess] = await Promise.all([
+      animaClient.entities.WorldState.filter({ is_active: true }, "-created_date", 500).catch(() => []),
+      animaClient.entities.Character.list("-created_date", 200).catch(() => []),
+      animaClient.entities.Anima.list("-created_date", 20).catch(() => []),
       // Sessions are only used here as a title/id lookup for lore entries — skip
       // hydrating every session's full message history so the wiki loads fast.
-      animaClient.entities.ChatSession.list("-updated_date", 200, { withMessages: false })
+      animaClient.entities.ChatSession.list("-updated_date", 200, { withMessages: false }).catch(() => [])
     ]);
 
+    const people = [
+      ...(animas || []).map((a) => ({ ...a, avatar_url: a.avatar_url || a.image_url, universe: a.universe || "Anima" })),
+      ...(chars || []),
+    ].filter((c) => c?.id && c?.name);
     setLoreEntries(lore || []);
-    setCharacters(chars || []);
+    setCharacters(people);
     setSessions(sess || []);
 
-    // Load character memories
-    const allMemories = [];
-    for (const char of (chars || []).slice(0, 50)) {
-      const res = await animaClient.functions.invoke("characterMemory", {
-        action: "get",
-        character_id: char.id
-      }).catch(() => ({ data: { memories: [] } }));
-      if (res?.data?.memories) {
-        allMemories.push(...res.data.memories.map(m => ({ ...m, character_id: char.id, character_name: char.name })));
-      }
+    // Memories only for people actually chatted with (parallel, capped).
+    const chatted = new Set();
+    for (const s of sess || []) {
+      for (const id of sessionCast(s)) chatted.add(id);
     }
+    const withChats = people.filter((c) => chatted.has(c.id)).slice(0, 24);
+    const batches = await Promise.all(
+      withChats.map((char) =>
+        animaClient.functions
+          .invoke("characterMemory", { action: "get", character_id: char.id, include_live: true, include_conversations: true })
+          .then((res) => (res?.data?.memories || []).map((m) => ({ ...m, character_id: char.id, character_name: char.name })))
+          .catch(() => []),
+      ),
+    );
+    const allMemories = batches.flat();
     setCharacterMemories(allMemories);
     setLoading(false);
   };
@@ -73,22 +87,31 @@ export default function GlobalWiki() {
       .slice(0, 20);
   };
 
-  // Group character histories across sessions
+  // Each character's history: the chats they were in, the lore that names
+  // them and what they remember of those conversations.
   const getCharacterHistories = () => {
-    const histories = {};
-    characters.forEach(char => {
-      const sessionAppearances = sessions.filter(s =>
-        (loreEntries || []).some(e => e.session_id === s.id && e.subject?.toLowerCase().includes(char.name.toLowerCase()))
-      );
-      const memories = characterMemories.filter(m => m.character_id === char.id);
-      histories[char.id] = {
-        character: char,
-        sessions: sessionAppearances,
-        memories: memories,
-        totalMentions: (loreEntries || []).filter(e => e.subject?.includes(char.name)).length
-      };
-    });
-    return Object.values(histories).sort((a, b) => b.totalMentions - a.totalMentions);
+    return characters
+      .map((char) => {
+        const name = char.name.toLowerCase();
+        const lore = (loreEntries || []).filter(
+          (e) =>
+            e.character_id === char.id ||
+            e.companion_name?.toLowerCase() === name ||
+            e.subject?.toLowerCase().includes(name),
+        );
+        const loreSessions = new Set(lore.map((e) => e.session_id).filter(Boolean));
+        const sessionAppearances = sessions.filter((s) => sessionCast(s).includes(char.id) || loreSessions.has(s.id));
+        const memories = characterMemories.filter((m) => m.character_id === char.id);
+        return {
+          character: char,
+          sessions: sessionAppearances,
+          memories,
+          totalMentions: lore.length,
+          score: sessionAppearances.length * 3 + lore.length + memories.length,
+        };
+      })
+      .filter((h) => h.score > 0)
+      .sort((a, b) => b.score - a.score);
   };
 
   const filteredLore = (loreEntries || []).filter(entry => {
@@ -362,14 +385,14 @@ export default function GlobalWiki() {
 
             {loading ? (
               <div className="text-center py-12 font-mono text-primary/30 animate-pulse">Loading histories...</div>
-            ) : characterHistories.filter(h => h.totalMentions > 0).length === 0 ? (
+            ) : characterHistories.length === 0 ? (
               <div className="text-center py-12">
                 <Users className="w-8 h-8 text-primary/10 mx-auto mb-3" />
                 <p className="font-mono text-primary/20 text-sm">No character histories</p>
               </div>
             ) : (
               <div className="space-y-4">
-                {characterHistories.filter(h => h.totalMentions > 0).map(history => (
+                {characterHistories.map(history => (
                   <div key={history.character.id} className="border border-primary/20 bg-primary/5 p-4 space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
@@ -401,12 +424,13 @@ export default function GlobalWiki() {
                         <p className="text-[9px] font-mono text-primary/40 tracking-widest uppercase">Sessions</p>
                         <div className="flex flex-wrap gap-1">
                           {history.sessions.slice(0, 5).map(session => (
-                            <span
+                            <Link
                               key={session.id}
-                              className="px-2 py-1 bg-black/40 border border-primary/15 text-[8px] font-mono text-primary/60 tracking-wider uppercase"
+                              to={`/chat/${session.id}`}
+                              className="px-2 py-1 bg-black/40 border border-primary/15 text-[8px] font-mono text-primary/60 tracking-wider uppercase hover:text-primary"
                             >
-                              {session.title?.slice(0, 12) || "Untitled"}
-                            </span>
+                              {session.title?.slice(0, 18) || "Untitled"}
+                            </Link>
                           ))}
                           {history.sessions.length > 5 && (
                             <span className="px-2 py-1 bg-black/40 border border-primary/15 text-[8px] font-mono text-primary/50">
