@@ -110,6 +110,13 @@ describe("ErrandDesk", () => {
     }
   });
 
+  it("closes on Escape even while typing in a field", () => {
+    const onClose = vi.fn();
+    render(<ErrandDesk open animas={animas} companionId={null} onClose={onClose} />);
+    fireEvent.keyDown(screen.getByLabelText("Web address"), { key: "Escape", code: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("lets No through at once", () => {
     render(<ErrandDesk open animas={animas} companionId="c1" onClose={() => {}} />);
     fireEvent.click(screen.getByText(/^Log/));

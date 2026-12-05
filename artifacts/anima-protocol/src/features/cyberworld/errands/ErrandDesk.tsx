@@ -182,6 +182,13 @@ export function ErrandDesk({
       role="dialog"
       aria-label="Errand desk"
       data-testid="errand-desk"
+      // The page's Escape handler skips typing targets, so close from inside too.
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
     >
       <div data-net-hud-panel className="flex max-h-[60vh] flex-col border border-pink-300/60 bg-black/90 font-mono text-pink-50 sm:max-h-[72vh]">
         <div className="flex items-center gap-1 border-b border-pink-300/30 p-2 text-[10px] uppercase tracking-widest">
