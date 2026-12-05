@@ -120,35 +120,57 @@ function asStringArray(value: unknown): string[] {
   return value.map((item) => asString(item)).filter(Boolean);
 }
 
-export function chronicleDateFor(at: Date, timeZone = DEFAULT_CHRONICLE_TIMEZONE): string {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return fmt.format(at);
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * One formatter per zone. Building an Intl.DateTimeFormat is costly, and the
+ * cron used to build one per message and per probe minute: tens of ms of CPU
+ * per user, over the Workers Free 10 ms cron budget.
+ */
+function dayFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = dayFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    dayFormatters.set(timeZone, fmt);
+  }
+  return fmt;
 }
 
+export function chronicleDateFor(at: Date, timeZone = DEFAULT_CHRONICLE_TIMEZONE): string {
+  return dayFormatter(timeZone).format(at);
+}
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
 export function startOfChronicleDay(dateKey: string, timeZone = DEFAULT_CHRONICLE_TIMEZONE): Date {
-  // Interpret YYYY-MM-DD as midnight in the given zone.
-  const probe = new Date(`${dateKey}T12:00:00.000Z`);
-  // Walk backward from noon UTC until the zoned calendar date matches, then
-  // find the instant the date flipped. A linear search over 24h is enough.
-  const target = dateKey;
-  // Start 14 hours before UTC noon of that date, covering all zones.
-  const t = new Date(probe.getTime() - 14 * 60 * 60 * 1000);
-  t.setUTCMinutes(0, 0, 0);
-  // Find first instant whose zoned date is target, at minute resolution then refine.
-  const end = new Date(probe.getTime() + 14 * 60 * 60 * 1000);
-  let found: Date | null = null;
-  for (let ms = t.getTime(); ms <= end.getTime(); ms += 60 * 1000) {
-    if (chronicleDateFor(new Date(ms), timeZone) === target) {
-      found = new Date(ms);
+  // Interpret YYYY-MM-DD as midnight in the given zone. Offsets run from
+  // UTC-12 to UTC+14, so local midnight falls between 14 hours before and
+  // 12 hours after UTC midnight of that date. (The old window was centred on
+  // UTC noon and missed midnight for every zone east of UTC+2.)
+  const midnightUtc = Date.parse(`${dateKey}T00:00:00.000Z`);
+  const start = midnightUtc - 14 * HOUR_MS;
+  const end = midnightUtc + 14 * HOUR_MS;
+  // Hour steps find the first whole hour already on the target date, then
+  // minute steps over the hour before it find the exact flip (zones with
+  // :30 / :45 offsets). About 90 probes instead of ~1700.
+  let firstHour: number | null = null;
+  for (let ms = start; ms <= end; ms += HOUR_MS) {
+    if (chronicleDateFor(new Date(ms), timeZone) === dateKey) {
+      firstHour = ms;
       break;
     }
   }
-  return found ?? new Date(`${dateKey}T00:00:00.000Z`);
+  if (firstHour == null) return new Date(`${dateKey}T00:00:00.000Z`);
+  for (let ms = Math.max(start, firstHour - HOUR_MS + MINUTE_MS); ms < firstHour; ms += MINUTE_MS) {
+    if (chronicleDateFor(new Date(ms), timeZone) === dateKey) return new Date(ms);
+  }
+  return new Date(firstHour);
 }
 
 function lookbackStart(now: Date, lookbackDays: number, timeZone: string): Date {
@@ -398,7 +420,13 @@ export async function compileChroniclesForUser(
         })
         .from(userEntities)
         .where(
-          and(eq(userEntities.userId, userId), eq(userEntities.entityName, CHAT_MESSAGE)),
+          // Only the lookback window: loading a user's whole chat history
+          // made the cron slow and memory-heavy for long-time users.
+          and(
+            eq(userEntities.userId, userId),
+            eq(userEntities.entityName, CHAT_MESSAGE),
+            or(gte(userEntities.createdAt, since), gte(userEntities.updatedAt, since)),
+          ),
         ),
       tx
         .select({
