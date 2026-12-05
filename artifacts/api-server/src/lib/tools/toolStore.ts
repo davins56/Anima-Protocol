@@ -6,6 +6,7 @@
  * mirrors the rules the routes rely on.
  */
 import { getPool, type SqlQueryable } from "@workspace/db";
+import { TOOLS_GUARDRAILS_SQL } from "./toolSchemaSql";
 
 export const TOOL_NAMES = ["web_search", "web_read", "webhook", "browser"] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
@@ -210,20 +211,81 @@ function pgCode(err: unknown): string {
   return "";
 }
 
-export function createPostgresToolStore(pool: () => SqlQueryable = getPool): ToolStore {
+const TOOL_TABLES_PRESENT_SQL = `SELECT count(*)::int AS n FROM (VALUES ('tool_user_settings'), ('tool_permissions'),
+   ('tool_pending_confirmations'), ('tool_action_log')) t(name)
+ WHERE to_regclass(t.name) IS NOT NULL`;
+
+/**
+ * One DO block, so it is one statement and one transaction: all four tables
+ * or none. The advisory lock makes a second isolate wait; once it holds the
+ * lock it sees the tables the first one made and returns without rerunning
+ * the migration. anima_forbid_mutation comes from
+ * 20261022160000_memory_identity_core.sql; it is created here only when
+ * missing and never replaced. The migration runs through EXECUTE, which
+ * takes several statements when there are no parameters.
+ */
+export const TOOLS_SCHEMA_BOOTSTRAP_SQL = `DO $anima_boot$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('anima:tools_guardrails_schema'));
+  IF (${TOOL_TABLES_PRESENT_SQL}) = 4 THEN
+    RETURN;
+  END IF;
+  IF to_regproc('public.anima_forbid_mutation') IS NULL THEN
+    CREATE FUNCTION public.anima_forbid_mutation()
+    RETURNS trigger LANGUAGE plpgsql AS $anima_fn$
+    BEGIN
+      RAISE EXCEPTION 'anima: % on % is forbidden (append-only memory table)', TG_OP, TG_TABLE_NAME
+        USING ERRCODE = 'insufficient_privilege';
+    END $anima_fn$;
+  END IF;
+  EXECUTE $anima_mig$${TOOLS_GUARDRAILS_SQL}$anima_mig$;
+END $anima_boot$;`;
+
+/** Wait this long after a failed create before trying again. */
+const SCHEMA_RETRY_MS = 60_000;
+
+export type PostgresToolStoreOptions = {
+  /**
+   * Create the tool tables when they are missing. Only the /api/tools routes
+   * reach schemaReady, and only after ANIMA_TOOLS is on, so turning the flag
+   * on is what applies the migration.
+   */
+  autoCreateSchema?: boolean;
+  now?: () => number;
+};
+
+export function createPostgresToolStore(
+  pool: () => SqlQueryable = getPool,
+  opts: PostgresToolStoreOptions = {},
+): ToolStore {
+  const autoCreate = opts.autoCreateSchema ?? true;
+  const now = opts.now ?? Date.now;
   let ready: boolean | null = null;
+  let lastCreateFailure = 0;
+  const countTables = async () => {
+    const { rows } = await pool().query<{ n: number }>(TOOL_TABLES_PRESENT_SQL);
+    return Number(rows[0]?.n);
+  };
   return {
     kind: "postgres",
     async schemaReady() {
       if (ready) return true;
-      const { rows } = await pool().query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM (VALUES ('tool_user_settings'), ('tool_permissions'),
-           ('tool_pending_confirmations'), ('tool_action_log')) t(name)
-         WHERE to_regclass(t.name) IS NOT NULL`,
-      );
       // Cache only the positive answer so applying the migration needs no restart.
-      ready = Number(rows[0]?.n) === 4 ? true : null;
-      return ready === true;
+      if ((await countTables()) === 4) return (ready = true);
+      if (!autoCreate || now() - lastCreateFailure < SCHEMA_RETRY_MS) return false;
+      // No promise shared between requests: on Workers a promise begun by
+      // one request can hang for another if the first is cancelled. The
+      // advisory lock serialises concurrent creates; a second run is a no-op.
+      try {
+        await pool().query(TOOLS_SCHEMA_BOOTSTRAP_SQL);
+        console.info("[tools] created the tool tables (20261111020000_tools_guardrails.sql)");
+      } catch (err) {
+        lastCreateFailure = now();
+        console.warn("[tools] could not create the tool tables:", (err as Error)?.message);
+        return false;
+      }
+      if ((await countTables()) === 4) return (ready = true);
+      return false;
     },
     async isUserKilled(userId) {
       const { rows } = await pool().query<{ k: boolean }>(`SELECT tools_killed AS k FROM tool_user_settings WHERE user_id = $1`, [userId]);
