@@ -9,6 +9,12 @@ describe("approval gate", () => {
       expect(approvalFor(name, { path: "a.js" }, files)).toBeNull();
     }
     expect(approvalFor("run_terminal", { command: "ls" }, files)).toBeNull();
+    expect(approvalFor("list_repo_files", {}, files)).toBeNull();
+  });
+
+  it("asks before the repo-file tool aliases too", () => {
+    expect(approvalFor("write_repo_file", { path: "a.js", content: "y" }, files).kind).toBe("write");
+    expect(approvalFor("delete_repo_file", { path: "a.js" }, files).kind).toBe("delete");
   });
 
   it("asks before every write, delete, run and mutating command", () => {

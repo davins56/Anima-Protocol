@@ -44,7 +44,22 @@ describe("workspace terminal", () => {
     const rm = runTerminalCommand("rm README.md", files);
     expect(rm.edits).toEqual([{ type: "delete", path: "README.md" }]);
     const mv = runTerminalCommand("mv README.md DOCS.md", files);
-    expect(mv.edits).toHaveLength(2);
+    expect(mv.edits).toEqual([
+      { type: "write", path: "DOCS.md", content: "# hi\n" },
+      { type: "delete", path: "README.md" },
+    ]);
+    expect(runTerminalCommand("mv README.md README.md", files).edits).toEqual([]);
+  });
+
+  it("never writes into saved sessions or secret files", () => {
+    expect(runTerminalCommand("echo x > .sessions/s1.json", files).ok).toBe(false);
+    expect(runTerminalCommand("touch .env", files).ok).toBe(false);
+    expect(runTerminalCommand("cp README.md .sessions/x.json", files).edits).toEqual([]);
+  });
+
+  it("counts lines without the final newline", () => {
+    expect(text(runTerminalCommand("wc README.md", files))).toContain("1 lines");
+    expect(text(runTerminalCommand("tail -n 1 src/a.js", files))).toBe("console.log(a);");
   });
 
   it("blocks path traversal", () => {

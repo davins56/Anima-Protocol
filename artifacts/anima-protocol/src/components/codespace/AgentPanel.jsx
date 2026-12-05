@@ -30,6 +30,7 @@ const TOOL_VERB = {
 export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot, pendingApproval, onDecide, canUndo, onUndo }) {
   const [input, setInput] = useState("");
   const endRef = useRef(null);
+  const approveRef = useRef(null);
 
   const isJules = companion?.id === "jules-ai-engineer";
   const isAnima = isAnimaCompanion(companion);
@@ -43,6 +44,11 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
       el.scrollIntoView({ block: "end" });
     }
   }, [log, running]);
+
+  // Move keyboard focus to the decision when the agent is waiting on it.
+  useEffect(() => {
+    if (pendingApproval) approveRef.current?.focus?.();
+  }, [pendingApproval]);
 
   const submit = () => {
     const v = input.trim();
@@ -152,7 +158,7 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
       </div>
 
       {pendingApproval && (
-        <div role="alertdialog" aria-label="Approval needed" className="border-t border-amber-400/40 bg-amber-500/5 p-3 space-y-2">
+        <div role="region" aria-label="Approval needed" className="border-t border-amber-400/40 bg-amber-500/5 p-3 space-y-2">
           <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-amber-300">
             {displayName} needs your OK
           </p>
@@ -167,6 +173,7 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
           )}
           <div className="flex gap-2">
             <button
+              ref={approveRef}
               onClick={() => onDecide?.(true)}
               className="flex-1 px-2 py-1.5 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/10 font-mono text-[10px] tracking-[0.15em] uppercase"
             >

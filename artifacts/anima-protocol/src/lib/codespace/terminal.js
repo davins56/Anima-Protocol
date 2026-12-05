@@ -71,9 +71,18 @@ function clean(path = "") {
   return String(path).replace(/^\.\//, "").replace(/^\/+/, "").replace(/\/+$/, "");
 }
 
+// A path the terminal may not write: outside the workspace, a saved session
+// snapshot, or a secret-looking file.
 function unsafe(path) {
   const p = clean(path);
-  return !p || p.split("/").some((s) => s === ".." || s === "") ;
+  return !p || p.split("/").some((s) => s === ".." || s === "") || isSessionPath(p) || isSecretPath(p);
+}
+
+// Lines of a file without the empty piece after a final newline.
+function linesOf(content = "") {
+  const parts = content.split("\n");
+  if (parts.length > 1 && parts[parts.length - 1] === "") parts.pop();
+  return parts;
 }
 
 function visible(files) {
@@ -110,7 +119,7 @@ export function lineDiff(before = "", after = "") {
 
 /** Changed files between a baseline snapshot and now. */
 export function changedFiles(files = [], baseline = []) {
-  const base = new Map(baseline.map((f) => [f.path, f.content]));
+  const base = new Map(baseline.filter((f) => !isSecretPath(f.path)).map((f) => [f.path, f.content]));
   const now = new Map(visible(files).map((f) => [f.path, f.content]));
   const changes = [];
   for (const [path, content] of now) {
@@ -196,7 +205,7 @@ export function runTerminalCommand(line, files = [], baseline = []) {
       if (need(1, "cat <file>")) return { lines: out, edits: [], ok: false };
       const f = byPath.get(clean(args[0]));
       if (!f) return fail(`cat: ${args[0]}: no such file`);
-      f.content.split("\n").forEach((t) => say(t));
+      linesOf(f.content).forEach((t) => say(t));
       return { lines: out, edits: [], ok: true };
     }
     case "head":
@@ -210,7 +219,7 @@ export function runTerminalCommand(line, files = [], baseline = []) {
       }
       const f = byPath.get(clean(rest[0] || ""));
       if (!f) return fail(`${name}: ${rest[0] || ""}: no such file`);
-      const lines = f.content.split("\n");
+      const lines = linesOf(f.content);
       (name === "head" ? lines.slice(0, n) : lines.slice(-n)).forEach((t) => say(t));
       return { lines: out, edits: [], ok: true };
     }
@@ -218,7 +227,7 @@ export function runTerminalCommand(line, files = [], baseline = []) {
       const f = byPath.get(clean(args[0] || ""));
       if (!f) return fail(`wc: ${args[0] || ""}: no such file`);
       const words2 = f.content.trim() ? f.content.trim().split(/\s+/).length : 0;
-      say(`${f.content.split("\n").length} lines  ${words2} words  ${f.content.length} chars  ${f.path}`);
+      say(`${linesOf(f.content).length} lines  ${words2} words  ${f.content.length} chars  ${f.path}`);
       return { lines: out, edits: [], ok: true };
     }
     case "grep": {
@@ -297,6 +306,7 @@ export function runTerminalCommand(line, files = [], baseline = []) {
         if (need(2, `${name} <from> <to>`)) return { lines: out, edits: [], ok: false };
         const from = byPath.get(clean(args[0]));
         if (!from) return fail(`${name}: ${args[0]}: no such file`);
+        if (clean(args[0]) === clean(args[1])) return fail(`${name}: source and destination are the same file.`);
         edits.push({ type: "write", path: clean(args[1]), content: from.content });
         if (name === "mv") edits.push({ type: "delete", path: from.path });
       }
