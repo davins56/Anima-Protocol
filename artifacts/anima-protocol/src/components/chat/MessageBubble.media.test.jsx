@@ -16,8 +16,9 @@ vi.mock("@/hooks/useMemoryHighlight", () => ({
   useMemoryHighlight: () => ({ isMemoryReference: false, memoryDetail: null }),
 }));
 vi.mock("@/hooks/useLoreDetection", () => ({ useLoreDetection: () => ({ loreContext: [] }) }));
-vi.mock("@/hooks/useEmotionalVoice", () => ({
-  speakableText: (t) => String(t || "").replace(/\*[^*]*\*/g, "").trim(),
+vi.mock("@/hooks/useEmotionalVoice", async (importOriginal) => ({
+  // The real text cleaner, so the tests hide Voice exactly where production does.
+  speakableText: (await importOriginal()).speakableText,
   useEmotionalVoice: () => ({ speakWithEmotion, stop, ...voiceState, error: null }),
 }));
 vi.mock("./MediaLightbox", () => ({ default: () => null }));
