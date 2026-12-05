@@ -69,9 +69,19 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
 
 ## Known limits (next steps)
 
-- Residents' journeys only know the Sprawl Gate, not the streamed districts.
+- Residents only choose Sprawl destinations in the 3×3 districts around the player, and they go home unseen when their ground unloads. Nobody lives in the Sprawl; they visit from their homepages.
 - Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
 - Districts beyond the loaded block are empty space, hidden partly by the fog.
   A cheap far-away skyline per district would fill the horizon.
 - Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
 - Building a new row happens in one frame. If the stats overlay shows a hitch when crossing a border, spread the work over a few frames.
+
+## Residents in the streamed districts
+
+Journeys (`journey/`) run against a `World`, whose registry Sprawl is only the Sprawl Gate district. `journey/streamed.ts` (pure) lets them use the streamed one:
+
+- `useJourneys` takes a `liveArea` ref. While the player is in the Sprawl it holds the composed live area, and each tick runs against `withLiveArea(world, live)`, so `destinationsFor` finds plazas and rooftops in every loaded district and `planRoute` walks them over the bridges.
+- `sprawlAllow` limits Sprawl destinations to the districts within one of the player's, so a destination does not unload while someone walks to it. A resident arriving from another area lands in the Sprawl Gate district, so those trips are only allowed while that district is loaded.
+- `isStranded` / `sendHome`: a resident standing on ground that is not part of the live area any more (their district unloaded, or the player left and only the origin district remains) is put back at their homepage. This only happens away from the player.
+
+Things to try: change `SPRAWL_DESTINATION_REACH` for a wider or tighter range, or give the Sprawl districts journey tags (`Zone.journey`, see `layout.ts`) so rooftops serve different needs.
