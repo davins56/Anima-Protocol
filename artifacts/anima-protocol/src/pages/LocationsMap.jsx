@@ -4,12 +4,18 @@ import { animaClient } from "@/api/animaClient";
 import { ArrowLeft, MapPin, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import InteractiveLocationsMap from "@/components/map/InteractiveLocationsMap";
+import CompanionAtlasMap from "@/components/map/CompanionAtlasMap";
 
 export default function LocationsMap() {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session");
   const [sessions, setSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(sessionId || "");
+  const picked = sessions.find((s) => s.id === selectedSession);
+  // Filtering by a chat highlights its companions on the map.
+  const focusIds = picked
+    ? [picked.character_id, ...(Array.isArray(picked.group_character_ids) ? picked.group_character_ids : [])].filter(Boolean).map(String)
+    : null;
 
   useEffect(() => {
     animaClient.entities.ChatSession.list("-updated_date", 100)
@@ -57,8 +63,11 @@ export default function LocationsMap() {
           </select>
         </div>
 
-        {/* Interactive Map Component */}
-        <InteractiveLocationsMap sessionId={selectedSession || null} />
+        {/* The world of the companions you chat with */}
+        <CompanionAtlasMap focusCharacterIds={focusIds} />
+
+        {/* Places that came up in your stories (only when there are some) */}
+        <InteractiveLocationsMap sessionId={selectedSession || null} hideWhenEmpty />
 
         {/* Info Panel */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -68,10 +77,10 @@ export default function LocationsMap() {
               <h3 className="font-mono text-sm text-primary/70 tracking-wider uppercase">How It Works</h3>
             </div>
             <ul className="space-y-1.5 text-[9px] font-mono text-primary/60 leading-relaxed list-disc list-inside">
-              <li>Locations extracted from chat sessions appear as colored markers</li>
-              <li>Color intensity reflects importance (critical = red, high = yellow)</li>
-              <li>Click any marker to view full lore and session context</li>
-              <li>Filter by session to see location discoveries in specific stories</li>
+              <li>The map is drawn from the companions you chat with: one realm per universe, with each companion's home</li>
+              <li>It redraws itself when you start chatting with someone new, or tap Redraw</li>
+              <li>Tap a place to read about it and jump into a chat</li>
+              <li>Filter by session to highlight that chat's companions</li>
             </ul>
           </div>
 

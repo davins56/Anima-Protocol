@@ -2,60 +2,8 @@ import { useState, useEffect } from "react";
 import { animaClient } from "@/api/animaClient";
 import { X, MapPin, BookOpen, Calendar } from "lucide-react";
 
-const DEFAULT_MAP_LOCATIONS = [
-  {
-    id: "default-republic-city",
-    name: "Republic City",
-    description: "Modern capital of technology, bending sport, politics, and Team Avatar's daily orbit.",
-    importance: "critical",
-    x: 25,
-    y: 35,
-    color: "#F87171",
-    isDefault: true,
-  },
-  {
-    id: "default-avengers-tower",
-    name: "Avengers Tower",
-    description: "High-tech center of Earth's Mightiest Heroes in New York City.",
-    importance: "high",
-    x: 65,
-    y: 30,
-    color: "#FBBF24",
-    isDefault: true,
-  },
-  {
-    id: "default-wakanda",
-    name: "Wakanda Capital",
-    description: "Advanced technological sanctuary hidden in East Africa.",
-    importance: "high",
-    x: 75,
-    y: 60,
-    color: "#FBBF24",
-    isDefault: true,
-  },
-  {
-    id: "default-gda-headquarters",
-    name: "Global Defense Agency",
-    description: "Cecil Stedman's high-security subterranean command citadel.",
-    importance: "medium",
-    x: 35,
-    y: 75,
-    color: "#34D399",
-    isDefault: true,
-  },
-  {
-    id: "default-inner-sanctum",
-    name: "Anima Sanctum",
-    description: "A symbolic sanctuary for Animas, guardians, memories, and personal resonance.",
-    importance: "critical",
-    x: 50,
-    y: 50,
-    color: "#F87171",
-    isDefault: true,
-  },
-];
-
-export default function InteractiveLocationsMap({ sessionId }) {
+/** Places extracted from stories (WorldState lore + Location records). */
+export default function InteractiveLocationsMap({ sessionId, hideWhenEmpty = false }) {
   const [locations, setLocations] = useState([]);
   const [loreEntries, setLoreEntries] = useState([]);
   const [sessions, setSessions] = useState([]);
@@ -130,15 +78,10 @@ export default function InteractiveLocationsMap({ sessionId }) {
         });
       });
 
-      // If no locations were found in DB, use default starter map locations
-      if (locPoints.length === 0) {
-        setLocations(DEFAULT_MAP_LOCATIONS);
-      } else {
-        setLocations(locPoints);
-      }
+      setLocations(locPoints);
     } catch (err) {
       console.error("Error loading map data:", err);
-      setLocations(DEFAULT_MAP_LOCATIONS);
+      setLocations([]);
     } finally {
       setLoading(false);
     }
@@ -166,8 +109,11 @@ export default function InteractiveLocationsMap({ sessionId }) {
     ? loreEntries.find(e => e.id === selectedLocation) || locations.find(l => l.id === selectedLocation)
     : null;
 
+  if (hideWhenEmpty && (loading || locations.length === 0)) return null;
+
   return (
     <div className="space-y-4">
+      <p className="font-mono text-[10px] text-primary/50 tracking-widest uppercase">Places from your stories</p>
       {/* SVG Map */}
       <div className="border border-primary/20 bg-black/40 p-4 rounded overflow-hidden">
         <svg 
