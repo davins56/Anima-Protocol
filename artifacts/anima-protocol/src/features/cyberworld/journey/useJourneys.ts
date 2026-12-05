@@ -13,7 +13,7 @@ import { initTraveller, releaseAt, statusLine, tickTraveller, type JourneyMode, 
 import { recordGift } from "../market/gift";
 import { backendJourneySink, journeyInterests } from "./api";
 import type { ActiveErrand } from "../errands/activeErrands";
-import { dropUnloadedPlan, isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
+import { dropUnloadedPlan, hasNoWayHome, isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
 import { localStorageSink, multiSink, type JourneyEvent, type JourneySink } from "./log";
 
 const FINE_MS = 250;
@@ -66,8 +66,8 @@ export function useJourneys({ world, animas, areaId, dayKey, telemetry, companio
     lastCompanion.current = companionId;
     if (!was || was === companionId) return;
     const p = telemetry.current;
-    travellers.current = travellers.current.map((t) => (t.id === was ? releaseAt(world, t, live.current.areaId, [p.x, p.z], Date.now()) : t));
-  }, [companionId, telemetry, world]);
+    travellers.current = travellers.current.map((t) => (t.id === was ? releaseAt(withLiveArea(world, liveArea?.current ?? null), t, live.current.areaId, [p.x, p.z], Date.now()) : t));
+  }, [companionId, telemetry, world, liveArea]);
 
   useEffect(() => {
     let n = 0;
@@ -92,7 +92,7 @@ export function useJourneys({ world, animas, areaId, dayKey, telemetry, companio
         const prevAt = lastTick.get(t.id) ?? last;
         lastTick.set(t.id, now);
         // Residents whose ground has unloaded go home unseen.
-        if (isStranded(tickWorld, t)) t = sendHome(tickWorld, t, now);
+        if (isStranded(tickWorld, t) || hasNoWayHome(tickWorld, t)) t = sendHome(tickWorld, t, now);
         else t = dropUnloadedPlan(tickWorld, t, now);
         const r = tickTraveller(tickWorld, t, { now, dt: Math.min(5, (now - prevAt) / 1000), playerArea: here, playerPos: [p.x, p.z], hints: hints?.(t.id) ?? NO_HINTS, homeIds, errand: errands?.current.get(t.id) ?? null, allow });
         events.push(...r.events);

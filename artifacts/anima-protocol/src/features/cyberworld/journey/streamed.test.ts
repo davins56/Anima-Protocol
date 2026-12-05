@@ -5,7 +5,7 @@ import { SPRAWL_AREA_ID, SPRAWL_HOME_PORTAL, SPRAWL_SEED } from "../districts/ar
 import { isWalkable } from "../collision";
 import { MOCK_ANIMAS } from "../mockAnimas";
 import { initTraveller, tickTraveller, type Traveller } from "./journeys";
-import { dropUnloadedPlan, isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
+import { dropUnloadedPlan, hasNoWayHome, isStranded, originLoaded, sendHome, sprawlAllow, withLiveArea } from "./streamed";
 import { destinationsFor } from "./choose";
 import type { Area } from "../layout";
 
@@ -102,5 +102,14 @@ describe("residents in the streamed Sprawl", () => {
     expect(dropped.plan).toBeNull();
     expect(dropped.route).toEqual([]);
     expect(dropped.mode).toBe("activity");
+  });
+
+  it("takes an idle resident home when the Sprawl Gate district has unloaded, but not one with a plan", () => {
+    const far = withLiveArea(world, live(5, 0));
+    const [fx, fz] = districtCentre(5, 0);
+    const idle = { ...resident(), areaId: SPRAWL_AREA_ID, pos: [fx, fz] as [number, number], mode: "home" as const };
+    expect(hasNoWayHome(far, idle)).toBe(true);
+    expect(hasNoWayHome(withLiveArea(world, live(0, 0)), { ...idle, pos: registry.spawn as [number, number] })).toBe(false);
+    expect(hasNoWayHome(far, { ...idle, plan: {} as never })).toBe(false);
   });
 });

@@ -40,6 +40,16 @@ export function isStranded(world: World, t: Traveller): boolean {
 }
 
 /**
+ * An idle resident in the Sprawl with no gate to leave by (the Sprawl Gate
+ * district has unloaded) has no way home on foot, so they are taken home.
+ */
+export function hasNoWayHome(world: World, t: Traveller): boolean {
+  if (t.areaId !== SPRAWL_AREA_ID || t.plan || t.mode === "greet") return false;
+  const area = world.areas.find((a) => a.id === SPRAWL_AREA_ID);
+  return !!area && !area.portals.some((p) => p.to.area === t.homeArea);
+}
+
+/**
  * A resident heading for a Sprawl spot that has since unloaded (the player
  * walked on) drops that plan and chooses again, rather than following a stale
  * route and logging an arrival at a place they never reached.
