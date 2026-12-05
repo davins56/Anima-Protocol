@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inZone, isWalkable, planRoute, zoneContaining } from "../collision";
-import { buildVoxelArea, roofZone } from "../voxel/voxel";
+import { buildVoxelArea, roofZone, SETBACK_REACH } from "../voxel/voxel";
 import { buildSprawlArea, SPRAWL_HOME_PORTAL, SPRAWL_SEED } from "./area";
 import {
   buildDistrict,
@@ -27,8 +27,8 @@ function roofInside(d: District): boolean {
   return d.zones.every((z) => {
     const r = roofZone(z);
     const [hx, hz] = r.size ? [r.size[0] / 2, r.size[1] / 2] : [r.radius, r.radius];
-    // Plus 2 cells for the setback tier under each rim.
-    return Math.abs(r.center[0] - ox) + hx + 2 <= half && Math.abs(r.center[1] - oz) + hz + 2 <= half;
+    // Plus the setback tier under each rim.
+    return Math.abs(r.center[0] - ox) + hx + SETBACK_REACH <= half && Math.abs(r.center[1] - oz) + hz + SETBACK_REACH <= half;
   });
 }
 

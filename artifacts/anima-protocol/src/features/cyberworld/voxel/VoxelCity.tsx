@@ -181,6 +181,52 @@ function useDisposable<T extends { dispose: () => void }>(make: () => T, deps: u
   return v;
 }
 
+/**
+ * Textures and materials are identical for every VoxelCity, so all instances
+ * (the streamed Sprawl draws one per district) share one set. A reference
+ * count frees it when the last city unmounts.
+ */
+type CityMaterials = { wallMat: THREE.Material; floorMat: THREE.Material; plainMat: THREE.Material; glowMat: THREE.Material; dispose: () => void };
+let shared: CityMaterials | null = null;
+let sharedUsers = 0;
+
+function createCityMaterials(): CityMaterials {
+  const facade = makeFacade("anima-city", 0.26);
+  const floorTex = makeFloorTiles();
+  const wallMat = new THREE.MeshLambertMaterial({ map: facade.map, emissiveMap: facade.emissiveMap, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 1.6 });
+  const floorMat = new THREE.MeshLambertMaterial({ map: floorTex, vertexColors: true });
+  const plainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  return {
+    wallMat,
+    floorMat,
+    plainMat,
+    glowMat,
+    dispose: () => {
+      for (const m of [wallMat, floorMat, plainMat, glowMat]) m.dispose();
+      facade.map.dispose();
+      facade.emissiveMap.dispose();
+      floorTex.dispose();
+    },
+  };
+}
+
+function useSharedCityMaterials(): CityMaterials {
+  shared ??= createCityMaterials();
+  const mine = shared;
+  useEffect(() => {
+    sharedUsers++;
+    return () => {
+      sharedUsers--;
+      if (sharedUsers === 0 && shared === mine) {
+        mine.dispose();
+        shared = null;
+      }
+    };
+  }, [mine]);
+  return mine;
+}
+
 /* ── Component ────────────────────────────────────────────────────────── */
 
 type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -247,13 +293,7 @@ export function VoxelCity({
   const solidGeo = useDisposable(() => mergeBoxes(vox.solids), [vox]);
   const glowGeo = useDisposable(() => mergeBoxes([...vox.glows, ...skylineGlows(skyline)]), [vox, skyline]);
 
-  const facade = useMemo(() => makeFacade("anima-city", 0.26), []);
-  useEffect(() => () => (facade.map.dispose(), facade.emissiveMap.dispose()), [facade]);
-  const wallMat = useDisposable(() => new THREE.MeshLambertMaterial({ map: facade.map, emissiveMap: facade.emissiveMap, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 1.6 }), [facade]);
-  const floorTex = useDisposable(() => makeFloorTiles(), []);
-  const floorMat = useDisposable(() => new THREE.MeshLambertMaterial({ map: floorTex, vertexColors: true }), [floorTex]);
-  const plainMat = useDisposable(() => new THREE.MeshLambertMaterial({ vertexColors: true }), []);
-  const glowMat = useDisposable(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), []);
+  const { wallMat, floorMat, plainMat, glowMat } = useSharedCityMaterials();
 
   return (
     <group>

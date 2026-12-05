@@ -7,7 +7,7 @@
  * HUD: minimap (./Minimap) and procedural ambience with a persisted mute.
  */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { animaClient } from "@/api/animaClient";
 import { companionLookHref, updateCompanionRecord } from "@/lib/listPersonalAnimas";
 import { GLHost } from "./gl/GLHost";
@@ -49,8 +49,9 @@ export default function CyberworldPage() {
   const world = useMemo(() => buildWorld(animas), [animas]);
   // Current area + where we arrived (null = that area's own spawn).
   // `?area=sprawl` (any area id) starts there instead of the plaza; unknown ids fall back to the plaza.
+  const [params] = useSearchParams();
   const [visit, setVisit] = useState<{ areaId: string; spawn: Vec2 | null }>(() => {
-    const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("area");
+    const asked = params.get("area");
     return { areaId: asked && areaById(world, asked) ? asked : world.start, spawn: null };
   });
   const area = areaById(world, visit.areaId) ?? world.areas[0];

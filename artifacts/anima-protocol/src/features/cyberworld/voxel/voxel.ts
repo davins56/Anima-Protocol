@@ -21,6 +21,8 @@ export const ROOF_BAND = 2.6;
 export const TOWER_DEPTH = 26;
 /** Top of the wider lower tier ("setback") under each rooftop. */
 export const SETBACK_Y = -5;
+/** How many cells the lower setback tier reaches past the rooftop rim. */
+export const SETBACK_REACH = 2;
 
 export type Vec3 = [number, number, number];
 /** One axis-aligned box: centre, size and colour. */
@@ -238,8 +240,8 @@ export function buildVoxelArea(area: Area, accentFor: (zone: Zone) => string = (
   const seen = new Set<string>();
   for (const c of cells) {
     if (!c.rim) continue;
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -SETBACK_REACH; dx <= SETBACK_REACH; dx++) {
+      for (let dz = -SETBACK_REACH; dz <= SETBACK_REACH; dz++) {
         const x = c.x + dx * VOXEL;
         const z = c.z + dz * VOXEL;
         const k = key(x, z);

@@ -25,8 +25,9 @@ When you walk into a new district, it builds the new row or column and drops the
 
 ## How one district is built (`buildDistrict`)
 
-1. A random generator is seeded from `seed|district|cx|cz`. Every random choice below comes from it, in order.
-   This is why a district never changes between visits.
+1. Names, the plaza, blocks and props draw from one random generator seeded from `seed|district|cx|cz`, in order.
+   Colours use `seed|color|cx|cz`, and gate offsets use the shared-border hash described below.
+   Keeping these inputs stable is why a district never changes between visits, and why changing one stream (say, adding a prop) doesn't reshuffle the others.
 2. **Plaza.** A rectangle near the middle, nudged a few units off-centre so the grid doesn't look like a grid.
 3. **Blocks.** One to three smaller rooftops in the corners, each joined to the plaza by a walkway (a `DataPath`).
 4. **Gates.** One small platform per side, `GATE_INSET` units in from the border. Gates are left out at the edge of the world (`WORLD_RADIUS`).
@@ -55,6 +56,7 @@ The slack stops the world reloading every step when you walk along a border.
 
 Built districts are kept in a small cache, so moving one district east only builds 5 new ones.
 Each district is drawn by its own `VoxelCity`, keyed by district, so React keeps the 20 that didn't change.
+All `VoxelCity`s share one set of textures and materials, and the walkways of the whole loaded block are merged into two meshes (`StreamedWalkways` in `CyberworldScene.tsx`; the flowing pulses are left out there).
 
 ## Things to try
 
@@ -62,7 +64,7 @@ Each district is drawn by its own `VoxelCity`, keyed by district, so React keeps
   Run `pnpm --filter @workspace/anima-protocol exec vitest run src/features/cyberworld/districts` afterwards.
   The "rooftops inside their own square" test tells you if something grew too big.
 - **New seed, new city.** Change `SPRAWL_SEED` in `area.ts`.
-- **A special district.** `buildDistrict` already treats `(0, 0)` differently. Try a park district at `(2, -1)` with one big disc zone and a `spot` decor that residents can visit.
+- **A special district.** `buildDistrict` already treats `(0, 0)` differently. Try a park district at `(2, -1)` with one big disc zone and a `spot` decor that the player can visit (residents only know the Sprawl Gate for now).
 - **Bigger world.** Raise `WORLD_RADIUS`. Keep `LOAD_RADIUS` at 2 unless the stats overlay (backquote key) shows spare frame time.
 
 ## Known limits (next steps)
@@ -70,4 +72,5 @@ Each district is drawn by its own `VoxelCity`, keyed by district, so React keeps
 - Residents' journeys only know the Sprawl Gate, not the streamed districts.
 - Districts beyond the loaded block are empty space, hidden partly by the fog.
   A cheap far-away skyline per district would fill the horizon.
+- Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
 - Building a new row happens in one frame. If the stats overlay shows a hitch when crossing a border, spread the work over a few frames.
