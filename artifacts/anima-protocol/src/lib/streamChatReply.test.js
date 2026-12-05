@@ -351,6 +351,26 @@ describe("streamChatReplyWithTurnRetry", () => {
     expect(result.turn_id).toBe("turn_retry");
   });
 
+  it("clears the discarded stream's expression before retrying", async () => {
+    const acts = [];
+    const send = vi.fn((id) =>
+      id === "turn_old"
+        ? fromEvents([
+            { act: { expression: "happy", duration: 3, at: 0 } },
+            { content: "Old reply" },
+            { done: true, replayed: true, turn_id: "turn_old" },
+          ])
+        : fromEvents([{ content: "Fresh reply" }, { done: true, turn_id: id }]),
+    );
+    await streamChatReplyWithTurnRetry({
+      send,
+      turnId: "turn_old",
+      mintTurnId: () => "turn_retry",
+      onAct: (act) => acts.push(act ? act.expression : null),
+    });
+    expect(acts).toEqual(["happy", null]);
+  });
+
   it("does not retry turn_in_flight with a new turn id", async () => {
     const err = Object.assign(
       new Error("This chat turn is already being processed."),

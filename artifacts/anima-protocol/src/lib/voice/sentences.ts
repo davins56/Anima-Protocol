@@ -7,6 +7,8 @@ export const SPEAK_MAX_CHARS = 1000;
 
 export function speakableText(raw: string): string {
   return String(raw || "")
+    // ACT expression tags (`<|ACT {…}|>`) are never read aloud.
+    .replace(/<\|[ \t]*ACT\b[^\n]{0,193}?\|>/gi, " ")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]*)`/g, "$1")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")

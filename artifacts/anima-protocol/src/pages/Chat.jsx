@@ -190,6 +190,7 @@ import { buildGroupPrompt } from "@/lib/buildGroupPrompt";
 import { buildVoiceFingerprint } from "@/lib/voiceFingerprint";
 import { buildSerenityAmbientPrompt } from "@/lib/serenityAmbientPrompt";
 import { streamChatReplyWithTurnRetry } from "@/lib/streamChatReply";
+import { useActExpression } from "@/hooks/useActExpression";
 import { scheduleLocationContextInject } from "@/lib/locationContextInject";
 import { finalizeAssistantReply, trimToLastFullSentence } from "@/lib/visibleAssistantReply";
 import {
@@ -516,6 +517,8 @@ export default function Chat() {
   const [relationships, setRelationships] = useState({}); // keyed by character_id
   const [loreEntries, setLoreEntries] = useState([]); // WorldState entries for active session
   const [currentMood, setCurrentMood] = useState("neutral");
+  // ACT tags in the reply stream: a short-lived expression on that sentence.
+  const { actExpression, applyAct, clearAct } = useActExpression();
   const [companionAffect, setCompanionAffect] = useState(null);
   // Heat value the last reply reported (done.pulse_heat), for the Heat meter.
   const [livePulseHeat, setLivePulseHeat] = useState(null);
@@ -1351,6 +1354,7 @@ export default function Chat() {
     setActiveSession((prev) => mergeOpenedSession(prev, opened));
     setMode(session.mode || "solo");
     setCurrentMood("neutral");
+    clearAct();
     setCompanionAffect(null);
     setLivePulseHeat(null);
     emotionsEnabledRef.current = false;
@@ -2441,6 +2445,8 @@ export default function Chat() {
       return;
     }
     const sendSessionId = activeSession.id;
+    // A new turn starts from a neutral face; the last reply's expression is done.
+    clearAct();
     const pendingWatch = lateReplyWatchRef.current;
     if (
       pendingWatch &&
@@ -3212,6 +3218,13 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
         onDelta: streamUi.showStreamingPartial,
         onStatus: streamUi.showStatus,
         ...(TOOLS_UI_ENABLED ? { onTool: toolActions.onFrame } : {}),
+        // ACT tags: the server sends `{ act }` frames in order with the text.
+        onAct: (act) => {
+          if (openSessionIdRef.current !== sendSessionId) return;
+          // null: the server replaced the streamed reply; drop its expression.
+          if (!act) clearAct();
+          else applyAct(act, activeChar?.id || activeSession.character_id || null);
+        },
         // #765: machine tags hidden chunk-safely; the early affect frame only tints.
         ...(emotionsOnForSend
           ? {
@@ -4607,6 +4620,7 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
               characters={characters}
               currentMood={currentMood}
               companionSpeaking={isCompanionSpeaking}
+              actExpression={actExpression}
               moodIntensity={companionAffect?.intensity}
               characterEmotions={characterEmotions}
               replying={isLoading}

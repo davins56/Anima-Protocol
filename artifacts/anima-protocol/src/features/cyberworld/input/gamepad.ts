@@ -39,19 +39,30 @@ function pressed(pad: PadLike, i: number): boolean {
   return !!b && (b.pressed || b.value > 0.5);
 }
 
-/** Radial deadzone, rescaled so movement starts at 0 just past the edge. */
+/**
+ * The world ignores movement input below this (CyberworldScene), so a stick
+ * just past the deadzone starts here instead of at 0, and moves at once.
+ */
+export const STICK_MIN_OUTPUT = 0.06;
+
+/** Radial deadzone, rescaled from STICK_MIN_OUTPUT just past the edge to 1 at full tilt. */
 export function stick(x: number, y: number, deadzone = STICK_DEADZONE): { x: number; y: number } {
   const fx = Number.isFinite(x) ? x : 0;
   const fy = Number.isFinite(y) ? y : 0;
   const m = Math.hypot(fx, fy);
   if (m <= deadzone) return { x: 0, y: 0 };
-  const scaled = Math.min(1, (m - deadzone) / (1 - deadzone));
+  const scaled = Math.min(1, STICK_MIN_OUTPUT + (1 - STICK_MIN_OUTPUT) * ((m - deadzone) / (1 - deadzone)));
   return { x: (fx / m) * scaled, y: (fy / m) * scaled };
+}
+
+/** Only "standard" pads have known button and axis positions; others would map at random. */
+export function usable(pad: PadLike | null | undefined): pad is PadLike {
+  return !!pad && pad.connected && pad.mapping === "standard";
 }
 
 /** Movement (x right, z forward) and run from one pad. */
 export function padMove(pad: PadLike | null | undefined): { move: MoveInput; run: boolean } {
-  if (!pad || !pad.connected) return { move: { x: 0, z: 0 }, run: false };
+  if (!usable(pad)) return { move: { x: 0, z: 0 }, run: false };
   const s = stick(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
   let x = s.x;
   // Stick up is negative y.
@@ -85,7 +96,7 @@ export function newPresses(pads: readonly (PadLike | null)[], before: Set<string
   const held = new Set<string>();
   const codes: string[] = [];
   pads.forEach((p, n) => {
-    if (!p || !p.connected) return;
+    if (!usable(p)) return;
     for (const [i, code] of Object.entries(PAD_BUTTON_CODES)) {
       if (!pressed(p, Number(i))) continue;
       const key = `${n}:${i}`;
@@ -103,4 +114,11 @@ export function connectedPads(): readonly (Gamepad | null)[] {
   } catch {
     return [];
   }
+}
+
+/** True while a text field has focus, so pad input doesn't walk or act while typing. */
+export function typingInField(): boolean {
+  if (typeof document === "undefined") return false;
+  const t = document.activeElement as HTMLElement | null;
+  return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
 }
