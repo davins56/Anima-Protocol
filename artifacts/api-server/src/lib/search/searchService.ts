@@ -161,6 +161,50 @@ export async function searchContextForTurn(userId: string, characterId: string |
   }
 }
 
+export type SearchHistoryItem = {
+  id: string;
+  query: string;
+  status: string;
+  result_count: number;
+  results: { title: string; url: string }[];
+  created_at: string;
+};
+
+/**
+ * Errand Desk log: this user's recent searches with one companion, newest
+ * first. Read-only; titles and links only (no snippets or filter decisions).
+ * Empty when the search_audit table isn't there yet.
+ */
+export async function searchHistory(userId: string, characterId: string, limit = 20): Promise<SearchHistoryItem[]> {
+  const asked = Math.floor(Number(limit));
+  const n = Number.isNaN(asked) ? 20 : Math.max(1, Math.min(50, asked));
+  try {
+    const { rows } = await getPool().query<{ id: string; query: string; status: string; result_count: number; results: unknown; created_at: Date }>(
+      `SELECT id, query, status, result_count, results, created_at FROM search_audit
+       WHERE user_id = $1 AND character_id = $2
+       ORDER BY created_at DESC LIMIT $3`,
+      [userId, characterId, n],
+    );
+    return rows.map((r) => ({
+      id: String(r.id),
+      query: String(r.query || "").slice(0, 300),
+      status: String(r.status || ""),
+      result_count: Number(r.result_count) || 0,
+      results: (Array.isArray(r.results) ? r.results : [])
+        .map((x) => {
+          const o = (x && typeof x === "object" ? x : {}) as { title?: unknown; url?: unknown };
+          return { title: String(o.title || "").slice(0, 200), url: String(o.url || "") };
+        })
+        .filter((x) => /^https?:\/\//i.test(x.url))
+        .slice(0, 5),
+      created_at: new Date(r.created_at).toISOString(),
+    }));
+  } catch (err) {
+    if (missing(err)) return [];
+    throw err;
+  }
+}
+
 export async function searchStatus(userId: string, characterId: string, name: unknown) {
   const cfg = searchConfig();
   const enabled = await companionSearchEnabled(userId, characterId, name);
