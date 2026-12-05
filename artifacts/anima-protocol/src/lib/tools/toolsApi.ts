@@ -122,6 +122,25 @@ export async function fetchToolSettings(characterId: string, opts?: FetchOpts) {
 }
 
 /**
+ * Errand Desk log: GET /api/tools/actions?character_id=&limit=. Agreed with
+ * the errands server as `{ actions: [latest tool frame per action] }`, newest
+ * first, each in the same shape as a chat `tool` frame (toolFrames.ts). Same
+ * gates as the rest: 503 tools_disabled / tools_schema_missing, 423 killed.
+ */
+export async function listToolActions(characterId: string, limit = 20, opts?: FetchOpts) {
+  const n = Math.max(1, Math.min(50, Math.floor(limit) || 20));
+  const res = await request(
+    "GET",
+    `/tools/actions?character_id=${encodeURIComponent(characterId)}&limit=${n}`,
+    null,
+    opts,
+  );
+  if (!res.ok) return { ...res, actions: [] as unknown[] };
+  const raw = res.json?.actions;
+  return { ...res, actions: Array.isArray(raw) ? (raw as unknown[]) : [] };
+}
+
+/**
  * GET /api/tools/actions/:id/preview. Returns 501 `preview_not_available`
  * until phase 3; callers show `message` as is.
  */

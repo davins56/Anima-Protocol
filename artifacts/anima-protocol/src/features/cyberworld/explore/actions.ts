@@ -148,7 +148,7 @@ export type AvailabilityInput = {
   canInspect: boolean;
   nearPortal: boolean;
   hasCompanion: boolean;
-  /** Standing at the Data Bazaar vendor terminal: Inspect opens the market. */
+  /** Standing at a terminal (Data Bazaar vendor or Errand Desk): Inspect opens its panel. */
   nearVendor?: boolean;
 };
 
@@ -158,7 +158,7 @@ export function actionAvailability(i: AvailabilityInput): Record<ActionId, { ena
   return {
     scan: cooling ? { enabled: false, reason: `Recharging ${Math.ceil((i.scanReadyAt - i.now) / 1000)}s` } : { enabled: true },
     collect: i.canCollect ? { enabled: true } : { enabled: false, reason: "Stand on a revealed node" },
-    inspect: i.canInspect || i.nearVendor ? { enabled: true } : { enabled: false, reason: "Get close to a revealed node or a vendor" },
+    inspect: i.canInspect || i.nearVendor ? { enabled: true } : { enabled: false, reason: "Get close to a revealed node or a terminal" },
     jack: i.nearPortal ? { enabled: true } : { enabled: false, reason: "Find a gate" },
     accompany: i.hasCompanion ? { enabled: true } : { enabled: false, reason: "No Anima to bring" },
     log: { enabled: true },

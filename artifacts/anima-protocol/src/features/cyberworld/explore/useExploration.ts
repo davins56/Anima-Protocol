@@ -5,6 +5,7 @@ import { JACK_RADIUS, actionAvailability, collectible, exploreReducer, initialEx
 import { RARITY } from "./loot";
 import { loadProgress, saveProgress, type Progress } from "./progress";
 import { nearVendor } from "../market/area";
+import { nearErrandDesk } from "../areas";
 import type { RegionContext } from "./region";
 import { generateNodes } from "./spawns";
 
@@ -21,7 +22,7 @@ const RARITY_TIER = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 } a
 /** Exploration loop glue: daily nodes, reducer, persistence, proximity and actions. */
 export function useExploration({ area, region, telemetry, commands, hasCompanion }: Opts) {
   const [state, dispatch] = useReducer(exploreReducer, undefined, () => initialExploreState(loadProgress(region.dayKey)));
-  const [prox, setProx] = useState({ canCollect: false, canInspect: false, nearVendor: false, portalId: null as string | null });
+  const [prox, setProx] = useState({ canCollect: false, canInspect: false, nearVendor: false, nearDesk: false, portalId: null as string | null });
   const [now, setNow] = useState(() => performance.now());
 
   const nodes = useMemo(
@@ -41,6 +42,7 @@ export function useExploration({ area, region, telemetry, commands, hasCompanion
       const canCollect = !!collectible(state, nodes, pos);
       const canInspect = !!nearestNode(nodes, pos, INSPECT_RADIUS, (n) => state.revealed.includes(n.id) && !state.progress.collected.includes(n.id));
       const atVendor = nearVendor(area.id, pos);
+      const atDesk = nearErrandDesk(area.id, pos);
       let portalId: string | null = null;
       let bd = JACK_RADIUS;
       for (const g of area.portals) {
@@ -50,7 +52,7 @@ export function useExploration({ area, region, telemetry, commands, hasCompanion
           portalId = g.id;
         }
       }
-      setProx((p) => (p.canCollect === canCollect && p.canInspect === canInspect && p.nearVendor === atVendor && p.portalId === portalId ? p : { canCollect, canInspect, nearVendor: atVendor, portalId }));
+      setProx((p) => (p.canCollect === canCollect && p.canInspect === canInspect && p.nearVendor === atVendor && p.nearDesk === atDesk && p.portalId === portalId ? p : { canCollect, canInspect, nearVendor: atVendor, nearDesk: atDesk, portalId }));
       // Only tick the clock while the scanner is recharging (drives the countdown label).
       const t = performance.now();
       if (t < state.scanReadyAt + 300) setNow(t);
@@ -85,10 +87,10 @@ export function useExploration({ area, region, telemetry, commands, hasCompanion
     scanReadyAt: state.scanReadyAt,
     canCollect: prox.canCollect,
     canInspect: prox.canInspect,
-    nearVendor: prox.nearVendor,
+    nearVendor: prox.nearVendor || prox.nearDesk,
     nearPortal: !!prox.portalId,
     hasCompanion,
   });
 
-  return { state, nodes, sceneNodes, availability, scan, collect, inspect, closeInspect, jack, setProgress, nearVendor: prox.nearVendor, rarityTier: RARITY_TIER };
+  return { state, nodes, sceneNodes, availability, scan, collect, inspect, closeInspect, jack, setProgress, nearVendor: prox.nearVendor, nearDesk: prox.nearDesk, rarityTier: RARITY_TIER };
 }

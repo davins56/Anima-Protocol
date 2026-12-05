@@ -1,7 +1,7 @@
 /**
  * /cyberworld — explorable Battle Network-style cyberspace made of areas of
  * the net: the hub plaza (one "homepage" per Anima, linked by glowing data
- * paths) plus portal-linked areas such as the placeholder Landing Page.
+ * paths) plus portal-linked areas such as the Errand Desk and the Data Bazaar.
  * Areas are data (./layout, ./areas), collision/routing is pure
  * (./collision), residents come from the companion store with a demo fallback.
  * HUD: minimap (./Minimap) and procedural ambience with a persisted mute.
@@ -25,6 +25,7 @@ import { useJourneys } from "./journey/useJourneys";
 import { useExploration } from "./explore/useExploration";
 import { cosmeticsOf, give, giftName, SHOP_BY_ID } from "./market/economy";
 import { MarketPanel } from "./market/MarketPanel";
+import { ErrandDesk } from "./errands/ErrandDesk";
 import type { Progress } from "./explore/progress";
 import { useRegionContext } from "./explore/useRegionContext";
 import { NetHudFrame } from "@/components/hud/NetHud";
@@ -71,6 +72,7 @@ export default function CyberworldPage() {
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
+  const [deskOpen, setDeskOpen] = useState(false);
   const [bubble, setBubble] = useState<{ text: string; speaker?: string; color: string } | null>(null);
   const pendingScan = useRef(false);
   const tint = useMemo(() => biomeTint(region.biome, region.timeOfDay), [region.biome, region.timeOfDay]);
@@ -215,10 +217,14 @@ export default function CyberworldPage() {
           collect();
           break;
         case "inspect":
-          // At the Bazaar vendor terminal, Inspect opens the market instead.
+          // At the Bazaar vendor terminal, Inspect opens the market instead;
+          // at the Errand Desk terminal it opens the desk.
           if (explore.nearVendor) {
             sfx.blip();
             setMarketOpen(true);
+          } else if (explore.nearDesk) {
+            sfx.blip();
+            setDeskOpen(true);
           } else inspect();
           break;
         case "jack":
@@ -244,7 +250,7 @@ export default function CyberworldPage() {
           break;
       }
     },
-    [explore.availability, explore.nearVendor, choice, regionStatus, scan, collect, inspect, jack, sfx, companionId, companion, near, animas, region.biome],
+    [explore.availability, explore.nearVendor, explore.nearDesk, choice, regionStatus, scan, collect, inspect, jack, sfx, companionId, companion, near, animas, region.biome],
   );
 
   // Keyboard shortcuts for the action bar (WASD stays movement).
@@ -255,11 +261,12 @@ export default function CyberworldPage() {
       if (e.code === "Escape") {
         setLogOpen(false);
         setMarketOpen(false);
+        setDeskOpen(false);
         closeInspect();
         if (explainerOpen) finishExplainer(null);
         return;
       }
-      if (explainerOpen || marketOpen) return;
+      if (explainerOpen || marketOpen || deskOpen) return;
       const a = ACTIONS.find((x) => x.code === e.code);
       if (!a || (logOpen && a.id !== "log")) return;
       e.preventDefault();
@@ -267,7 +274,7 @@ export default function CyberworldPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [runAction, logOpen, marketOpen, explainerOpen, finishExplainer, closeInspect]);
+  }, [runAction, logOpen, marketOpen, deskOpen, explainerOpen, finishExplainer, closeInspect]);
 
   const press = (v: MoveInput) => () => {
     touchMove.current = v;
@@ -403,6 +410,17 @@ export default function CyberworldPage() {
             ⌂ Vendor · press F to trade
           </button>
         )}
+        {explore.nearDesk && !deskOpen && (
+          <button
+            type="button"
+            onClick={() => setDeskOpen(true)}
+            className="absolute bottom-[64px] left-3 z-10 border border-pink-300/60 bg-black/80 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-pink-200 sm:bottom-[4.5rem] sm:left-1/2 sm:-translate-x-1/2"
+            data-testid="errand-desk-open"
+          >
+            ✉ Errand desk · press F to open
+          </button>
+        )}
+        <ErrandDesk open={deskOpen} animas={animas} companionId={companionId} onClose={() => setDeskOpen(false)} />
         <MarketPanel
           open={marketOpen}
           progress={exploreState.progress}
