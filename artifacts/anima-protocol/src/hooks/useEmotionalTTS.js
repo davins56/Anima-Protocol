@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback } from 'react';
 import { apiUrl } from '@/lib/apiOrigin';
 import { authHeaders } from '@/api/authBridge';
+import { tapSpeechAudio } from '@/lib/voice/speechLevel';
 
 function stripMarkup(text) {
   return text
@@ -66,13 +67,17 @@ export function useEmotionalTTS() {
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
+      // Lip sync: realistic bodies read this voice's level (no-op if audio can't be tapped).
+      const releaseTap = tapSpeechAudio(audio);
 
       audio.onended = () => {
+        releaseTap();
         URL.revokeObjectURL(url);
         setIsSpeaking(false);
         audioRef.current = null;
       };
       audio.onerror = () => {
+        releaseTap();
         URL.revokeObjectURL(url);
         setIsSpeaking(false);
         audioRef.current = null;

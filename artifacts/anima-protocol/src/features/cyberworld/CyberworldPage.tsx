@@ -14,6 +14,7 @@ import { GLHost } from "./gl/GLHost";
 import { areaById, buildWorld, travel } from "./areas";
 import { homeZoneId, type Portal, type Vec2, type WorldAnima } from "./layout";
 import Minimap from "./Minimap";
+import { markTalking } from "./residentTalk";
 import { useCyberworldAnimas } from "./useCyberworldAnimas";
 import { useCyberworldAudio } from "./useCyberworldAudio";
 import type { MoveInput, PlayerTelemetry, SceneCommands } from "./CyberworldScene";
@@ -142,7 +143,10 @@ export default function CyberworldPage() {
       const newGreet = greets && !greeting.current.has(v.id);
       if (greets) greeting.current.add(v.id);
       else greeting.current.delete(v.id);
-      if (v.areaId === area.id && (newThought || newGreet)) sfx.voice(v.id, { x: v.pos[0], z: v.pos[1] }, ear, v.thought ?? "hello there");
+      if (v.areaId === area.id && (newThought || newGreet)) {
+        const line = v.thought ?? "hello there";
+        if (sfx.voice(v.id, { x: v.pos[0], z: v.pos[1] }, ear, line)) markTalking(v.id, line, performance.now());
+      }
     }
   }, [journeyViews, area.id, telemetry, sfx]);
 

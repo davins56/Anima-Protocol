@@ -217,7 +217,8 @@ export class EyeLife {
 
   constructor(
     private readonly rand: () => number = Math.random,
-    private readonly still = false,
+    /** Reduced motion: blinks only, no darts. Can change at any time. */
+    public still = false,
   ) {
     this.nextBlink = 0.5 + rand() * 4;
     this.nextDart = 0.4 + rand() * 2;
@@ -247,7 +248,8 @@ export class EyeLife {
         }
       }
     }
-    if (!this.still && this.t >= this.nextDart) {
+    if (this.still) this.dart = { yaw: 0, pitch: 0 };
+    else if (this.t >= this.nextDart) {
       this.nextDart = this.t + 0.4 + r() * 2.2;
       if (r() < 0.3) this.dart = { yaw: 0, pitch: 0 };
       else this.dart = { yaw: (r() * 2 - 1) * 0.09, pitch: (r() * 2 - 1) * 0.05 };

@@ -125,6 +125,18 @@ describe("EyeLife", () => {
     expect(blinks).toBeLessThanOrEqual(30);
   });
 
+  it("keeps blinking with reduced motion", () => {
+    const life = new EyeLife(seededRandom(7), true);
+    let blinks = 0;
+    let shut = false;
+    for (let i = 0; i < 60 * 60; i++) {
+      const b = life.update(1 / 60).blink;
+      if (b > 0.9 && !shut) blinks++;
+      shut = b > 0.9;
+    }
+    expect(blinks).toBeGreaterThanOrEqual(10);
+  });
+
   it("darts a few degrees at most, and not at all with reduced motion", () => {
     const moving = new EyeLife(seededRandom(3));
     const still = new EyeLife(seededRandom(3), true);

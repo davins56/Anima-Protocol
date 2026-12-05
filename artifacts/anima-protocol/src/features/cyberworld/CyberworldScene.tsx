@@ -23,6 +23,8 @@ import HumanVessel, { type HumanMotion } from "@/components/vessel/HumanVessel";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { VesselConfig } from "@/lib/vessel/vesselConfig";
 import { approachVelocity, damp, desiredVelocity, turnToward } from "@/lib/vessel/human/locomotion";
+import type { MouthWeights } from "@/lib/vessel/human/mouthLife";
+import { residentMouth } from "./residentTalk";
 import { animaStandPoint, isWalkable, nearestAnima, planRoute, resolveMove } from "./collision";
 import { portalAt } from "./areas";
 import { footstepInterval } from "./audio";
@@ -467,15 +469,18 @@ const isHuman = (v: VesselConfig | null | undefined): v is VesselConfig => v?.mo
  * read every frame): idle, walk and run mocap blend by speed and play at the
  * matching rate (components/vessel/HumanVessel).
  */
-function HumanWalker({ config, speed }: { config: VesselConfig; speed: MutableRefObject<number> }) {
+function HumanWalker({ config, speed, talkId }: { config: VesselConfig; speed: MutableRefObject<number>; talkId?: string }) {
   const reduced = usePrefersReducedMotion();
   const motion = useRef<HumanMotion>({ speed: 0 });
+  const mouth = useRef<MouthWeights | null>(null);
   useFrame(() => {
     motion.current.speed = speed.current / HUMAN_SCALE;
+    // Mouth moves with the resident's voice line (residentTalk).
+    mouth.current = talkId ? residentMouth(talkId, performance.now()) : null;
   });
   return (
     <group scale={HUMAN_SCALE}>
-      <HumanVessel config={config} motion={motion} track={false} reducedMotion={reduced} />
+      <HumanVessel config={config} motion={motion} track={false} reducedMotion={reduced} mouth={mouth} />
     </group>
   );
 }
@@ -548,7 +553,7 @@ function Resident({ home, anima, near, quality, travellers, areaId, thought }: {
           <Suspense fallback={null}>
             <FeatureBoundary name={`figure for ${anima.name}`}>
               {human ? (
-                <HumanWalker config={human} speed={speed} />
+                <HumanWalker config={human} speed={speed} talkId={anima.id} />
               ) : (
                 <SerenityFigure model={model} anchored quality={quality} expression={near ? 0.6 : 0.15} presentationLite={!near} />
               )}
