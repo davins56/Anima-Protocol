@@ -914,7 +914,10 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
     camera.position.set(spawn[0] + CAMERA_OFFSET[0], CAMERA_OFFSET[1], spawn[1] + CAMERA_OFFSET[2]);
     camera.lookAt(spawn[0], 1, spawn[1]);
     telemetry.current = { x: spawn[0], z: spawn[1], heading: Math.PI, moving: false };
-  }, [base, spawn, camera, telemetry]);
+    // Keyed on the area id and the spawn's values, not object identity: the world is rebuilt when
+    // the resident roster resolves, which must not teleport the player back to the arrival point.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- base and spawn are read once per arrival
+  }, [base.id, spawn[0], spawn[1], camera, telemetry]);
   const walkTo = (p: Vec2) => {
     route.current = planRoute(area, pos.current, p);
     let length = 0;

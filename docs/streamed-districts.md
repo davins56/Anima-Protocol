@@ -8,10 +8,10 @@ To try it, open `/cyberworld?area=sprawl`, or walk through the "Neon Sprawl" gat
 
 ## The idea in one paragraph
 
-The Sprawl is a grid of square districts, each `DISTRICT_SIZE` (44) units on a side.
+A district is built from its grid coordinates and a seed string alone (the origin district also gets the portal home, which is passed in).
 A district is built from its grid coordinates and a seed string alone.
 Nothing about it is stored, so the game can build any district again at any time, and it always comes out the same.
-The scene keeps the 5×5 block of districts around the player (`LOAD_RADIUS = 2`).
+The scene keeps the 5×5 block of districts around the player (`LOAD_RADIUS = 2`), fewer near the edge of the world.
 When you walk into a new district, it builds the new row or column and drops the ones far behind.
 
 ## The files
@@ -26,7 +26,7 @@ When you walk into a new district, it builds the new row or column and drops the
 ## How one district is built (`buildDistrict`)
 
 1. Names, the plaza, blocks and props draw from one random generator seeded from `seed|district|cx|cz`, in order.
-   Colours use `seed|color|cx|cz`, and gate offsets use the shared-border hash described below.
+   Colours use their own hash, `seed|color|cx|cz`, and gate offsets use the shared-border hash described below.
    Keeping these inputs stable is why a district never changes between visits, and why changing one stream (say, adding a prop) doesn't reshuffle the others.
 2. **Plaza.** A rectangle near the middle, nudged a few units off-centre so the grid doesn't look like a grid.
 3. **Blocks.** One to three smaller rooftops in the corners, each joined to the plaza by a walkway (a `DataPath`).
@@ -70,6 +70,7 @@ All `VoxelCity`s share one set of textures and materials, and the walkways of th
 ## Known limits (next steps)
 
 - Residents' journeys only know the Sprawl Gate, not the streamed districts.
+- Data nodes for scanning (the Explore loop) are spawned from the registry area, so they only appear in the Sprawl Gate district.
 - Districts beyond the loaded block are empty space, hidden partly by the fog.
   A cheap far-away skyline per district would fill the horizon.
 - Each district still has about five draw calls (floor, walls, tops, props, glows), so the 5×5 block is around 125. Merging them per frame budget is the next performance step; check the stats overlay on a phone first.
