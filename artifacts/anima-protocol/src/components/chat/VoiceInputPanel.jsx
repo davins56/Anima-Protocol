@@ -1,20 +1,79 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Send, X, Loader } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { createTurnEndDetector } from '@/lib/voice/turnEnd';
+
+const HANDS_FREE_KEY = 'anima.voiceInput.handsFree';
+
+function readHandsFree() {
+  try {
+    return globalThis.localStorage?.getItem(HANDS_FREE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export default function VoiceInputPanel({ isOpen, onClose, onSubmit, isLoading }) {
   const { isListening, transcript, interimTranscript, isSupported, startListening, stopListening, resetTranscript } = useSpeechRecognition();
   const [canSubmit, setCanSubmit] = useState(false);
+  // Hands-free: send on its own once a pause looks like the end of the turn
+  // ("did they finish talking?" check, lib/voice/turnEnd.js).
+  const [handsFree, setHandsFree] = useState(readHandsFree);
+  const [checkingEnd, setCheckingEnd] = useState(false);
+  const detectorRef = useRef(null);
+  const submitRef = useRef(onSubmit);
+  submitRef.current = onSubmit;
 
   useEffect(() => {
     setCanSubmit((transcript + interimTranscript).trim().length > 0);
   }, [transcript, interimTranscript]);
 
+  useEffect(() => {
+    if (!isOpen || !handsFree) return undefined;
+    const detector = createTurnEndDetector({
+      onChecking: setCheckingEnd,
+      onFinished: (text) => {
+        stopListening();
+        resetTranscript();
+        submitRef.current(text);
+      },
+    });
+    detectorRef.current = detector;
+    return () => {
+      detector.dispose();
+      detectorRef.current = null;
+      setCheckingEnd(false);
+    };
+  }, [isOpen, handsFree, stopListening, resetTranscript]);
+
+  useEffect(() => {
+    const detector = detectorRef.current;
+    if (!detector) return;
+    if (!isListening || isLoading) {
+      detector.reset();
+      return;
+    }
+    detector.update(transcript + interimTranscript);
+  }, [transcript, interimTranscript, isListening, isLoading]);
+
+  const toggleHandsFree = () => {
+    setHandsFree((on) => {
+      const next = !on;
+      try {
+        globalThis.localStorage?.setItem(HANDS_FREE_KEY, next ? '1' : '0');
+      } catch {
+        // Private mode: the choice lasts for this panel only.
+      }
+      return next;
+    });
+  };
+
   const handleSubmit = () => {
     const fullText = (transcript + interimTranscript).trim();
     if (!fullText) return;
 
+    detectorRef.current?.reset();
     onSubmit(fullText);
     resetTranscript();
   };
@@ -68,7 +127,7 @@ export default function VoiceInputPanel({ isOpen, onClose, onSubmit, isLoading }
               </motion.div>
 
               <p className="font-mono text-[9px] text-primary/50 tracking-widest uppercase mb-4">
-                {isListening ? '🎤 Listening...' : 'Ready to listen'}
+                {checkingEnd ? 'Are you done?…' : isListening ? '🎤 Listening...' : 'Ready to listen'}
               </p>
 
               {/* Transcript Display */}
@@ -84,6 +143,16 @@ export default function VoiceInputPanel({ isOpen, onClose, onSubmit, isLoading }
 
             {/* Controls */}
             <div className="px-4 py-3 border-t border-primary/20 bg-black/60 space-y-2">
+              <label className="flex items-center justify-between gap-2 font-mono text-[9px] tracking-widest uppercase text-primary/60">
+                <span title="Sends on its own when you stop talking">Hands-free (send when I&apos;m done)</span>
+                <input
+                  type="checkbox"
+                  checked={handsFree}
+                  onChange={toggleHandsFree}
+                  className="accent-cyan-400"
+                  data-testid="voice-hands-free"
+                />
+              </label>
               <button
                 onClick={isListening ? stopListening : startListening}
                 disabled={isLoading}
