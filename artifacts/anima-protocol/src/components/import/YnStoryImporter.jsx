@@ -147,8 +147,14 @@ export default function YnStoryImporter({ onClose }) {
   }, [parsed]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
-      <div className="w-full max-w-2xl h-[90vh] sm:max-h-[90vh] bg-background border border-primary/30 hud-corner glow-border flex flex-col">
+    <div
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
+      style={{
+        paddingTop: "max(0.75rem, env(safe-area-inset-top))",
+        paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+      }}
+    >
+      <div className="w-full max-w-2xl h-full sm:h-[90vh] max-h-[100dvh] bg-background border border-primary/30 hud-corner glow-border flex flex-col">
         <div className="flex items-center justify-between p-3 sm:p-6 border-b border-primary/20 flex-shrink-0">
           <div className="flex items-center gap-3">
             {step === "review" && (

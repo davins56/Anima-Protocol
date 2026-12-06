@@ -151,6 +151,8 @@ export function hidesAppDock(pathname) {
   if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) return true;
   if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) return true;
   if (pathname === "/legacy-onboarding" || pathname.startsWith("/legacy-onboarding/")) return true;
+  // Full-screen import flows keep their action buttons at the bottom.
+  if (pathname.startsWith("/import/")) return true;
   return false;
 }
 

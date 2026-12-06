@@ -52,6 +52,11 @@ describe("dockTabForPath", () => {
 });
 
 describe("hidesAppDock", () => {
+  it("hides the dock on full-screen import flows", () => {
+    expect(hidesAppDock("/import/yn")).toBe(true);
+    expect(hidesAppDock("/settings")).toBe(false);
+  });
+
   it("hides auth and onboarding routes, not chat or home", () => {
     expect(hidesAppDock("/sign-in")).toBe(true);
     expect(hidesAppDock("/sign-up/sso")).toBe(true);
