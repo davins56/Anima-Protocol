@@ -4,7 +4,7 @@ import {
   Activity, Archive, ArrowUpRight, BrainCircuit, CalendarClock, Compass,
   Fingerprint, FlaskConical, Globe2, GitBranch, HeartHandshake, Network,
   Palette, RadioTower, Search, ShieldCheck, Sparkles, Users, WandSparkles,
-  Workflow, BookOpen, Store, Telescope, Waypoints,
+  BookOpen, Store, Telescope, Waypoints,
 } from "lucide-react";
 
 const PILLARS = [
