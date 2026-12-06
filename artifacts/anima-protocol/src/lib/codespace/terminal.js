@@ -25,7 +25,7 @@ const HELP = [
   "  touch <file> | mkdir <dir> | rm <file> | mv <a> <b> | cp <a> <b>",
   "  status              files changed since this workspace was loaded",
   "  diff [file]         line changes since this workspace was loaded",
-  "  run <file>          run a .js / .py / .html file in the sandbox",
+  "  run <file>          run a .js / .py file, or index.html, in the sandbox",
   "  clear",
 ];
 

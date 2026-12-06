@@ -75,7 +75,7 @@ describe("workspace terminal", () => {
   });
 
   it("counts lines without the final newline", () => {
-    expect(text(runTerminalCommand("wc README.md", files))).toContain("1 lines");
+    expect(text(runTerminalCommand("wc README.md", [{ path: "README.md", content: "# hi" }]))).toContain("1 lines");
     expect(text(runTerminalCommand("tail -n 1 src/a.js", files))).toBe("console.log(a);");
   });
 

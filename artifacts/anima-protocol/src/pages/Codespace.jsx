@@ -417,7 +417,8 @@ export default function Codespace({ isRepoMode = false }) {
     try {
       if (mode === "web") {
         runSeqRef.current += 1;
-        const srcdoc = buildPreviewSrcdoc(filesRef.current) + `\n<!-- run ${runSeqRef.current} -->`;
+        // Secret-looking files and session snapshots never reach the preview, so a page cannot load them.
+        const srcdoc = buildPreviewSrcdoc(filesRef.current.filter((f) => !isSecretPath(f.path) && !isSessionPath(f.path))) + `\n<!-- run ${runSeqRef.current} -->`;
         runBufferRef.current = [];
         setPreviewSrcdoc(srcdoc);
         setMobileView("preview");
@@ -519,7 +520,7 @@ export default function Codespace({ isRepoMode = false }) {
       // run_code with no path runs the active file, so check that one too.
       // runCode falls back to the active file when the path is missing or unknown.
       const requested = args.path && findFile(args.path) ? args.path : "";
-      const target = requested || args.path || (name === "run_code" && args.mode !== "web" ? activePath : "");
+      const target = requested || String(args.path || "").trim() || (name === "run_code" && args.mode !== "web" ? activePath : "");
       const fallback = name === "run_code" && args.mode !== "web" && !requested ? activePath : "";
       if (fallback && (isSecretPath(fallback) || isSessionPath(fallback))) {
         return { error: "That would run a secret-looking or session file. The assistant never runs these." };

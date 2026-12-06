@@ -40,6 +40,9 @@ describe("approval gate", () => {
     }
     for (const p of ["src/tokenizer.js", "README.md", "src/passwordless.js"]) expect(isSecretPath(p), p).toBe(false);
     expect(isSecretPath("src/environment.js")).toBe(false);
+    expect(isSecretPath("secrets/config.json")).toBe(true);
+    expect(isSecretPath("app/.ssh/config")).toBe(true);
+    expect(isSecretPath("src/tokens/colors.js")).toBe(false);
   });
 });
 
@@ -56,7 +59,7 @@ describe("approval previews", () => {
     expect(card.preview).toContain("+ 2");
     // never skipped, even when the file is not loaded or the text does not match
     expect(approvalFor("edit_file", { path: "a.js", old_text: "zzz", new_text: "2" }, files).kind).toBe("write");
-    expect(approvalFor("edit_file", { path: "unloaded.js", old_text: "x", new_text: "y" }, files).kind).toBe("write");
+    expect(approvalFor("edit_file", { path: "unloaded.js", old_text: "x", new_text: "y" }, [{ path: "unloaded.js", content: "", loaded: false }]).kind).toBe("write");
   });
 });
 
