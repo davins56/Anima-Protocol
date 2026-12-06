@@ -7,6 +7,11 @@
  */
 import { builtInCompanionFor } from "@/lib/companions/builtInCompanions";
 import { isCharacterAddressed, pickNextSpeakers } from "./pickNextSpeakers";
+import {
+  directGroupSpeaker,
+  isGroupWideAddress,
+  rankGroupResponders,
+} from "./groupDirector";
 
 export { isCharacterAddressed, pickNextSpeakers };
 
@@ -58,6 +63,13 @@ export function pickGroupSpeaker({
   isContinue = false,
   random = Math.random,
   interruptChance = 0,
+  /**
+   * Group Director: when nobody is addressed, weigh who would naturally
+   * speak (topic, who was just talked about, who has been quiet) instead of
+   * a uniform coin flip, and let "everyone / you guys" questions get several
+   * voices. Off by default so the raw picker stays a plain heuristic.
+   */
+  useDirector = false,
 } = {}) {
   const participants = (groupChars || []).filter((c) => c?.id && c?.name).map(withAliases);
   if (!participants.length) {
@@ -76,6 +88,34 @@ export function pickGroupSpeaker({
     eligibleCharacterIds: eligibleIds.length ? eligibleIds : null,
     rng: random,
   });
+
+  if (useDirector && pick.reason === "random") {
+    const pool = eligibleIds.length
+      ? participants.filter((c) => eligibleIds.includes(c.id))
+      : participants;
+    const usable = pool.length ? pool : participants;
+    if (!isContinue && userMessage && isGroupWideAddress(userMessage) && usable.length > 1) {
+      const responders = rankGroupResponders({
+        participants: usable,
+        messages: recentMessages,
+        latestMessage: userMessage,
+        rng: random,
+      });
+      if (responders.length) {
+        return { character: responders[0], interrupted: false, reason: "group", speakers: responders };
+      }
+    }
+    const directed = directGroupSpeaker({
+      participants: usable,
+      messages: recentMessages,
+      latestMessage: userMessage,
+      lastSpeakerId: pick.lastSpeakerId,
+      rng: random,
+    });
+    if (directed) {
+      return { character: directed, interrupted: false, reason: "director", speakers: [directed] };
+    }
+  }
 
   // Optional out-of-turn reaction, off by default. Never interrupts a forced
   // pin or a character who was just addressed.

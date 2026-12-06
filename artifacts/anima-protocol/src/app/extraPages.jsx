@@ -123,6 +123,7 @@ const PAGES = {
   WorldPulse: lazy(() => import("../pages/WorldPulse")),
   WorldTimeline: lazy(() => import("../pages/WorldTimeline")),
   YnStoriesLibrary: lazy(() => import("../pages/YnStoriesLibrary")),
+  YnImport: lazy(() => import("../pages/YnImport")),
 };
 
 export default function ExtraPage({ name, ...props }) {

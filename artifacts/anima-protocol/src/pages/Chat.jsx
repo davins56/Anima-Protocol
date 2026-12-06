@@ -100,6 +100,7 @@ import { maybeHandleProtocolUpgrade, launchMentalLineUpgrade, shouldAttemptProto
 import { maybeHandleDeviceScan, shouldAttemptDeviceScan, DEVICE_SCAN_PROMPT } from "@/lib/animaDeviceScan";
 import { useAuth } from "@/lib/AuthContext";
 import { pickGroupSpeaker } from "@/lib/pickGroupSpeaker";
+import { planReaction } from "@/lib/groupDirector";
 import { useAIInsights } from "@/hooks/useAIInsights";
 import { useEmotionalSoundscape } from "@/hooks/useEmotionalSoundscape";
 import ChatInputControls from "@/components/chat/ChatInputControls";
@@ -418,6 +419,9 @@ export default function Chat() {
   const [sessionLoadNonce, setSessionLoadNonce] = useState(0);
   const sessionLoadGenRef = useRef(0);
   const openSessionIdRef = useRef(sessionId || null);
+  // Group Director: voices still owed an answer to an "everyone / you guys"
+  // line, spoken one per follow-up beat before the scene hands back.
+  const groupVoiceQueueRef = useRef({ sessionId: null, ids: [] });
   const prevOpenSessionIdRef = useRef(sessionId || null);
   const justCreatedSessionIdRef = useRef(null);
   const sendingRef = useRef(false);
@@ -2484,6 +2488,7 @@ export default function Chat() {
     let settled = false;
     let shouldFollowAddressQueue = false;
     let addressFollowUpHistory = null;
+    let directorFollowSpeakerId = null;
     // #763 (ANIMA_SITUATIONAL_SCENES): the server plan drives who speaks.
     let scenesOnForSend = false;
     let scenePlanSeen = null;
@@ -2928,9 +2933,22 @@ ${lewdityGuide}`;
             userMessage: isContinue ? "" : content,
             recentMessages: withoutSceneEvents(updatedMessages),
             forceCharacterId:
-              messageData.scenePlan?.speakerId || nextSpeaker || activeSession.next_speaker_id || null,
+              messageData.scenePlan?.speakerId ||
+              messageData.directorSpeakerId ||
+              nextSpeaker ||
+              activeSession.next_speaker_id ||
+              null,
             isContinue,
+            useDirector: true,
           });
+          // A fresh user line resets any voices still owed from the last one.
+          if (!isContinue) groupVoiceQueueRef.current = { sessionId: null, ids: [] };
+          if (speakerPick.reason === "group" && speakerPick.speakers?.length > 1) {
+            groupVoiceQueueRef.current = {
+              sessionId: sendSessionId,
+              ids: speakerPick.speakers.slice(1).map((c) => c.id),
+            };
+          }
           let finalNextChar = speakerPick.character;
           let sceneMindInterrupted = Boolean(speakerPick.interrupted);
 
@@ -3637,6 +3655,37 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
       if (sceneEventsThisTurn.length) insertSceneEvents(sendSessionId, sceneEventsThisTurn, turnId);
       if (shouldFollowAddressQueue && !replyCutOff.reply_interrupted) {
         addressFollowUpHistory = finalMessages;
+      }
+      // Group Director: let the room react before handing back to the user —
+      // owed "everyone" voices first, then a character another character
+      // spoke to, then (sometimes) a bystander. planReaction caps the chain.
+      if (
+        activeSession.mode === "group" &&
+        !shouldFollowAddressQueue &&
+        !scenesOnForSend &&
+        !scenePlanSeen &&
+        !messageData.scenePlan &&
+        !replyAction &&
+        !replyCutOff.reply_interrupted &&
+        (resolvedGroupChars?.length || 0) > 1
+      ) {
+        const owed = groupVoiceQueueRef.current;
+        const castIds = new Set(resolvedGroupChars.map((c) => c.id));
+        const queued =
+          owed.sessionId === sendSessionId
+            ? owed.ids.filter((id) => castIds.has(id))
+            : [];
+        if (queued.length) {
+          directorFollowSpeakerId = queued[0];
+          groupVoiceQueueRef.current = { sessionId: sendSessionId, ids: queued.slice(1) };
+        } else {
+          const reaction = planReaction({
+            participants: resolvedGroupChars,
+            messages: withoutSceneEvents(finalMessages),
+          });
+          if (reaction?.character?.id) directorFollowSpeakerId = reaction.character.id;
+        }
+        if (directorFollowSpeakerId) addressFollowUpHistory = finalMessages;
       }
       if (sceneFollowUp && !replyCutOff.reply_interrupted) {
         addressFollowUpHistory = finalMessages;
@@ -4466,11 +4515,13 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
     ) {
       const followHistory = addressFollowUpHistory;
       const followPlan = sceneFollowUp;
+      const followSpeakerId = directorFollowSpeakerId;
       queueMicrotask(() => {
         if (openSessionIdRef.current !== sendSessionId) return;
         handleSendMessageRef.current?.({
           text: "",
           history: followHistory,
+          ...(followSpeakerId ? { directorSpeakerId: followSpeakerId } : {}),
           // #763: the next queued speaker of the server plan.
           ...(followPlan ? { scenePlan: followPlan } : {}),
         });
