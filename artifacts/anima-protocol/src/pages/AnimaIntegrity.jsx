@@ -61,12 +61,12 @@ export default function AnimaIntegrity() {
     try {
       const [bootstrap, ledger] = await Promise.all([
         api(`${encodeURIComponent(id)}/bootstrap`, { method: "POST", body: JSON.stringify({ limit: 1 }) }),
-        api(`${encodeURIComponent(id)}/recalls?limit=50`),
+        api(`${encodeURIComponent(id)}/recalls?limit=25`),
       ]);
       const core = bootstrap.identity || null;
       setIdentity(core);
       setHealth(bootstrap.health || null);
-      setMemories(Array.isArray(ledger.items) ? ledger.items : Array.isArray(ledger.recalls) ? ledger.recalls : []);
+      setMemories(Array.isArray(ledger.batches) ? ledger.batches.flatMap((batch) => (batch.recalls || []).map((entry) => ({ ...entry, recalled_at: batch.recalled_at, memory: entry.memory || {} }))) : []);
       setForm({
         name: core?.name || selected?.name || "",
         personality: pretty(core?.personality_matrix),
@@ -180,9 +180,9 @@ export default function AnimaIntegrity() {
           <div className="space-y-2">
             {memories.map((item, index) => (
               <article key={item.id || item.event_id || index} className="border border-white/10 bg-[#0a1020] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[9px] uppercase tracking-widest text-cyan-200/70">{item.event_type || item.type || "Memory event"}</span><span className="inline-flex items-center gap-1 text-[10px] text-slate-500"><Clock3 className="h-3 w-3" />{item.occurred_at || item.created_at ? new Date(item.occurred_at || item.created_at).toLocaleString() : "Date unavailable"}</span></div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-200/85">{item.content || item.summary || "No content supplied."}</p>
-                <div className="mt-3 flex flex-wrap gap-3 font-mono text-[9px] uppercase tracking-wider text-slate-500"><span>Event: {(item.id || item.event_id || "unavailable").toString().slice(0, 12)}</span>{item.source && <span>Source: {item.source}</span>}{item.score != null && <span>Recall score: {Number(item.score).toFixed(3)}</span>}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[9px] uppercase tracking-widest text-cyan-200/70">{item.memory?.event_type || item.event_type || item.type || "Memory event"}</span><span className="inline-flex items-center gap-1 text-[10px] text-slate-500"><Clock3 className="h-3 w-3" />{item.recalled_at || item.memory?.occurred_at ? new Date(item.recalled_at || item.memory.occurred_at).toLocaleString() : "Date unavailable"}</span></div>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-200/85">{item.memory?.content_preview || item.content || item.summary || "No content supplied."}</p>
+                <div className="mt-3 flex flex-wrap gap-3 font-mono text-[9px] uppercase tracking-wider text-slate-500"><span>Event: {(item.memory?.event_id || item.event_id || item.recall_id || "unavailable").toString().slice(0, 12)}</span>{item.memory?.source_turn_id && <span>Source turn: {item.memory.source_turn_id}</span>}{item.score != null && <span>Recall score: {Number(item.score).toFixed(3)}</span>}</div>
               </article>
             ))}
             {!memories.length && <div className="border border-white/10 p-7 text-center text-sm text-slate-500">No recall-ledger entries were returned for this Anima.</div>}
