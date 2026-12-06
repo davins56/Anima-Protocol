@@ -8,6 +8,7 @@ import storeRouter from "./store";
 import storageRouter from "./storage";
 import pdfRouter from "./pdf";
 import chatRouter from "./chat";
+import chatImportRouter from "./chatImport";
 import chatClientFailureRouter from "./chatClientFailure";
 import turnEndRouter from "./turnEnd";
 import llmWarmRouter from "./llmWarm";
@@ -57,6 +58,7 @@ router.use(battleModelsRouter);
 // Before the chat router so a failure report does not wait on schema setup.
 router.use("/chat/client-failure", chatClientFailureRouter);
 router.use("/chat/turn-end", turnEndRouter);
+router.use("/chat/import-external", chatImportRouter);
 router.use("/chat", chatRouter);
 router.use("/llm", llmWarmRouter);
 router.use("/intimacy", intimacyRouter);
