@@ -208,7 +208,7 @@ router.delete("/watches/:watchId", async (req, res) => {
   if (!userId) return;
   const characterId = await ownedCharacter(userId, req.body?.character_id ?? req.query.character_id, res);
   if (!characterId) return;
-  const id = validId(req.params.watchId);
+  const id = validUuid(req.params.watchId);
   if (!id) { res.status(400).json({ error: "Invalid watch id" }); return; }
   try {
     const { rowCount } = await getPool().query(
@@ -229,7 +229,7 @@ router.post("/watches/:watchId/run", async (req, res) => {
   if (!userId) return;
   const characterId = await ownedCharacter(userId, req.body?.character_id, res);
   if (!characterId) return;
-  const id = validId(req.params.watchId);
+  const id = validUuid(req.params.watchId);
   if (!id) { res.status(400).json({ error: "Invalid watch id" }); return; }
   try {
     const owned = await getPool().query(
