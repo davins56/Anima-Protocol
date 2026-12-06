@@ -246,6 +246,7 @@ router.post("/watches/:watchId/run", async (req, res) => {
     );
     if (!owned.rows.length) { res.status(404).json({ error: "Research watch not found" }); return; }
     const result = await runResearchWatchNow(userId, id);
+    if (!result) { res.status(409).json({ error: "The parent initiative is paused or this Anima is no longer available" }); return; }
     res.json({ result });
   } catch (err) {
     console.warn("[initiatives] watch run failed:", (err as Error)?.message);
