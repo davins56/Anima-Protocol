@@ -1,17 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-describe("web-push ESM compatibility", () => {
-  it("exposes named exports and no default export (web-push@4)", async () => {
-    const mod = await import("web-push");
-    expect(typeof mod.sendNotification).toBe("function");
-    expect(typeof mod.setVapidDetails).toBe("function");
-    expect("default" in mod).toBe(false);
+describe("character notification push transport", () => {
+  it("proactiveMessages sends through the WebCrypto sender, not web-push", () => {
+    const src = readFileSync(new URL("../src/lib/proactiveMessages.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/from\s+"web-push"/);
+    expect(src).toMatch(/import\s*\{[^}]*sendWebPush[^}]*\}\s*from\s+"\.\/webPush"/);
   });
 
-  it("proactiveMessages uses named imports, not a default import", () => {
-    const src = readFileSync(new URL("../src/lib/proactiveMessages.ts", import.meta.url), "utf8");
-    expect(src).not.toMatch(/import\s+\w+\s*(,|\s+from)[^;]*from\s+"web-push"/);
-    expect(src).toMatch(/import\s*\{[^}]*sendNotification[^}]*\}\s*from\s+"web-push"/);
+  it("the Worker cron sends character notifications", () => {
+    const src = readFileSync(new URL("../src/worker.ts", import.meta.url), "utf8");
+    expect(src).toMatch(/runProactiveMessageBatch/);
   });
 });

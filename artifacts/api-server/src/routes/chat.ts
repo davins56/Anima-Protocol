@@ -193,6 +193,7 @@ import {
   regionHintsFromProfile,
   resolveUserRegion,
   type RegionHints,
+  formatDateOnlyKnowledge,
 } from "../lib/regionalWorldKnowledge";
 import { resolveChatModePolicy } from "../lib/chatModeRegistry";
 import {
@@ -3251,8 +3252,10 @@ router.post("/messages", async (req, res) => {
         geo: geoFromRequest(req),
       });
       if (!region.enabled) {
+        // Region sharing off: still know the date (calendar awareness),
+        // never the place.
         return {
-          prompt: "",
+          prompt: formatDateOnlyKnowledge(new Date(), region.timezone, region.locale),
           countryCode: region.countryCode,
           profile: profileRow?.data ?? null,
         };
