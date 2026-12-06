@@ -61,6 +61,11 @@ export async function runResearchWatchNow(userId: string, watchId: string) {
        JOIN user_entities ue ON ue.user_id = w.user_id
         AND ue.entity_id = w.character_id AND ue.entity_name IN ('Character','Anima')
       WHERE w.id = $1 AND w.user_id = $2
+        AND (w.initiative_id IS NULL OR EXISTS (
+          SELECT 1 FROM anima_initiatives i
+           WHERE i.id = w.initiative_id AND i.user_id = w.user_id
+             AND i.character_id = w.character_id AND i.status = 'active'
+        ))
       LIMIT 1`,
     [watchId, userId],
   );
@@ -87,6 +92,11 @@ export async function runDueResearchWatches(limit = 20) {
          JOIN user_entities ue ON ue.user_id = w.user_id
           AND ue.entity_id = w.character_id AND ue.entity_name IN ('Character','Anima')
         WHERE w.enabled = true AND w.next_run_at <= now()
+          AND (w.initiative_id IS NULL OR EXISTS (
+            SELECT 1 FROM anima_initiatives i
+             WHERE i.id = w.initiative_id AND i.user_id = w.user_id
+               AND i.character_id = w.character_id AND i.status = 'active'
+          ))
         ORDER BY w.next_run_at ASC
         FOR UPDATE OF w SKIP LOCKED
         LIMIT $1
