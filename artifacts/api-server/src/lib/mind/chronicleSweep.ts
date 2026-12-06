@@ -13,7 +13,8 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { CHAT_MESSAGE, db, userEntities } from "@workspace/db";
 import { logger } from "../logger";
-import { mindPostTurnAvailable, writeChronicle, type MindPostTurnInput } from "./postTurn";
+import { mindPostTurnAvailable, toSummaryMessages, writeChronicle, type MindPostTurnInput } from "./postTurn";
+import { loadLastChronicleSeq, planChronicle } from "./chronicle";
 
 export const CHRONICLE_SWEEP_LOOKBACK_DAYS = 14;
 /** Model calls per cycle: keeps a Workers Free cron and neuron budget safe. */
@@ -77,6 +78,9 @@ export async function runChronicleSweep(now = new Date()): Promise<SweepStats> {
     if (modelCalls >= CHRONICLE_SWEEP_MAX_SESSIONS) break;
     try {
       const recent = await tail(c.userId, c.sessionId, 40);
+      // Nothing due: no model call, so it does not count against the budget.
+      const due = planChronicle(toSummaryMessages(recent), await loadLastChronicleSeq(c.userId, c.sessionId));
+      if (!due) continue;
       const characterId = String(recent.find((m) => m.role === "assistant" && m.character_id)?.character_id ?? recent[0]?.character_id ?? "");
       const input: MindPostTurnInput = {
         userId: c.userId,
@@ -88,14 +92,11 @@ export async function runChronicleSweep(now = new Date()): Promise<SweepStats> {
         profile: undefined as never, // the chronicle step does not read it
         loadRecentMessages: async (limit) => (limit >= recent.length ? recent : recent.slice(0, limit)).slice().reverse(),
       };
-      const wrote = await writeChronicle(input);
-      if (wrote) {
-        stats.chronicled++;
-        modelCalls++;
-      }
+      // A due stretch makes a model call even if the draft later fails to parse.
+      modelCalls++;
+      if (await writeChronicle(input)) stats.chronicled++;
     } catch (err) {
       stats.failed++;
-      modelCalls++;
       logger.warn({ err: (err as Error)?.message, sessionId: c.sessionId }, "chronicle sweep: session failed");
     }
   }
