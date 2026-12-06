@@ -103,6 +103,7 @@ const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Animas = lazy(() => import("./pages/Animas"));
 const AnimaEcosystem = lazy(() => import("./pages/AnimaEcosystem"));
 const AnimaIntegrity = lazy(() => import("./pages/AnimaIntegrity"));
+const AnimaSkillRegistry = lazy(() => import("./pages/AnimaSkillRegistry"));
 const EchoKeys = lazy(() => import("./pages/EchoKeys"));
 const CustomiseAnima = lazy(() => import("./pages/CustomiseAnima"));
 const Meditation = lazy(() => import("./pages/Meditation"));
@@ -1202,6 +1203,12 @@ const AuthenticatedApp = () => {
                 path="/integrity"
                 element={
                     <AnimaIntegrity />
+                }
+              />
+              <Route
+                path="/skills"
+                element={
+                    <AnimaSkillRegistry />
                 }
               />
               <Route
