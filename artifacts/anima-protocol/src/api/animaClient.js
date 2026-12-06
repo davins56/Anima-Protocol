@@ -1255,6 +1255,21 @@ async function removeMessage(sessionId, messageId) {
   return res.json();
 }
 
+// Append many rows in order (story importer). The server caps one batch at
+// 500 rows; callers split longer histories and send the pieces in order.
+async function appendMessageBatch(sessionId, messages) {
+  const res = await storeFetch('/messages/batch', {
+    method: 'POST',
+    body: JSON.stringify({ session_id: sessionId, messages: Array.isArray(messages) ? messages : [] }),
+    timeoutMs: 60_000,
+    timeoutMessage: 'The server took too long to save part of the chat. Tap Import again to continue where it stopped.',
+  });
+  if (!res.ok) await throwErr(res);
+  bumpVersion('ChatMessage');
+  bumpVersion('ChatSession');
+  return res.json();
+}
+
 // Undo for removeMessage: put the row back with its original id and seq.
 async function restoreMessage(sessionId, message) {
   const res = await storeFetch('/messages/restore', {
@@ -1803,6 +1818,7 @@ export const animaClient = {
     replace: (sessionId, messages) => replaceMessages(sessionId, messages),
     remove: (sessionId, messageId) => removeMessage(sessionId, messageId),
     restore: (sessionId, message) => restoreMessage(sessionId, message),
+    appendBatch: (sessionId, messages) => appendMessageBatch(sessionId, messages),
     bySessions: (ids) => messagesBySessions(ids),
     counts: (ids) => messageCountsBySessions(ids),
   },

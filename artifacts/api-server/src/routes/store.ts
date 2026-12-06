@@ -1264,6 +1264,85 @@ router.post("/messages", async (req, res) => {
   res.status(201).json(created);
 });
 
+// POST /messages/batch { session_id, messages[] } — append up to
+// MESSAGE_BATCH_MAX rows in order, in one transaction. Used by the story
+// importer: a long Y/n chat (thousands of lines) in a single ChatSession
+// create outran the client's write budget, so it now goes in pieces.
+// Scenes on: refused, because imported rows cannot prove who heard them (#763).
+const MESSAGE_BATCH_MAX = 500;
+router.post("/messages/batch", async (req, res) => {
+  const userId = getUserId(req);
+  const body = req.body as { session_id?: unknown; messages?: unknown };
+  const sessionId = String(body.session_id || "").trim();
+  const list = Array.isArray(body.messages) ? body.messages : null;
+  if (!sessionId || !list || list.length === 0) {
+    res.status(400).json({ error: "session_id and a non-empty messages array are required" });
+    return;
+  }
+  if (list.length > MESSAGE_BATCH_MAX) {
+    res.status(400).json({ error: `At most ${MESSAGE_BATCH_MAX} messages per batch` });
+    return;
+  }
+  if (scenesEnabled()) {
+    res.status(409).json({ error: "Batch append is unavailable while scenes are on" });
+    return;
+  }
+  const [session] = await db
+    .select({ id: userEntities.entityId })
+    .from(userEntities)
+    .where(
+      and(
+        eq(userEntities.userId, userId),
+        eq(userEntities.entityName, CHAT_SESSION),
+        eq(userEntities.entityId, sessionId),
+      ),
+    )
+    .limit(1);
+  if (!session) {
+    res.status(404).json({ error: "Session not found" });
+    return;
+  }
+  const result = await db.transaction(async (tx) => {
+    await migrateSessionMessages(tx, userId, sessionId);
+    const [agg] = await tx
+      .select({
+        maxSeq: sql<string>`coalesce(max((${userEntities.data} ->> 'seq')::numeric), -1)`,
+      })
+      .from(userEntities)
+      .where(
+        and(
+          eq(userEntities.userId, userId),
+          eq(userEntities.entityName, CHAT_MESSAGE),
+          sessionIdEq(sessionId),
+        ),
+      );
+    let seq = Number(agg?.maxSeq ?? -1) + 1;
+    const now = new Date().toISOString();
+    const rows = list.map((raw) => {
+      const msg = { ...asObject(raw) };
+      delete msg.is_streaming;
+      delete msg.is_typing;
+      delete msg.heard_by;
+      const id = String(msg.id ?? makeId());
+      const data: MsgData = {
+        ...msg,
+        id,
+        session_id: sessionId,
+        seq: seq++,
+        created_date: msg.created_date ?? now,
+        updated_date: now,
+      };
+      return { userId, entityName: CHAT_MESSAGE, entityId: id, data };
+    });
+    for (let i = 0; i < rows.length; i += 250) {
+      await tx.insert(userEntities).values(rows.slice(i, i + 250));
+    }
+    return { inserted: rows.length, last_seq: seq - 1 };
+  });
+  notifyUser(userId);
+  res.status(201).json(result);
+});
+
 // DELETE /messages/:id?session_id= — delete ONE message row. The trash can
 // used to rewrite the whole history through /messages/replace (one upsert and
 // one replaced-turn check per message), which on a 100+ message chat outran

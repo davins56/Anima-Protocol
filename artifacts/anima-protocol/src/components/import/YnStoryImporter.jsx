@@ -20,6 +20,8 @@ import {
  * group (or solo) chat — every line keeps its speaker, so the Scene Mind and
  * each character's memory see who said what.
  */
+const IMPORT_BATCH = 400;
+
 export default function YnStoryImporter({ onClose }) {
   const navigate = useNavigate();
   const [step, setStep] = useState("source");
@@ -72,6 +74,7 @@ export default function YnStoryImporter({ onClose }) {
       nextMapping[name] = matchCharacter(name, roster)?.id || null;
     }
     setParsed(result);
+    setProgress(null);
     setUserSpeaker(you);
     setMapping(nextMapping);
     setTitle(result.title || "");
@@ -84,41 +87,65 @@ export default function YnStoryImporter({ onClose }) {
     [parsed, userSpeaker],
   );
 
+  // A long chat goes up in pieces; if one piece fails, Import resumes from
+  // there instead of creating a second copy of the chat.
+  const [progress, setProgress] = useState(null); // { sessionId, messages, sent }
+
   const handleImport = async () => {
     if (!parsed) return;
-    if (!cast.length) {
+    if (!cast.length && !progress) {
       setError("Pick which speaker is you — everyone else becomes a character.");
       return;
     }
     setLoading(true);
     setError("");
+    let job = progress;
     try {
-      const built = buildImportedSession({ parsed, userSpeaker, mapping, roster, title, universe });
+      if (!job) {
+        const built = buildImportedSession({ parsed, userSpeaker, mapping, roster, title, universe });
 
-      // Create the characters that don't exist yet, then follow any id the
-      // store assigned so messages point at the saved rows.
-      let idMap = {};
-      if (built.newCharacters.length) {
-        const result = await upsertCharacters(built.newCharacters, { skipExistingLookup: true });
-        idMap = result?.idMap || {};
-      }
-      const remap = (id) => (id && idMap[id]) || id;
-      const session = { ...built.session };
-      session.messages = session.messages.map((m) =>
-        m.character_id ? { ...m, character_id: remap(m.character_id) } : m,
-      );
-      if (session.group_character_ids) {
-        session.group_character_ids = session.group_character_ids.map(remap);
-      }
-      if (session.character_id) session.character_id = remap(session.character_id);
+        // Create the characters that don't exist yet, then follow any id the
+        // store assigned so messages point at the saved rows.
+        let idMap = {};
+        if (built.newCharacters.length) {
+          const result = await upsertCharacters(built.newCharacters, { skipExistingLookup: true });
+          idMap = result?.idMap || {};
+        }
+        const remap = (id) => (id && idMap[id]) || id;
+        const { messages, ...session } = built.session;
+        if (session.group_character_ids) {
+          session.group_character_ids = session.group_character_ids.map(remap);
+        }
+        if (session.character_id) session.character_id = remap(session.character_id);
 
-      const created = await animaClient.entities.ChatSession.create(session);
-      if (!created?.id) throw new Error("The chat could not be saved");
-      navigate(`/chat/${created.id}`);
+        // The session is created empty; the history follows in batches.
+        const created = await animaClient.entities.ChatSession.create(session);
+        if (!created?.id) throw new Error("The chat could not be saved");
+        job = {
+          sessionId: created.id,
+          messages: messages.map((m) => (m.character_id ? { ...m, character_id: remap(m.character_id) } : m)),
+          sent: 0,
+        };
+        setProgress(job);
+      }
+
+      while (job.sent < job.messages.length) {
+        const chunk = job.messages.slice(job.sent, job.sent + IMPORT_BATCH);
+        await animaClient.messages.appendBatch(job.sessionId, chunk);
+        job = { ...job, sent: job.sent + chunk.length };
+        setProgress(job);
+      }
+
+      navigate(`/chat/${job.sessionId}`);
       onClose?.();
     } catch (err) {
       console.error("[Anima] Y/n import failed:", err);
-      setError(err?.message || "Import failed");
+      const base = err?.message || "Import failed";
+      setError(
+        progress || job
+          ? `${base} Tap Import again to continue — nothing already saved will be duplicated.`
+          : base,
+      );
     } finally {
       setLoading(false);
     }
@@ -327,8 +354,13 @@ export default function YnStoryImporter({ onClose }) {
             >
               {loading ? (
                 <>
-                  <Loader className="w-3 h-3 animate-spin" /> Importing...
+                  <Loader className="w-3 h-3 animate-spin" />
+                  {progress
+                    ? `Saving ${progress.sent.toLocaleString()} / ${progress.messages.length.toLocaleString()}`
+                    : "Importing..."}
                 </>
+              ) : progress ? (
+                "Continue Import"
               ) : (
                 "Import & Continue"
               )}
