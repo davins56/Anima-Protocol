@@ -221,6 +221,14 @@ export default {
         } catch (err) {
           console.error("Memory embedding backfill failed", err);
         }
+        try {
+          // User-approved research watches: bounded, audited, and never auto-saved to memory.
+          const { runDueResearchWatches } = await import("./lib/researchInitiatives");
+          const { logger } = await import("./lib/logger");
+          logger.info(await runDueResearchWatches(20), "Research watch cycle");
+        } catch (err) {
+          console.error("Research watch cycle failed", err);
+        }
       }),
     );
   },
