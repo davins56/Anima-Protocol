@@ -219,11 +219,11 @@ router.delete("/watches/:watchId", async (req, res) => {
   const id = validUuid(req.params.watchId);
   if (!id) { res.status(400).json({ error: "Invalid watch id" }); return; }
   try {
-    const { rowCount } = await getPool().query(
-      "DELETE FROM anima_research_watches WHERE id = $1 AND user_id = $2 AND character_id = $3",
+    const { rows } = await getPool().query(
+      "DELETE FROM anima_research_watches WHERE id = $1 AND user_id = $2 AND character_id = $3 RETURNING id",
       [id, userId, characterId],
     );
-    if (!rowCount) { res.status(404).json({ error: "Research watch not found" }); return; }
+    if (!rows[0]) { res.status(404).json({ error: "Research watch not found" }); return; }
     res.json({ deleted: true });
   } catch (err) {
     console.warn("[initiatives] watch delete failed:", (err as Error)?.message);

@@ -110,7 +110,7 @@ export async function runDueResearchWatches(limit = 20) {
                due.character_name`,
     [batchSize],
   );
-  const results = [];
+  const results: Array<{ watch_id: string; status: string; source_count: number }> = [];
   for (const watch of rows) {
     try {
       results.push(await executeWatch(watch));
