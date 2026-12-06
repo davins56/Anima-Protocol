@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import AgentPanel from "./AgentPanel";
 import { JULES_PERSONA } from "@/lib/codespace/julesApi";
@@ -46,5 +46,27 @@ describe("AgentPanel companion copy", () => {
     expect(screen.getByText(/Jules \(AI Engineer\) · Jules API Agent/i)).toBeTruthy();
     expect(screen.getByText("Jules AI Engineer API")).toBeTruthy();
     expect(screen.getByPlaceholderText(/troubleshoot with Jules/i)).toBeTruthy();
+  });
+
+  it("shows an approval card and reports the decision", () => {
+    const decisions = [];
+    render(
+      <div style={{ height: 400 }}>
+        <AgentPanel
+          companion={{ id: "anima-1", name: "Serenity", _isAnima: true, _companionKind: "anima" }}
+          log={[]}
+          running
+          onSend={() => {}}
+          onStop={() => {}}
+          pendingApproval={{ kind: "write", title: "Edit src/a.js", detail: "3 lines", preview: "x = 1" }}
+          onDecide={(ok) => decisions.push(ok)}
+        />
+      </div>,
+    );
+    expect(screen.getByText(/Serenity needs your OK/i)).toBeTruthy();
+    expect(screen.getByText("Edit src/a.js")).toBeTruthy();
+    fireEvent.click(screen.getByText("Deny"));
+    fireEvent.click(screen.getByText("Approve"));
+    expect(decisions).toEqual([false, true]);
   });
 });
