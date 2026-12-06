@@ -82,22 +82,22 @@ export async function runDueResearchWatches(limit = 20) {
   const batchSize = Math.max(1, Math.min(20, Math.floor(Number(limit) || 20)));
   const { rows } = await getPool().query<WatchRow>(
     `WITH due AS (
-       SELECT w.id
+       SELECT w.id, COALESCE(ue.data->>'name', 'Anima') AS character_name
          FROM anima_research_watches w
+         JOIN user_entities ue ON ue.user_id = w.user_id
+          AND ue.entity_id = w.character_id AND ue.entity_name IN ('Character','Anima')
         WHERE w.enabled = true AND w.next_run_at <= now()
         ORDER BY w.next_run_at ASC
-        FOR UPDATE SKIP LOCKED
+        FOR UPDATE OF w SKIP LOCKED
         LIMIT $1
      )
      UPDATE anima_research_watches w
         SET next_run_at = now() + make_interval(hours => w.cadence_hours),
             last_run_at = now(), updated_at = now()
-       FROM due, user_entities ue
+       FROM due
       WHERE w.id = due.id
-        AND ue.user_id = w.user_id AND ue.entity_id = w.character_id
-        AND ue.entity_name IN ('Character','Anima')
      RETURNING w.id, w.user_id, w.character_id, w.initiative_id, w.query, w.cadence_hours,
-               COALESCE(ue.data->>'name', 'Anima') AS character_name`,
+               due.character_name`,
     [batchSize],
   );
   const results = [];
