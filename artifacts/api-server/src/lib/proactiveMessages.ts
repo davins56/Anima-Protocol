@@ -1,4 +1,4 @@
-import { sendNotification, setVapidDetails, type PushSubscription as WebPushSubscription } from "web-push";
+import { sendWebPush, type PushTarget, type VapidKeys } from "./webPush";
 import { dueThread, extractOpenThreads, threadFollowUpInstruction } from "./agencyThreads";
 import { isKernelFeatureEnabled } from "./kernelFeatures";
 import { recordAgencyOutcome, runAgencyTick } from "./kernel/agencyRuntime";
@@ -22,8 +22,14 @@ import {
   pushSubscriptions,
   sessionIdEq,
   userEntities,
+  userProfiles,
   type MsgData,
 } from "@workspace/db";
+import {
+  formatDateOnlyKnowledge,
+  regionHintsFromProfile,
+  resolveUserRegion,
+} from "./regionalWorldKnowledge";
 import { createChatCompletionWithFailover } from "./llmFailover";
 import { localChatActivityActive } from "./localLlmPriority";
 import { acquireLocalLlmBackground } from "./localLlmSlot";
@@ -37,6 +43,20 @@ import { notifyUser } from "./storeEvents";
 import { logger } from "./logger";
 import { generateAutonomousReflection } from "./animaJournal";
 import { addSharedArtifact } from "./homeWorld";
+
+async function todayForUser(userId: string): Promise<string> {
+  try {
+    const [row] = await db
+      .select({ data: userProfiles.data })
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, userId))
+      .limit(1);
+    const region = resolveUserRegion({ profile: regionHintsFromProfile(row?.data) });
+    return formatDateOnlyKnowledge(new Date(), region.timezone, region.locale);
+  } catch {
+    return formatDateOnlyKnowledge(new Date(), null, null);
+  }
+}
 
 export const PROACTIVE_FREQUENCIES = [24, 72, 168] as const;
 export type ProactiveFrequency = (typeof PROACTIVE_FREQUENCIES)[number];
@@ -115,16 +135,15 @@ export function vapidPublicKey(): string | null {
   return process.env.VAPID_PUBLIC_KEY?.trim() || null;
 }
 
-function configureWebPush(): boolean {
+function vapidKeys(): VapidKeys | null {
   const publicKey = vapidPublicKey();
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
-  if (!publicKey || !privateKey) return false;
-  setVapidDetails(
-    process.env.VAPID_SUBJECT?.trim() || "mailto:support@anima-protocol.com",
+  if (!publicKey || !privateKey) return null;
+  return {
     publicKey,
     privateKey,
-  );
-  return true;
+    subject: process.env.VAPID_SUBJECT?.trim() || "mailto:support@anima-protocol.com",
+  };
 }
 
 export function proactivePushConfigured(): boolean {
@@ -364,6 +383,8 @@ async function generateMessage(
     "Do not guilt, pressure, alarm, sexualize, or manipulate the user. " +
     "Keep it safe for a lock-screen preview, in character, and at most two short sentences.";
   const { model: operatorModel } = await loadOperatorModel(userId);
+  // Calendar awareness: the check-in knows today's date and time of day.
+  const worldKnowledge = await todayForUser(userId);
   const prompt = buildCompanionPrompt({
     systemPrompt: instruction,
     characters: [candidate.character],
@@ -374,6 +395,7 @@ async function generateMessage(
     content: "[Proactive outreach: send the check-in now.]",
     isCrossover: false,
     operatorModel,
+    worldKnowledge,
   });
   const routed = routeModel("brief proactive companion check-in", {
     deepMode: false,
@@ -537,7 +559,8 @@ async function deliverPush(
   content: string,
   mediaKind: OutreachMediaKind | null = null,
 ): Promise<number> {
-  if (!configureWebPush()) return 0;
+  const vapid = vapidKeys();
+  if (!vapid) return 0;
   const subscriptions = await db
     .select()
     .from(pushSubscriptions)
@@ -554,7 +577,7 @@ async function deliverPush(
   const expiredIds: number[] = [];
   await Promise.all(
     subscriptions.map(async (subscription) => {
-      const target: WebPushSubscription = {
+      const target: PushTarget = {
         endpoint: subscription.endpoint,
         keys: {
           p256dh: subscription.p256dh,
@@ -562,16 +585,15 @@ async function deliverPush(
         },
       };
       try {
-        await sendNotification(target, payload, { TTL: 60 * 60 * 12 });
-        delivered += 1;
-      } catch (err) {
-        const statusCode =
-          err && typeof err === "object" && "statusCode" in err
-            ? Number((err as { statusCode?: unknown }).statusCode)
-            : 0;
-        if (statusCode === 404 || statusCode === 410) {
+        const result = await sendWebPush(target, payload, vapid, { ttl: 60 * 60 * 12 });
+        if (result.ok) delivered += 1;
+        else if (result.statusCode === 404 || result.statusCode === 410) {
           expiredIds.push(subscription.id);
+        } else {
+          logger.warn({ statusCode: result.statusCode }, "Character notification push rejected");
         }
+      } catch (err) {
+        logger.warn({ err: (err as Error)?.message }, "Character notification push failed");
       }
     }),
   );

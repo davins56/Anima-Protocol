@@ -222,6 +222,24 @@ export default {
           console.error("Memory embedding backfill failed", err);
         }
         try {
+          // Character notifications: proactive check-ins pushed while the app
+          // is closed. Claims are atomic, so the Vercel cron cannot double-send.
+          const { proactivePushConfigured, runProactiveMessageBatch } = await import(
+            "./lib/proactiveMessages"
+          );
+          if (proactivePushConfigured()) {
+            setAiBinding(env.AI);
+            const results = await runProactiveMessageBatch();
+            const { logger } = await import("./lib/logger");
+            logger.info(
+              { sent: results.filter((r) => r.status === "sent").length, claimed: results.length },
+              "Character notification cycle",
+            );
+          }
+        } catch (err) {
+          console.error("Character notification cycle failed", err);
+        }
+        try {
           // User-approved research watches: bounded, audited, and never auto-saved to memory.
           const { runDueResearchWatches } = await import("./lib/researchInitiatives");
           const { logger } = await import("./lib/logger");

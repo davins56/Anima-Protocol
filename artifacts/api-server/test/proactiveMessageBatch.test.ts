@@ -9,8 +9,7 @@ const mocks = vi.hoisted(() => ({
     tier: "light",
     failedOver: false,
   })),
-  sendNotification: vi.fn(async () => ({})),
-  setVapidDetails: vi.fn(),
+  sendWebPush: vi.fn(async () => ({ ok: true, statusCode: 201 })),
 }));
 
 vi.mock("../src/lib/llmFailover", () => ({
@@ -25,9 +24,8 @@ vi.mock("../src/lib/homeWorld", () => ({
   addSharedArtifact: vi.fn(async () => null),
 }));
 
-vi.mock("web-push", () => ({
-  sendNotification: mocks.sendNotification,
-  setVapidDetails: mocks.setVapidDetails,
+vi.mock("../src/lib/webPush", () => ({
+  sendWebPush: mocks.sendWebPush,
 }));
 
 import { runProactiveMessageBatch } from "../src/lib/proactiveMessages";
@@ -150,7 +148,7 @@ describe("proactive message batch", () => {
       }),
     ]);
     expect(mocks.complete).toHaveBeenCalledOnce();
-    expect(mocks.sendNotification).toHaveBeenCalledOnce();
+    expect(mocks.sendWebPush).toHaveBeenCalledOnce();
 
     const typedMessages = await db
       .select()

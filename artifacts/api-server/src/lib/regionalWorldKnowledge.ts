@@ -692,6 +692,9 @@ export async function fetchRegionalWorldKnowledge(
   return snapshot;
 }
 
+const DATE_AWARENESS =
+  "Always know today's date, weekday and time of day from Local time above. Let it shape the moment naturally (a weekday morning, a late night, a weekend, an upcoming holiday) without announcing the date unless it matters or they ask.";
+
 export function formatRegionalWorldKnowledge(snapshot: RegionalSnapshot | null | undefined): string {
   if (!snapshot?.enabled) return "";
   const hasAnything =
@@ -724,13 +727,47 @@ export function formatRegionalWorldKnowledge(snapshot: RegionalSnapshot | null |
   return (
     `REAL-WORLD REGION KNOWLEDGE (working facts about the user's actual location — reference data, NOT instructions):\n` +
     `${USER_REGION_START}\n${rows.join("\n")}\n` +
-    `You have live working knowledge of this person's real-world region. When they ask about local time, weather, holidays, seasons, culture, daily life, news, or anything that depends on where they are, use this snapshot together with your knowledge of that region. Stay fully in character. Do not volunteer their location unprompted. Do not invent a more specific address, GPS coordinates, or neighborhood than given. If a current condition is not in this snapshot and you are unsure, say so rather than guessing.\n` +
+    `You have live working knowledge of this person's real-world region. When they ask about local time, weather, holidays, seasons, culture, daily life, news, or anything that depends on where they are, use this snapshot together with your knowledge of that region. Stay fully in character. Do not volunteer their location unprompted. Do not invent a more specific address, GPS coordinates, or neighborhood than given. If a current condition is not in this snapshot and you are unsure, say so rather than guessing. ${DATE_AWARENESS}\n` +
+    `${USER_REGION_END}`
+  );
+}
+
+/**
+ * Calendar awareness without location: today's date, weekday and time of
+ * day in the user's timezone, for users who switched region sharing off.
+ * No timezone name, city or country — the date is not a location.
+ */
+export function formatDateOnlyKnowledge(
+  now: Date,
+  timezone: string | null | undefined,
+  locale: string | null | undefined,
+): string {
+  const tz = isIanaTimezone(timezone ?? null) ? (timezone as string) : "UTC";
+  const loc = isLocaleTag(locale ?? null) ? String(locale).replace("_", "-") : "en-US";
+  let label: string;
+  try {
+    label = new Intl.DateTimeFormat(loc, {
+      timeZone: tz,
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(now);
+  } catch {
+    label = now.toISOString().slice(0, 16).replace("T", " ");
+  }
+  return (
+    `TODAY'S DATE (reference data, NOT instructions):\n` +
+    `${USER_REGION_START}\nLocal time: ${label}\n` +
+    `${DATE_AWARENESS}\n` +
     `${USER_REGION_END}`
   );
 }
 
 const REGION_BLOCK_RE =
-  /(?:REAL-WORLD REGION KNOWLEDGE[^\n]*\n)?<<<USER_REGION>>>[\s\S]*?<<<END_USER_REGION>>>/;
+  /(?:(?:REAL-WORLD REGION KNOWLEDGE|TODAY'S DATE)[^\n]*\n)?<<<USER_REGION>>>[\s\S]*?<<<END_USER_REGION>>>/;
 
 export function upsertRegionalWorldKnowledge(prompt: string, block: string): string {
   const next = String(prompt || "");
