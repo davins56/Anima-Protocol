@@ -76,20 +76,22 @@ BEGIN
   END IF;
   EXECUTE $anima_mig$${INITIATIVES_DDL_SQL}$anima_mig$;
   IF to_regproc('auth.jwt') IS NOT NULL THEN
-    EXECUTE $anima_rls$
-      ALTER TABLE public.anima_initiatives ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE public.anima_research_watches ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE public.anima_initiative_activity ENABLE ROW LEVEL SECURITY;
-      DROP POLICY IF EXISTS anima_initiatives_owner ON public.anima_initiatives;
-      CREATE POLICY anima_initiatives_owner ON public.anima_initiatives
-        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub');
-      DROP POLICY IF EXISTS anima_research_watches_owner ON public.anima_research_watches;
-      CREATE POLICY anima_research_watches_owner ON public.anima_research_watches
-        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub');
-      DROP POLICY IF EXISTS anima_initiative_activity_owner ON public.anima_initiative_activity;
-      CREATE POLICY anima_initiative_activity_owner ON public.anima_initiative_activity
-        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub');
-    $anima_rls$;
+    ALTER TABLE public.anima_initiatives ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.anima_research_watches ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.anima_initiative_activity ENABLE ROW LEVEL SECURITY;
+    -- Keep any policy that already exists; only add the owner policy when missing.
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'anima_initiatives' AND policyname = 'anima_initiatives_owner') THEN
+      EXECUTE $anima_pol$CREATE POLICY anima_initiatives_owner ON public.anima_initiatives
+        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub')$anima_pol$;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'anima_research_watches' AND policyname = 'anima_research_watches_owner') THEN
+      EXECUTE $anima_pol$CREATE POLICY anima_research_watches_owner ON public.anima_research_watches
+        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub')$anima_pol$;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'anima_initiative_activity' AND policyname = 'anima_initiative_activity_owner') THEN
+      EXECUTE $anima_pol$CREATE POLICY anima_initiative_activity_owner ON public.anima_initiative_activity
+        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub')$anima_pol$;
+    END IF;
   END IF;
 END $anima_boot$;`;
 
