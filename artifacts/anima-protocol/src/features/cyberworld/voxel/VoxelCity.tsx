@@ -307,7 +307,8 @@ export function VoxelCity({
 }
 
 /** Rooftop caps, antenna tips and vertical neon signs on skyline towers. */
-export function skylineGlows(towers: readonly SkylineTower[]): VoxelBox[] {
+/** `toward` is the point the vertical signs face (the area centre; the far skyline passes the loaded block). */
+export function skylineGlows(towers: readonly SkylineTower[], toward: readonly [number, number] = [0, 0]): VoxelBox[] {
   const out: VoxelBox[] = [];
   for (const t of towers) {
     if (t.cap) {
@@ -315,10 +316,12 @@ export function skylineGlows(towers: readonly SkylineTower[]): VoxelBox[] {
       out.push({ p: [t.x, t.top + 1.6, t.z], s: [0.18, 3, 0.18], color: t.cap });
     }
     if (t.sign) {
-      // Vertical sign hung on the tower face that looks back at the area.
-      const fx = Math.abs(t.x) > Math.abs(t.z);
-      const sx = fx ? -Math.sign(t.x) * (t.w / 2 + 0.08) : 0;
-      const sz = fx ? 0 : -Math.sign(t.z) * (t.d / 2 + 0.08);
+      // Vertical sign hung on the tower face that looks back at `toward`.
+      const dx = toward[0] - t.x;
+      const dz = toward[1] - t.z;
+      const fx = Math.abs(dx) > Math.abs(dz);
+      const sx = fx ? Math.sign(dx) * (t.w / 2 + 0.08) : 0;
+      const sz = fx ? 0 : Math.sign(dz) * (t.d / 2 + 0.08);
       out.push({ p: [t.x + sx, t.top - 4, t.z + sz], s: [fx ? 0.12 : 0.8, 5, fx ? 0.8 : 0.12], color: t.sign });
     }
   }
