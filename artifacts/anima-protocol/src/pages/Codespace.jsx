@@ -517,7 +517,13 @@ export default function Codespace({ isRepoMode = false }) {
     const findFile = (p) => filesRef.current.find((f) => f.path === p);
     if (/^(read|write|edit|delete|scan|run)_/.test(name)) {
       // run_code with no path runs the active file, so check that one too.
-      const target = args.path || (name === "run_code" && args.mode !== "web" ? activePath : "");
+      // runCode falls back to the active file when the path is missing or unknown.
+      const requested = args.path && findFile(args.path) ? args.path : "";
+      const target = requested || args.path || (name === "run_code" && args.mode !== "web" ? activePath : "");
+      const fallback = name === "run_code" && args.mode !== "web" && !requested ? activePath : "";
+      if (fallback && (isSecretPath(fallback) || isSessionPath(fallback))) {
+        return { error: "That would run a secret-looking or session file. The assistant never runs these." };
+      }
       if (isSecretPath(target)) {
         return { error: "That looks like a secret file. The assistant never reads, edits or runs these." };
       }
