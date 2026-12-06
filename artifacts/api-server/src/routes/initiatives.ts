@@ -9,9 +9,18 @@ import { getPool } from "@workspace/db";
 import { rateLimit } from "../lib/rateLimit";
 import { characterOwnedBy } from "../lib/memoryCore/characterOwnedBy";
 import { runResearchWatchNow } from "../lib/researchInitiatives";
+import { ensureInitiativeSchema } from "../lib/initiativeSchema";
 
 const router = Router();
 router.use(rateLimit);
+// Create the three tables on the first signed-in request if nobody ran the
+// migration. Signed-out requests never reach the database.
+router.use(async (req, _res, next) => {
+  try {
+    if (getAuth(req).userId) await ensureInitiativeSchema(getPool);
+  } catch { /* handlers report their own 503 */ }
+  next();
+});
 
 function requireUser(req: any, res: any): string | null {
   const { userId } = getAuth(req);

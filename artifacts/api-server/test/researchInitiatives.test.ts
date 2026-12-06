@@ -6,6 +6,7 @@ const { query, runCompanionSearch } = vi.hoisted(() => ({
 }));
 vi.mock("@workspace/db", () => ({ getPool: () => ({ query }) }));
 vi.mock("../src/lib/search/searchService", () => ({ runCompanionSearch }));
+vi.mock("../src/lib/initiativeSchema", () => ({ ensureInitiativeSchema: async () => true }));
 
 import { runDueResearchWatches } from "../src/lib/researchInitiatives";
 

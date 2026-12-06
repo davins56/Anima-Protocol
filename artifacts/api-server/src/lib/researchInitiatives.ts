@@ -1,5 +1,6 @@
 import { getPool } from "@workspace/db";
 import { runCompanionSearch } from "./search/searchService";
+import { ensureInitiativeSchema } from "./initiativeSchema";
 
 type WatchRow = {
   id: string; user_id: string; character_id: string; initiative_id: string | null;
@@ -85,6 +86,7 @@ export async function runResearchWatchNow(userId: string, watchId: string) {
  */
 export async function runDueResearchWatches(limit = 20) {
   const batchSize = Math.max(1, Math.min(20, Math.floor(Number(limit) || 20)));
+  if (!(await ensureInitiativeSchema(getPool))) return { claimed: 0, results: [] };
   const { rows } = await getPool().query<WatchRow>(
     `WITH due AS (
        SELECT w.id, COALESCE(ue.data->>'name', 'Anima') AS character_name
