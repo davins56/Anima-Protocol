@@ -33,7 +33,7 @@ import { footstepInterval } from "./audio";
 import { pathEndpoints, zoneEdgeDistance, type Area, type AreaDecor, type Portal, type Vec2, type WorldAnima, type Zone } from "./layout";
 import { NEON, roofZone } from "./voxel/voxel";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { mergeBoxes, STREET_Y, VoxelCity } from "./voxel/VoxelCity";
+import { mergeBoxes, STREET_Y, StreamedCity, VoxelCity, type StreamedPart } from "./voxel/VoxelCity";
 import { DISTRICT_SIZE, districtArea, districtBounds, districtCentre } from "./districts/districts";
 import { FarSkyline } from "./voxel/FarSkyline";
 import { buildFarSkyline } from "./voxel/farSkyline";
@@ -964,6 +964,10 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
   // Streamed areas swap in the districts around the player; everything below
   // (collision, routes, portals, rendering) uses `area`, the loaded part.
   const { live: area, districts, centre } = useStreamedArea(base, spawn, pos, onStreamedArea);
+  const streamParts = useMemo<StreamedPart[] | null>(
+    () => districts?.map((d) => ({ key: d.key, area: districtArea(d, base.theme), clip: districtBounds(d) })) ?? null,
+    [districts, base.theme],
+  );
   // Towers past the loaded block, rebuilt only when the block moves a district.
   const farTowers = useMemo(() => {
     if (!centre || !base.stream) return null;
@@ -1160,8 +1164,8 @@ function World({ area: base, spawn, animas, touchMove, touchRun, playerVessel, t
       </mesh>
 
       {districts ? (
-        // One VoxelCity per district, keyed, so walking on only builds the new ones.
-        districts.map((d) => <VoxelCity key={d.key} area={districtArea(d, area.theme)} accentFor={accentFor} skylineCount={0} clip={districtBounds(d)} onFloorClick={onFloorClick} />)
+        // Each district is built once and cached; StreamedCity merges them into five draw calls.
+        <StreamedCity parts={streamParts ?? []} accentFor={accentFor} onFloorClick={onFloorClick} />
       ) : (
         <VoxelCity area={area} accentFor={accentFor} skylineCount={SKYLINE_COUNT[quality.name] ?? 140} onFloorClick={onFloorClick} />
       )}
