@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Archive, Pause, Play, Plus, RefreshCw, Search, ShieldCheck, Trash2, Target, Telescope } from "lucide-react";
+import { Activity, Pause, Play, Plus, RefreshCw, Search, ShieldCheck, Trash2, Target, Telescope } from "lucide-react";
 import { listPersonalAnimas } from "@/lib/listPersonalAnimas";
 
 const API = "/api/initiatives";
