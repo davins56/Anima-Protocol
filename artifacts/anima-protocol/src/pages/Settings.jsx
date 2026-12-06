@@ -1466,6 +1466,25 @@ export default function Settings() {
                     />
                   </label>
                 </div>
+
+                <div className="flex items-start justify-between gap-4 pt-4 border-t border-primary/10">
+                  <div>
+                    <p className="font-mono text-xs text-primary/70 tracking-wider uppercase flex items-center gap-2">
+                      <BookOpen className="w-3.5 h-3.5" />
+                      Import From Y/n
+                    </p>
+                    <p className="text-[9px] font-mono text-primary/30 mt-0.5 leading-relaxed">
+                      Bring a Y/n story over and keep playing it here. Paste or upload the conversation; each speaker becomes an Anima character.
+                    </p>
+                  </div>
+                  <Link
+                    to="/import/yn"
+                    className="flex-shrink-0 flex items-center gap-2 px-4 py-1.5 border border-primary/30 text-primary/70 hover:text-primary hover:border-primary/50 font-mono text-[10px] tracking-widest uppercase transition-all"
+                  >
+                    <Upload className="w-3 h-3" />
+                    Import
+                  </Link>
+                </div>
               </div>
 
               <SectionTitle>Clear Data</SectionTitle>

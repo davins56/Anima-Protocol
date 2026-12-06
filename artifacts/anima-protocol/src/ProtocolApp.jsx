@@ -1387,6 +1387,12 @@ const AuthenticatedApp = () => {
                 }
               />
               <Route
+                path="/import/yn"
+                element={
+                    <ExtraPage name="YnImport" />
+                }
+              />
+              <Route
                 path="/world-timeline"
                 element={
                     <ExtraPage name="WorldTimeline" />
