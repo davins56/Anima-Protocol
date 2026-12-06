@@ -27,7 +27,7 @@ const SYSTEMS = [
   { n: 8, title: "Autonomous Research", pillar: "agency", description: "Build research workflows that gather sources and preserve findings for review.", path: "/codespace", icon: Telescope, state: "expand", stateLabel: "Needs workflow integration" },
   { n: 9, title: "Reflection Journal", pillar: "memory", description: "Review journal entries, recurring themes and reflections over time.", path: "/journals", icon: BookOpen, state: "live", stateLabel: "Core available" },
   { n: 10, title: "Initiative System", pillar: "agency", description: "Coordinate reminders, scheduled work and user-authorized follow-through.", path: "/integrated-calendar", icon: CalendarClock, state: "expand", stateLabel: "Needs autonomy controls" },
-  { n: 11, title: "Skill Development", pillar: "agency", description: "Extend Anima capabilities through modular, permissioned skills.", path: "/ai-behavior", icon: WandSparkles, state: "expand", stateLabel: "Needs skill registry" },
+  { n: 11, title: "Skill Registry", pillar: "agency", description: "Equip each Anima with reviewed capability manifests and scoped installations.", path: "/skills", icon: WandSparkles, state: "live", stateLabel: "Registry foundation" },
   { n: 12, title: "Relationship Timeline", pillar: "memory", description: "Trace shared milestones, relationship context and important interactions.", path: "/relationships", icon: HeartHandshake, state: "live", stateLabel: "Relationship foundation" },
   { n: 13, title: "Shared Experiences", pillar: "network", description: "Create collaborative stories, group sessions and persistent shared experiences.", path: "/groups", icon: Waypoints, state: "live", stateLabel: "Group foundation" },
   { n: 14, title: "Multi-Anima Council", pillar: "network", description: "Stage structured, multi-perspective deliberations between selected Anima.", path: "/groups", icon: Users, state: "expand", stateLabel: "Needs council orchestration" },
@@ -39,7 +39,7 @@ const SYSTEMS = [
   { n: 20, title: "Anima Constitution", pillar: "identity", description: "Define foundational identity invariants, editable traits and explicit change history.", path: "/integrity", icon: ShieldCheck, state: "expand", stateLabel: "Needs constitution editor" },
   { n: 21, title: "Memory Provenance", pillar: "memory", description: "Inspect where memories came from, when they were recorded and how they were used.", path: "/integrity", icon: Search, state: "expand", stateLabel: "Needs provenance explorer" },
   { n: 22, title: "Simulation Chamber", pillar: "agency", description: "Test behavior and scenarios in an isolated environment without changing live identity.", path: "/resonance/arena", icon: FlaskConical, state: "live", stateLabel: "Simulation foundation" },
-  { n: 23, title: "Creator Marketplace", pillar: "network", description: "Publish and discover community-created Anima, voices, skills and environments.", path: "/cyberworld", icon: Store, state: "expand", stateLabel: "Needs creator marketplace" },
+  { n: 23, title: "Capability Marketplace", pillar: "network", description: "Discover and equip reviewed capability manifests for individual Anima.", path: "/skills", icon: Store, state: "live", stateLabel: "Curated catalogue" },
 ];
 
 export default function AnimaEcosystem() {
