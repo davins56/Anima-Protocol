@@ -38,6 +38,7 @@ import dreamsRouter from "./dreams";
 import searchRouter from "./search";
 import toolsRouter from "./tools";
 import skillsRouter from "./skills";
+import initiativesRouter from "./initiatives";
 import sensesRouter from "./senses";
 import calendarRouter from "./calendar";
 import mediaRouter from "./media";
@@ -86,6 +87,7 @@ router.use("/search", searchRouter);
 // Companion tools: 503 tools_disabled unless ANIMA_TOOLS is on. docs/tools-guardrails.md.
 router.use("/tools", toolsRouter);
 router.use("/skills", skillsRouter);
+router.use("/initiatives", initiativesRouter);
 router.use("/senses", sensesRouter);
 router.use("/calendar", calendarRouter);
 router.use("/media", mediaRouter);
