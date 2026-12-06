@@ -14,6 +14,7 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { CHAT_MESSAGE, db, userEntities } from "@workspace/db";
 import { logger } from "../logger";
 import { mindPostTurnAvailable, toSummaryMessages, writeChronicle, type MindPostTurnInput } from "./postTurn";
+import { scenesEnabled } from "../scenes/sceneState";
 import { loadLastChronicleSeq, planChronicle } from "./chronicle";
 
 export const CHRONICLE_SWEEP_LOOKBACK_DAYS = 14;
@@ -78,6 +79,10 @@ export async function runChronicleSweep(now = new Date()): Promise<SweepStats> {
     if (modelCalls >= CHRONICLE_SWEEP_MAX_SESSIONS) break;
     try {
       const recent = await tail(c.userId, c.sessionId, 40);
+      // Scene chats stamp who heard each line; the live path filters by listener.
+      // The sweep has no single listener, so it leaves those chats to the live path
+      // rather than risk writing out-of-earshot lines into lore.
+      if (scenesEnabled() && recent.some((m) => Object.prototype.hasOwnProperty.call((m.metadata ?? {}) as object, "heard_by"))) continue;
       // Nothing due: no model call, so it does not count against the budget.
       const due = planChronicle(toSummaryMessages(recent), await loadLastChronicleSeq(c.userId, c.sessionId));
       if (!due) continue;
