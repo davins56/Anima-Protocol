@@ -78,6 +78,14 @@ router.post("/", async (req, res) => {
     return;
   }
   try {
+    const count = await getPool().query(
+      "SELECT count(*)::int AS total FROM anima_initiatives WHERE user_id = $1 AND character_id = $2 AND status <> 'completed'",
+      [userId, characterId],
+    );
+    if (Number(count.rows[0]?.total || 0) >= 30) {
+      res.status(409).json({ error: "This Anima already has 30 open initiatives", code: "initiative_limit" });
+      return;
+    }
     const { rows } = await getPool().query(
       "INSERT INTO anima_initiatives (user_id, character_id, title, objective) VALUES ($1,$2,$3,$4) RETURNING id, character_id, title, objective, status, created_at, updated_at",
       [userId, characterId, title, objective],
@@ -137,6 +145,14 @@ router.post("/watches", async (req, res) => {
     return;
   }
   try {
+    const activeCount = await getPool().query(
+      "SELECT count(*)::int AS total FROM anima_research_watches WHERE user_id = $1 AND character_id = $2 AND enabled = true",
+      [userId, characterId],
+    );
+    if (Number(activeCount.rows[0]?.total || 0) >= 10) {
+      res.status(409).json({ error: "This Anima already has 10 active research watches", code: "watch_limit" });
+      return;
+    }
     if (initiativeId) {
       const owned = await getPool().query(
         "SELECT 1 FROM anima_initiatives WHERE id = $1 AND user_id = $2 AND character_id = $3 AND status = 'active' LIMIT 1",
