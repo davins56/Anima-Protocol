@@ -160,6 +160,14 @@ export default {
           } catch (err) {
             console.error("Chronicles compile cycle failed", err);
           }
+          try {
+            // Lore Book + calendar recaps for chats the live post-turn step missed.
+            const { runChronicleSweep } = await import("./lib/mind/chronicleSweep");
+            const { logger } = await import("./lib/logger");
+            logger.info(await runChronicleSweep(), "Lore chronicle sweep");
+          } catch (err) {
+            console.error("Lore chronicle sweep failed", err);
+          }
         }),
       );
       return;
