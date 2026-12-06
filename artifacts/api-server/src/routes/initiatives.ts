@@ -124,6 +124,14 @@ router.patch("/:initiativeId", async (req, res) => {
       [id, userId, characterId, status],
     );
     if (!rows[0]) { res.status(404).json({ error: "Initiative not found" }); return; }
+    if (status !== "active") {
+      // Pausing/completing an initiative also stops its recurring research.
+      // Re-activating the initiative does not silently resume those watches.
+      await getPool().query(
+        "UPDATE anima_research_watches SET enabled = false, updated_at = now() WHERE initiative_id = $1 AND user_id = $2 AND character_id = $3",
+        [id, userId, characterId],
+      );
+    }
     await getPool().query(
       "INSERT INTO anima_initiative_activity (user_id, character_id, initiative_id, event_type, summary) VALUES ($1,$2,$3,'initiative_updated',$4)",
       [userId, characterId, id, `Initiative status changed to ${status}`],
