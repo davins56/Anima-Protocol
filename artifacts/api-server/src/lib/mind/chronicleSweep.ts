@@ -88,7 +88,9 @@ export async function runChronicleSweep(now = new Date()): Promise<SweepStats> {
         sessionId: c.sessionId,
         userMessage: "",
         companionReply: "",
-        companionName: await companionName(c.userId, characterId),
+        companionName:
+          String(recent.find((m) => m.role === "assistant" && m.character_name)?.character_name ?? "") ||
+          (await companionName(c.userId, characterId)),
         profile: undefined as never, // the chronicle step does not read it
         loadRecentMessages: async (limit) => (limit >= recent.length ? recent : recent.slice(0, limit)).slice().reverse(),
       };
