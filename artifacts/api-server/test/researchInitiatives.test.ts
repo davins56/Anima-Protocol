@@ -35,7 +35,7 @@ describe("scheduled research watches", () => {
       userId: "user-1", characterId: "anima-1", query: "new AI memory isolation papers",
       saveAsMemory: false,
     }));
-    expect(query.mock.calls[0][0]).toContain("FOR UPDATE SKIP LOCKED");
+    expect(query.mock.calls[0][0]).toContain("FOR UPDATE OF w SKIP LOCKED");
     expect(query.mock.calls[0][1]).toEqual([20]);
     expect(query.mock.calls[2][0]).toContain("anima_initiative_activity");
     expect(query.mock.calls[2][1][4]).toBe("research_completed");
