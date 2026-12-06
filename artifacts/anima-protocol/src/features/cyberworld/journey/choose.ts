@@ -43,6 +43,8 @@ export type ChooseOptions = {
   jitter?: () => number;
   /** Minimum score to leave; below it the companion stays put. */
   threshold?: number;
+  /** Extra filter on candidate destinations (e.g. only the loaded districts around the player). */
+  allow?: (d: Destination) => boolean;
 };
 
 export const STAY_THRESHOLD = 0.22;
@@ -122,6 +124,7 @@ export function chooseJourney(companion: JourneyCompanion, motives: Motives, hin
   let best: JourneyChoice | null = null;
   for (const d of destinationsFor(worldAreas, companion)) {
     if (d.id === opts.recent?.[opts.recent.length - 1]) continue; // never re-pick where we just were
+    if (opts.allow && !opts.allow(d) && d.id !== companion.homeZoneId) continue;
     let score = 0;
     let motive: Need = "curiosity";
     let top = -1;

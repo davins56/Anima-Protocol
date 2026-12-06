@@ -96,7 +96,10 @@ export default function CyberworldPage() {
 
   // ── Journeys: residents travel on purpose (motives → destination → activity), on- and off-screen.
   const errands = useActiveErrands();
-  const { travellers, views: journeyViews, gift: giveToTraveller } = useJourneys({ world, animas, areaId: area.id, dayKey: region.dayKey, telemetry, companionId, errands });
+  // Residents walk the streamed districts while the player is in the Sprawl.
+  const liveArea = useRef<Area | null>(null);
+  liveArea.current = streamed && streamed.id === area.id ? streamed : null;
+  const { travellers, views: journeyViews, gift: giveToTraveller } = useJourneys({ world, animas, areaId: area.id, dayKey: region.dayKey, telemetry, companionId, errands, liveArea });
   const areaLabels = useMemo(() => Object.fromEntries(world.areas.map((a) => [a.id, a.label])), [world]);
   const thoughts = useMemo(() => Object.fromEntries(journeyViews.map((v) => [v.id, v.thought])), [journeyViews]);
 

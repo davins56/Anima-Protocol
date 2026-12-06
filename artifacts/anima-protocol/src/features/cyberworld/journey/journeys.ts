@@ -74,6 +74,8 @@ export type TickContext = {
   homeIds?: ReadonlySet<string>;
   /** This companion's running errand, if any (from the tool action log). */
   errand?: ActiveErrand | null;
+  /** Limits which destinations may be chosen (see ./streamed). */
+  allow?: (d: Destination, t: Traveller) => boolean;
 };
 
 /** Journey id of the Errand Desk terminal (areas.ts decor "desk" in the landing area). */
@@ -157,7 +159,7 @@ function goHome(world: World, t: Traveller, now: number): Traveller {
 
 function choose(world: World, t: Traveller, ctx: TickContext): JourneyChoice | null {
   const jitter = rngFor(t);
-  return chooseJourney(t, t.motives, ctx.hints ?? NO_HINTS, world.areas, { currentAreaId: t.areaId, recent: t.recent, homeIds: ctx.homeIds, jitter });
+  return chooseJourney(t, t.motives, ctx.hints ?? NO_HINTS, world.areas, { currentAreaId: t.areaId, recent: t.recent, homeIds: ctx.homeIds, jitter, allow: ctx.allow && ((d) => ctx.allow!(d, t)) });
 }
 
 function journeyEvent(t: Traveller, choice: JourneyChoice, now: number): JourneyEvent {
