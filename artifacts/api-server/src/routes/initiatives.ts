@@ -22,6 +22,10 @@ function validId(value: unknown): string {
   const id = String(value || "");
   return /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : "";
 }
+function validUuid(value: unknown): string {
+  const id = String(value || "");
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : "";
+}
 function boundedText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -108,7 +112,7 @@ router.patch("/:initiativeId", async (req, res) => {
   if (!userId) return;
   const characterId = await ownedCharacter(userId, req.body?.character_id, res);
   if (!characterId) return;
-  const id = validId(req.params.initiativeId);
+  const id = validUuid(req.params.initiativeId);
   const status = req.body?.status;
   if (!id || !["active", "paused", "completed"].includes(status)) {
     res.status(400).json({ error: "A valid initiative id and status are required" });
@@ -139,7 +143,7 @@ router.post("/watches", async (req, res) => {
   if (!characterId) return;
   const query = boundedText(req.body?.query, 300);
   const cadence = Number(req.body?.cadence_hours ?? 24);
-  const initiativeId = req.body?.initiative_id ? validId(req.body.initiative_id) : null;
+  const initiativeId = req.body?.initiative_id ? validUuid(req.body.initiative_id) : null;
   if (query.length < 3 || !Number.isInteger(cadence) || cadence < 6 || cadence > 168 || (req.body?.initiative_id && !initiativeId)) {
     res.status(400).json({ error: "Query must be 3-300 characters and cadence must be 6-168 hours" });
     return;
@@ -177,7 +181,7 @@ router.patch("/watches/:watchId", async (req, res) => {
   if (!userId) return;
   const characterId = await ownedCharacter(userId, req.body?.character_id, res);
   if (!characterId) return;
-  const id = validId(req.params.watchId);
+  const id = validUuid(req.params.watchId);
   const enabled = req.body?.enabled;
   const cadence = req.body?.cadence_hours;
   if (!id || (enabled !== undefined && typeof enabled !== "boolean") ||
