@@ -124,7 +124,7 @@ export default function AnimaInitiatives() {
 
         <form onSubmit={createWatch} className="border border-white/10 bg-[#0a1020] p-5">
           <div className="flex items-center gap-2 text-cyan-100"><Search className="h-4 w-4" /><h2 className="font-medium">Authorize a research watch</h2></div>
-          <p className="mt-2 text-xs leading-5 text-slate-500">Recurring web searches are opt-in, run at most once per selected interval, and use the existing search limits.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">The query is sent to the configured search provider each time. Do not include sensitive details. Runs are opt-in, interval-limited and use the existing search limits.</p>
           <label className="mt-4 block text-[10px] uppercase tracking-widest text-slate-500">Research query<input required minLength={3} maxLength={300} value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputClass} mt-1`} placeholder="What should be monitored?" /></label>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block text-[10px] uppercase tracking-widest text-slate-500">Cadence<select value={cadence} onChange={(e) => setCadence(e.target.value)} className={`${inputClass} mt-1`}><option value="6">Every 6 hours</option><option value="12">Every 12 hours</option><option value="24">Daily</option><option value="72">Every 3 days</option><option value="168">Weekly</option></select></label>
