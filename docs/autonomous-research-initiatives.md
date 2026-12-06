@@ -8,7 +8,7 @@ active/paused/completed state. A watch contains a bounded search query and a
 cadence between 6 and 168 hours. Creating a watch is the explicit consent
 action for recurring external research.
 
-The hourly Cloudflare Worker cron claims at most 20 due watches using
+The watch query is sent to the configured search provider on each run; users should not place sensitive/private details in queries. The hourly Cloudflare Worker cron claims at most 20 due watches using
 PostgreSQL `FOR UPDATE SKIP LOCKED`, advances each next-run time before
 provider I/O, and delegates to the existing `runCompanionSearch` service.
 That service continues to enforce per-Anima search enablement, provider
