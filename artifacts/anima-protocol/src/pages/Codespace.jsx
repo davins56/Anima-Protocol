@@ -515,8 +515,16 @@ export default function Codespace({ isRepoMode = false }) {
 
   const executeToolRaw = useCallback(async function raw(name, args = {}) {
     const findFile = (p) => filesRef.current.find((f) => f.path === p);
-    if (/^(read|write|edit|delete|scan|run)_/.test(name) && isSecretPath(args.path)) {
-      return { error: "That looks like a secret file. The assistant never reads or edits these." };
+    if (/^(read|write|edit|delete|scan|run)_/.test(name)) {
+      // run_code with no path runs the active file, so check that one too.
+      const target = args.path || (name === "run_code" && args.mode !== "web" ? activePath : "");
+      if (isSecretPath(target)) {
+        return { error: "That looks like a secret file. The assistant never reads, edits or runs these." };
+      }
+      // Saved session snapshots embed whole copies of the workspace; keep them out of the assistant's reach.
+      if (target && isSessionPath(target)) {
+        return { error: "Saved session snapshots are not available to the assistant." };
+      }
     }
     switch (name) {
       case "list_files":
@@ -593,7 +601,7 @@ export default function Codespace({ isRepoMode = false }) {
       default:
         return { error: `Unknown tool: ${name}` };
     }
-  }, [applyFiles, ensureFileLoaded, runCode, runTerminalLine]);
+  }, [applyFiles, ensureFileLoaded, runCode, runTerminalLine, activePath]);
 
   // Every write, delete, run and terminal command waits for the person's OK.
   const decideApproval = useCallback((approved, opts = {}) => {
