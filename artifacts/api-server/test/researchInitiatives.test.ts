@@ -36,6 +36,7 @@ describe("scheduled research watches", () => {
       saveAsMemory: false,
     }));
     expect(query.mock.calls[0][0]).toContain("FOR UPDATE OF w SKIP LOCKED");
+    expect(query.mock.calls[0][0]).toContain("i.status = 'active'");
     expect(query.mock.calls[0][1]).toEqual([20]);
     expect(query.mock.calls[2][0]).toContain("anima_initiative_activity");
     expect(query.mock.calls[2][1][4]).toBe("research_completed");
