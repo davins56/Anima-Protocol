@@ -358,7 +358,8 @@ export default function Codespace({ isRepoMode = false }) {
     // Build the scan for this run.
     let scan;
     if (mode === "web") {
-      const ws = workspaceFiles(filesRef.current);
+      // Secret-looking files are left out of the scan too, so findings never quote them back.
+      const ws = workspaceFiles(filesRef.current).filter((f) => !isSecretPath(f.path));
       const scans = ws
         .filter((f) => /\.(html?|js)$/i.test(f.path))
         .map((f) => scanCode(f.content, f.path));
