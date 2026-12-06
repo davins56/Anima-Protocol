@@ -15,7 +15,7 @@ describe("embedded initiatives DDL", () => {
   it("is the migration's table and index section, verbatim", () => {
     const sql = readFileSync(migrationPath, "utf8");
     const ddl = sql.slice(0, sql.indexOf("ALTER TABLE public.anima_initiatives ENABLE"));
-    expect(ddl).toContain(INITIATIVES_DDL_SQL.trim());
+    expect(ddl.slice(ddl.indexOf("CREATE TABLE")).trim()).toBe(INITIATIVES_DDL_SQL.trim());
   });
 
   it("only creates new objects (no drops, alters or data changes)", () => {
