@@ -166,6 +166,7 @@ export const EXPLORE_MODULES = [
   { label: "Home", path: "/", icon: "⌂" },
   { label: "Settings", path: "/settings", icon: "⚙" },
   { label: "Anima Ecosystem", path: "/ecosystem", icon: "🌌" },
+  { label: "Identity & Provenance", path: "/integrity", icon: "🛡" },
   { label: "Hall of Origins", path: "/origins", icon: "✨" },
   { label: "Memory Crystals", path: "/memory-crystals", icon: "💎" },
   { label: "Constellation", path: "/constellation", icon: "🌌" },
