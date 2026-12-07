@@ -51,7 +51,7 @@ describe("exploreModules", () => {
   ];
   it("hides dock destinations from Explore except Settings, and keeps Home there", () => {
     expect(PRIMARY_TABS.map((t) => t.label)).toEqual(["Talk", "People", "You", "Moments"]);
-    expect(exploreModules(modules).map((m) => m.path)).toEqual(["/worlds", "/"]);
+    expect(exploreModules(modules).map((m) => m.path)).toEqual(["/worlds", "/codespace", "/"]);
     const withDock = exploreModules([
       ...modules,
       { path: "/animas" },
@@ -59,9 +59,10 @@ describe("exploreModules", () => {
       { path: "/memories" },
       { path: "/", label: "Home" },
     ]);
-    expect(withDock.map((m) => m.path)).toEqual(["/worlds", "/", "/settings", "/"]);
+    expect(withDock.map((m) => m.path)).toEqual(["/worlds", "/codespace", "/", "/settings", "/"]);
   });
-  it("shows Codespace entries only to the steward", () => {
+  it("shows Codespace to everyone and Repo Workspace only to the steward", () => {
+    expect(exploreModules(modules).map((m) => m.path)).not.toContain("/repo-codespace");
     expect(exploreModules(modules, { isSteward: true }).map((m) => m.path)).toContain("/repo-codespace");
   });
 });
