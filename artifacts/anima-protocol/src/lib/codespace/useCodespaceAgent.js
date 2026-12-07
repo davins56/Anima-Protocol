@@ -7,7 +7,7 @@
 // and sandbox (via caller-supplied executeTool), feeds results back, and iterates
 // until the turn ends with no tool calls.
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { animaClient } from "@/api/animaClient";
 import { JULES_PERSONA, executeAgentStep as executeJulesStep } from "./julesApi";
 import { toCodespaceAgentCharacter } from "./companionPicker";
@@ -28,6 +28,9 @@ export function useCodespaceAgent({
   // Which backend answered the latest step ({ provider, brand }), for the chat header.
   const [engine, setEngine] = useState(null);
   const stopRef = useRef(false);
+
+  // A new companion has not answered yet, so drop the previous engine label.
+  useEffect(() => { setEngine(null); }, [character?.id]);
 
   const stop = useCallback(() => {
     stopRef.current = true;

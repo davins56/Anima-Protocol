@@ -24,6 +24,7 @@ export function SearchView({ files, onOpen }) {
           type="button"
           aria-pressed={caseSensitive}
           title="Match case"
+          aria-label="Match case"
           onClick={() => setCaseSensitive((v) => !v)}
           className={`px-1.5 py-1 border font-mono text-[10px] ${caseSensitive ? "border-cyan-400 text-cyan-300" : "border-primary/20 text-primary/50"}`}
         >

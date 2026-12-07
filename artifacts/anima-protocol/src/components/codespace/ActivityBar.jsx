@@ -15,7 +15,7 @@ export default function ActivityBar({ views, active, sideOpen, onPick, badge = {
             key={v.id}
             type="button"
             aria-pressed={on}
-            aria-label={v.label}
+            aria-label={badge[v.id] > 0 ? `${v.label}, ${badge[v.id]} changes` : v.label}
             title={v.label}
             onClick={() => onPick(v.id)}
             className={`relative w-9 h-9 grid place-items-center border-l-2 ${

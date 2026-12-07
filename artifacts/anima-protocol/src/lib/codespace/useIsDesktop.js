@@ -17,8 +17,12 @@ export function useIsDesktop() {
     const mq = window.matchMedia(QUERY);
     const on = () => setDesktop(mq.matches);
     on();
-    mq.addEventListener?.("change", on);
-    return () => mq.removeEventListener?.("change", on);
+    if (mq.addEventListener) mq.addEventListener("change", on);
+    else mq.addListener?.(on); // older iOS WebViews
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener("change", on);
+      else mq.removeListener?.(on);
+    };
   }, []);
   return desktop;
 }
