@@ -22,6 +22,7 @@ vi.mock("@workspace/db", () => ({ getPool: () => ({ query }) }));
 import bugSquasherRouter from "../src/routes/bugSquasher";
 import { resetRateLimitStateForTests } from "../src/lib/rateLimit";
 import { MAX_NEW_BUGS_PER_DAY } from "../src/lib/bugSquasher/store";
+import { resetBugSquasherSchemaCache } from "../src/lib/bugSquasher/schema";
 
 let server: Server;
 let baseUrl = "";
@@ -42,6 +43,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   query.mockReset();
+  resetBugSquasherSchemaCache();
   role.mockClear();
   resetRateLimitStateForTests();
 });
@@ -130,6 +132,24 @@ describe("POST /bug-squasher/reports", () => {
     const res = await call("/reports", { method: "POST", user: "user_1", body: { kind: "window_error", message: "x" } });
     expect(res.status).toBe(503);
     expect((await res.json()).code).toBe("bug_squasher_schema_missing");
+  });
+
+  it("creates the tables on first use and saves the report when the migration was never applied", async () => {
+    resetBugSquasherSchemaCache();
+    let tables = 0;
+    query.mockImplementation(async (sql: string) => {
+      if (/to_regclass/.test(sql) && /^DO /.test(sql)) {
+        tables = 2;
+        return { rows: [] };
+      }
+      if (/to_regclass/.test(sql)) return { rows: [{ n: tables }] };
+      if (tables === 0) throw Object.assign(new Error("relation does not exist"), { code: "42P01" });
+      return /SELECT EXISTS/.test(sql) ? { rows: [{ exists: false, recent: 0 }] } : upsertRow();
+    });
+    const res = await call("/reports", { method: "POST", user: "user_1", body: { kind: "window_error", message: "x" } });
+    expect(res.status).toBe(201);
+    expect(tables).toBe(2);
+    resetBugSquasherSchemaCache();
   });
 
   it("rate-limits a flood from one user", async () => {

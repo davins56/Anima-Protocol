@@ -10,6 +10,7 @@
  */
 import { getPool } from "@workspace/db";
 import type { BugReportInput, BugStatus } from "./ingest";
+import { ensureBugSquasherSchema } from "./schema";
 
 /** Distinct new bugs one user may open per 24h (repeats are free). */
 export const MAX_NEW_BUGS_PER_DAY = 200;
@@ -37,8 +38,17 @@ async function run<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (err) {
-    if (isMissingSchema(err)) throw new BugSquasherSchemaMissingError();
-    throw err;
+    if (!isMissingSchema(err)) throw err;
+    // Nobody ran the migration: create the tables once, then retry once.
+    if (await ensureBugSquasherSchema(getPool)) {
+      try {
+        return await fn();
+      } catch (retryErr) {
+        if (isMissingSchema(retryErr)) throw new BugSquasherSchemaMissingError();
+        throw retryErr;
+      }
+    }
+    throw new BugSquasherSchemaMissingError();
   }
 }
 
