@@ -44,6 +44,7 @@ describe("Cloudflare wrangler config", () => {
         invocation_logs: true,
         head_sampling_rate: 1,
       },
+      traces: { enabled: false },
     });
     const source = readFileSync(path.join(repoRoot, "wrangler.jsonc"), "utf8");
     expect(source).toMatch(/Workers Logs/);
