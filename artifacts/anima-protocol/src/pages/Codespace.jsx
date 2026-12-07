@@ -1007,7 +1007,7 @@ export default function Codespace({ isRepoMode = false }) {
     if (sideView === "run") {
       return (
         <RunView
-          lastRun={lastRun} busy={busy} running={running} activePath={activeFile?.path || ""}
+          lastRun={lastRun} busy={busy} running={running} activePath={activeFile && activeFile.loaded !== false ? activeFile.path : ""}
           onRun={handleRun} onRepair={handleRepair} onTroubleshoot={handleJulesTroubleshoot}
         />
       );
@@ -1070,7 +1070,7 @@ export default function Codespace({ isRepoMode = false }) {
       {/* Toolbar */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-primary/15 bg-[#090912]">
         <button
-          onClick={() => setExplorerOpen(true)}
+          onClick={() => { setSideView("explorer"); setExplorerOpen(true); }}
           className="lg:hidden text-primary/50 hover:text-primary"
           title="Files"
         >
