@@ -114,14 +114,24 @@ export function isTextDocumentName(name: unknown): boolean {
   return TEXT_DOCUMENT_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
-export function sanitizePdfFilename(name: unknown): string {
-  const base = String(name || "document.pdf")
-    .split(/[/\\]/)
-    .pop()
-    ?.replace(/[^\w.\- ()[\]]+/g, "")
-    .trim()
-    .slice(0, 180) || "document.pdf";
-  if (isTextDocumentName(base)) return base;
+/**
+ * Clean a stored filename. Text documents keep their extension only when
+ * `allowText` is set (an upload, or a rename of a document that is already
+ * text). Every other name ends in .pdf.
+ */
+export function sanitizePdfFilename(name: unknown, allowText = false): string {
+  const cleaned =
+    String(name || "document.pdf")
+      .split(/[/\\]/)
+      .pop()
+      ?.replace(/[^\w.\- ()[\]]+/g, "")
+      .trim() || "document.pdf";
+  const ext = TEXT_DOCUMENT_EXTENSIONS.find((e) => cleaned.toLowerCase().endsWith(e));
+  if (allowText && ext) {
+    const stem = cleaned.slice(0, cleaned.length - ext.length).slice(0, 180 - ext.length);
+    return (stem || "document") + cleaned.slice(-ext.length);
+  }
+  const base = cleaned.slice(0, 180);
   if (!base.toLowerCase().endsWith(".pdf")) {
     return `${base || "document"}.pdf`;
   }
@@ -162,7 +172,7 @@ export function packPdfContext(
   if (!files.length && !excerpts.length) return "";
 
   const intro =
-    "REFERENCE EXCERPTS from PDFs the user shared. Use only this text. Do not invent pages you were not given.";
+    "REFERENCE EXCERPTS from documents the user shared. Use only this text. Do not invent pages you were not given.";
   const fileLine = files.length
     ? `Files: ${files
         .slice(0, 8)
