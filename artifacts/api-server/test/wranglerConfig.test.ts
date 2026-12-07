@@ -26,8 +26,8 @@ describe("Cloudflare wrangler config", () => {
   );
   const assets = config.assets as Record<string, unknown>;
 
-  it("uses worker.ts as the fetch entry for anima-protocol-worker", () => {
-    expect(config.name).toBe("anima-protocol-worker");
+  it("uses worker.ts as the fetch entry for anima-protocol", () => {
+    expect(config.name).toBe("anima-protocol");
     expect(config.main).toBe("artifacts/api-server/src/worker.ts");
     expect(config.compatibility_flags).toEqual(
       expect.arrayContaining([
