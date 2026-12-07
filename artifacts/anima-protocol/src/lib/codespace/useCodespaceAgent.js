@@ -24,6 +24,8 @@ export function useCodespaceAgent({
   onGoalStart,
 }) {
   const [running, setRunning] = useState(false);
+  // Which backend answered the latest step ({ provider, brand }), for the chat header.
+  const [engine, setEngine] = useState(null);
   const stopRef = useRef(false);
 
   const stop = useCallback(() => {
@@ -59,6 +61,7 @@ export function useCodespaceAgent({
               files: currentFiles,
             });
             assistant = res && res.message;
+            if (res && (res.provider || res.brand)) setEngine({ provider: res.provider || null, brand: res.brand || null });
           }
 
           if (!assistant) {
@@ -117,7 +120,7 @@ export function useCodespaceAgent({
     [character, executeTool, getFiles, onAssistantMessage, onToolEvent, onError, onGoalStart],
   );
 
-  return { running, runGoal, stop };
+  return { running, runGoal, stop, engine };
 }
 
 export default useCodespaceAgent;

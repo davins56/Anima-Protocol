@@ -345,4 +345,19 @@ describe("Codespace companion picker", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /New Terminal/ }));
     expect(screen.getByRole("tab", { name: "Terminal", selected: true })).toBeTruthy();
   });
+
+  it("docks the companion chat on the right on laptop screens", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = (query) => ({
+      matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {},
+    });
+    try {
+      mocks.listProject.mockResolvedValue([starterProject]);
+      renderPage();
+      const dock = await screen.findByTestId("agent-dock");
+      expect(dock.textContent).toMatch(/Looking at index\.html/);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
 });

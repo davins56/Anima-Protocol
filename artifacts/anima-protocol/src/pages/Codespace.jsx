@@ -21,6 +21,7 @@ import ActivityBar from "@/components/codespace/ActivityBar";
 import ProblemsPane from "@/components/codespace/ProblemsPane";
 import { SearchView, SourceControlView, RunView } from "@/components/codespace/SideViews";
 import { buildMenus, SIDE_VIEWS, PANEL_TABS } from "@/lib/codespace/menus";
+import { useIsDesktop } from "@/lib/codespace/useIsDesktop";
 import { scanCode, severityRank } from "@/lib/codespace/codeScanner";
 import { buildPreviewSrcdoc, isPreviewMessage, runScript } from "@/lib/codespace/sandbox";
 import {
@@ -94,7 +95,9 @@ export default function Codespace({ isRepoMode = false }) {
   const [battle, setBattle] = useState(null);
   const [mobileView, setMobileView] = useState("code"); // code | preview | console
   const [explorerOpen, setExplorerOpen] = useState(false);
-  const [agentOpen, setAgentOpen] = useState(false);
+  const isDesktop = useIsDesktop();
+  // Docked on the right on laptops, so it starts open there; a slide-over on phones.
+  const [agentOpen, setAgentOpen] = useState(isDesktop);
   const [workspaceModal, setWorkspaceModal] = useState(null); // "import" | "pull" | null
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState("");
@@ -660,7 +663,7 @@ export default function Codespace({ isRepoMode = false }) {
     appendAgentLog({ type: "msg", role: "assistant", content: "(Undid the last task's file changes.)" });
   }, [applyFiles, appendAgentLog]);
 
-  const { running, runGoal, stop: stopAgent } = useCodespaceAgent({
+  const { running, runGoal, stop: stopAgent, engine } = useCodespaceAgent({
     onGoalStart: () => {
       autoApproveRef.current = false;
       if (!repoLiveRef.current) {
@@ -691,8 +694,11 @@ export default function Codespace({ isRepoMode = false }) {
   const handleSend = useCallback((goal) => {
     appendAgentLog({ type: "msg", role: "user", content: goal });
     setAgentOpen(true);
-    runGoal(goal);
-  }, [appendAgentLog, runGoal]);
+    // Tell the companion which file the person is looking at, so "this file" and
+    // "this function" mean something. Secret and session files are never named.
+    const looking = activePath && !isSecretPath(activePath) && !isSessionPath(activePath) ? activePath : "";
+    runGoal(looking ? `${goal}\n\n(The person has ${looking} open in the editor.)` : goal);
+  }, [appendAgentLog, runGoal, activePath]);
 
   // Jules API automated debug & troubleshoot action
   const handleJulesTroubleshoot = useCallback(async () => {
@@ -981,6 +987,23 @@ export default function Codespace({ isRepoMode = false }) {
   };
 
   // ---- render ------------------------------------------------------------
+  const agentPanel = (
+    <AgentPanel
+      companion={companion}
+      log={agentLog}
+      running={running}
+      onSend={handleSend}
+      onStop={stop}
+      onDebugAndTroubleshoot={handleJulesTroubleshoot}
+      pendingApproval={pendingApproval}
+      onDecide={decideApproval}
+      canUndo={canUndo && !running}
+      onUndo={undoTask}
+      engine={engine}
+      activePath={activeFile?.path || ""}
+    />
+  );
+
   const renderExplorer = () => (
     <FileExplorer
       files={files}
@@ -1288,6 +1311,10 @@ export default function Codespace({ isRepoMode = false }) {
               <PreviewPane srcdoc={previewSrcdoc} onRefresh={handleRefreshPreview} />
             </div>
           </div>
+          {/* Companion chat, docked on the right */}
+          {isDesktop && agentOpen && (
+            <div className="flex min-h-0 w-80 flex-shrink-0" data-testid="agent-dock">{agentPanel}</div>
+          )}
         </div>
       </div>
 
@@ -1326,9 +1353,9 @@ export default function Codespace({ isRepoMode = false }) {
         )}
       </AnimatePresence>
 
-      {/* Agent drawer */}
+      {/* Agent drawer (phones and tablets; docked on the right on laptops) */}
       <AnimatePresence>
-        {agentOpen && (
+        {agentOpen && !isDesktop && (
           <>
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -1340,18 +1367,7 @@ export default function Codespace({ isRepoMode = false }) {
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
               className="fixed inset-y-0 right-0 z-[1101] w-full max-w-sm"
             >
-              <AgentPanel
-                companion={companion}
-                log={agentLog}
-                running={running}
-                onSend={handleSend}
-                onStop={stop}
-                onDebugAndTroubleshoot={handleJulesTroubleshoot}
-                pendingApproval={pendingApproval}
-                onDecide={decideApproval}
-                canUndo={canUndo && !running}
-                onUndo={undoTask}
-              />
+              {agentPanel}
             </motion.div>
           </>
         )}

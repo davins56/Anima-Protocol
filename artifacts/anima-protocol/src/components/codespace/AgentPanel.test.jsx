@@ -69,4 +69,22 @@ describe("AgentPanel companion copy", () => {
     fireEvent.click(screen.getByText("Approve"));
     expect(decisions).toEqual([false, true]);
   });
+
+  it("shows which engine answered and which file the companion is looking at", () => {
+    render(
+      <div style={{ height: 400 }}>
+        <AgentPanel
+          companion={JULES_PERSONA}
+          log={[]}
+          running={false}
+          onSend={() => {}}
+          onStop={() => {}}
+          engine={{ provider: "workersai", brand: "workersai" }}
+          activePath="src/app.js"
+        />
+      </div>,
+    );
+    expect(screen.getByText(/Workers AI/)).toBeTruthy();
+    expect(screen.getByTestId("agent-context").textContent).toContain("src/app.js");
+  });
 });
