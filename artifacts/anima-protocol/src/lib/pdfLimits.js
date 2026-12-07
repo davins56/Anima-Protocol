@@ -32,7 +32,8 @@ export function chatDocumentRejection(file) {
     return null;
   }
   const rejection = pdfFileRejection(file);
-  return rejection
+  if (!rejection) return null;
+  return rejection.startsWith("That file isn't a PDF")
     ? "Chat can read PDF, TXT, MD, or CSV files. For other documents, save them as a PDF first."
-    : null;
+    : rejection;
 }

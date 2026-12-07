@@ -19,7 +19,7 @@ import {
   type PdfHit,
 } from "./context";
 import { PdfUploadError } from "./errors";
-import { decodePdfBase64, extractPdfPages, extractTextDocumentPages } from "./extract";
+import { decodePdfBase64, extractPdfPages, extractTextDocumentPages, isPdfBytes } from "./extract";
 import { queueDocumentMemory, retractDocumentFromMemory } from "./documentMemory";
 import { mirrorPdfToStorage, removePdfFromStorage } from "./documentStorage";
 import {
@@ -234,15 +234,6 @@ export async function createPdfDocument(input: {
     );
   }
 
-  const filename = sanitizePdfFilename(input.filename);
-  const isText = isTextDocumentName(filename);
-  if (isText && scope !== "chat") {
-    throw new PdfUploadError(
-      "Companion lore takes PDF files only.",
-      "pdf_not_pdf",
-      400,
-    );
-  }
   const id = randomUUID();
 
   return withPdfTable(async () => {
@@ -285,6 +276,13 @@ export async function createPdfDocument(input: {
 
     const bytes = decodePdfBase64(String(input.dataBase64 || ""));
     const byteSize = bytes.byteLength;
+    // The bytes decide the format, not the filename: a real PDF named
+    // notes.txt is still read as a PDF and stored under a .pdf name.
+    const isText = isTextDocumentName(input.filename) && !isPdfBytes(bytes);
+    if (isText && scope !== "chat") {
+      throw new PdfUploadError("Companion lore takes PDF files only.", "pdf_not_pdf", 400);
+    }
+    const filename = sanitizePdfFilename(input.filename, isText);
     const extracted = isText ? extractTextDocumentPages(bytes) : await extractPdfPages(bytes);
     const chunks = chunkPdfPages(extracted.pages);
     if (!chunks.length) {
@@ -308,7 +306,8 @@ export async function createPdfDocument(input: {
         characterId,
         filename,
         byteSize,
-        extracted.pageCount,
+        // Text "pages" are only citation slices; the chip shows no page count.
+        isText ? 0 : extracted.pageCount,
         chunks.length,
       ],
     );
@@ -356,7 +355,7 @@ export async function createPdfDocument(input: {
     // layer as append-only document_chunk memories; bytes mirror to the
     // private bucket when Supabase storage is configured.
     queueDocumentMemory({ userId, documentId: id, filename, scope, sessionId, characterId, chunks });
-    void mirrorPdfToStorage(userId, id, bytes).catch(() => false);
+    if (!isText) void mirrorPdfToStorage(userId, id, bytes).catch(() => false);
 
     return {
       id,
@@ -365,7 +364,7 @@ export async function createPdfDocument(input: {
       sessionId,
       characterId,
       byteSize,
-      pageCount: extracted.pageCount,
+      pageCount: isText ? 0 : extracted.pageCount,
       chunkCount: chunks.length,
       hasFile: true,
       createdAt: new Date().toISOString(),
@@ -412,8 +411,15 @@ export async function renamePdfDocument(input: {
   const userId = safeEntityId(input.userId);
   const documentId = safeEntityId(input.documentId);
   if (!userId || !documentId) return null;
-  const filename = sanitizePdfFilename(input.filename);
   return withPdfTable(async () => {
+    // A rename keeps the document's type: a PDF stays .pdf, a text document
+    // stays one of the text extensions.
+    const current = await queryRows<{ filename: string }>(
+      `SELECT filename FROM pdf_documents WHERE id = $1 AND user_id = $2`,
+      [documentId, userId],
+    );
+    if (!current[0]) return null;
+    const filename = sanitizePdfFilename(input.filename, isTextDocumentName(current[0].filename));
     const updated = await queryRows<DocumentRow>(
       `UPDATE pdf_documents
        SET filename = $3, updated_at = now()

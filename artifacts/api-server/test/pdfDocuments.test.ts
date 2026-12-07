@@ -292,4 +292,63 @@ describe("PDF documents", () => {
     });
     expect(created.status).toBe(401);
   });
+
+  it("stores a text document, serves it as text, and keeps types on rename", async () => {
+    const owner = user("textowner");
+    const sessionId = `${PREFIX}textsess`;
+    await seedEntity(owner, "ChatSession", sessionId);
+    const b64 = (t: string) => Buffer.from(t, "utf8").toString("base64");
+
+    const created = await call(owner, "POST", "/pdfs", {
+      filename: "notes.md",
+      scope: "chat",
+      session_id: sessionId,
+      dataBase64: b64("# Gate\nThe copper lantern hangs by the east door."),
+    });
+    expect(created.status).toBe(201);
+    expect(created.json.file.filename).toBe("notes.md");
+    expect(created.json.file.pageCount).toBe(0);
+    expect(created.json.file.chunkCount).toBeGreaterThan(0);
+
+    const file = await fetch(`${baseUrl}/pdfs/${created.json.file.id}/file`, {
+      headers: { "x-test-user": owner },
+    });
+    expect(file.headers.get("content-type")).toContain("text/plain");
+    expect(await file.text()).toContain("copper lantern");
+
+    // Rename keeps the text type; an unrelated extension is turned into .pdf.
+    const renamed = await call(owner, "PATCH", `/pdfs/${created.json.file.id}`, {
+      filename: "plan.txt",
+    });
+    expect(renamed.json.file.filename).toBe("plan.txt");
+    const odd = await call(owner, "PATCH", `/pdfs/${created.json.file.id}`, {
+      filename: "plan.docx",
+    });
+    expect(odd.json.file.filename).toBe("plan.docx.pdf");
+  });
+
+  it("reads a real PDF named .txt as a PDF, and keeps lore PDF-only for text", async () => {
+    const owner = user("mislabeled");
+    const sessionId = `${PREFIX}mislabeled`;
+    await seedEntity(owner, "ChatSession", sessionId);
+    const pdf = await call(owner, "POST", "/pdfs", {
+      filename: "report.txt",
+      scope: "chat",
+      session_id: sessionId,
+      dataBase64: pdfBase64(["A page of text for the report."]),
+    });
+    expect(pdf.status).toBe(201);
+    expect(pdf.json.file.filename).toBe("report.txt.pdf");
+    expect(pdf.json.file.pageCount).toBe(1);
+
+    const characterId = `${PREFIX}char_txt`;
+    await seedEntity(owner, "Character", characterId);
+    const lore = await call(owner, "POST", "/pdfs", {
+      filename: "lore.txt",
+      scope: "lore",
+      character_id: characterId,
+      dataBase64: Buffer.from("plain text").toString("base64"),
+    });
+    expect(lore.status).toBe(400);
+  });
 });

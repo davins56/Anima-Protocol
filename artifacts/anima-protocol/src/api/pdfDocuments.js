@@ -47,12 +47,12 @@ function postJson(url, headers, body, onProgress) {
         resolve(data);
         return;
       }
-      const error = new Error(data.error || "Could not upload that PDF.");
+      const error = new Error(data.error || "Could not upload that file.");
       error.code = data.code;
       error.status = xhr.status;
       reject(error);
     };
-    xhr.onerror = () => reject(new Error("Could not upload that PDF. Check your connection and try again."));
+    xhr.onerror = () => reject(new Error("Could not upload that file. Check your connection and try again."));
     xhr.send(body);
   });
 }
@@ -67,7 +67,7 @@ async function request(path, options = {}) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const error = new Error(data.error || "Could not update that PDF.");
+    const error = new Error(data.error || "Could not update that file.");
     error.code = data.code;
     error.status = res.status;
     throw error;
@@ -130,7 +130,7 @@ export async function deletePdfDocument(id) {
 export function openPdfDocument(id) {
   const popup = typeof window !== "undefined" ? window.open("", "_blank") : null;
   if (!popup) {
-    return Promise.reject(new Error("Allow pop-ups to open this PDF."));
+    return Promise.reject(new Error("Allow pop-ups to open this file."));
   }
   return (async () => {
     try {
@@ -140,7 +140,7 @@ export function openPdfDocument(id) {
         credentials: "same-origin",
       });
       if (!res.ok) {
-        let message = "Could not open that PDF.";
+        let message = "Could not open that file.";
         try {
           const data = await res.json();
           if (data?.error) message = String(data.error);

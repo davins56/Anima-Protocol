@@ -267,6 +267,7 @@ describe("ChatInput while a reply is in flight", () => {
     expect(photo.getAttribute("accept")).toContain(".heic");
     expect(photo.hasAttribute("capture")).toBe(false);
     expect(screen.getByLabelText("Attach a document").getAttribute("accept")).toContain("pdf");
+    expect(screen.getByLabelText("Attach a document").getAttribute("accept")).toContain(".txt");
 
     const gif = new File([new Uint8Array([1, 2, 3])], "anim.gif", { type: "image/gif" });
     Object.defineProperty(photo, "files", { configurable: true, value: [gif] });
