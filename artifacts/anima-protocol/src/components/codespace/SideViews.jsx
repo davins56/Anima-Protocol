@@ -102,7 +102,7 @@ export function RunView({ lastRun, busy, running, onRun, onRepair, onTroubleshoo
         <button
           type="button"
           onClick={onRun}
-          disabled={busy || !activePath}
+          disabled={busy || running || !activePath}
           className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 border border-primary/40 text-primary hover:bg-primary/10 disabled:opacity-40"
         >
           <Play className="w-3.5 h-3.5" /> Run {activePath || "active file"}

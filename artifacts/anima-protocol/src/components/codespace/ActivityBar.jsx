@@ -5,7 +5,7 @@ const ICONS = { explorer: Files, search: Search, scm: GitBranch, run: Play };
 // The thin icon rail on the left, like VS Code's activity bar.
 export default function ActivityBar({ views, active, sideOpen, onPick, badge = {} }) {
   return (
-    <div role="tablist" aria-label="Side bar views" aria-orientation="vertical"
+    <div role="group" aria-label="Side bar views"
       className="hidden lg:flex flex-col w-10 flex-shrink-0 items-center py-1 gap-1 bg-[#07070f] border-r border-primary/15">
       {views.map((v) => {
         const Icon = ICONS[v.id] || Files;
@@ -14,8 +14,7 @@ export default function ActivityBar({ views, active, sideOpen, onPick, badge = {
           <button
             key={v.id}
             type="button"
-            role="tab"
-            aria-selected={on}
+            aria-pressed={on}
             aria-label={v.label}
             title={v.label}
             onClick={() => onPick(v.id)}

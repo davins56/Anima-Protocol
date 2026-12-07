@@ -39,7 +39,7 @@ export function buildMenus(state = {}, a = {}) {
     {
       id: "edit", label: "Edit",
       items: [
-        { label: "Find in Files", onSelect: () => a.showView?.("search") },
+        { label: "Find in Files", onSelect: () => a.selectView?.("search") },
         SEP,
         { label: "Undo Companion's Last Task", onSelect: a.undoTask, disabled: !canUndo },
       ],
@@ -48,7 +48,7 @@ export function buildMenus(state = {}, a = {}) {
       id: "view", label: "View",
       items: [
         ...SIDE_VIEWS.map((v) => ({
-          label: v.label, mark: check(sideOpen && sideView === v.id), onSelect: () => a.showView?.(v.id),
+          label: v.label, mark: check(sideOpen && sideView === v.id), onSelect: () => a.selectView?.(v.id),
         })),
         SEP,
         { label: "Side Bar", mark: check(sideOpen), onSelect: a.toggleSide },

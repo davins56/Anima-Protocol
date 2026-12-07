@@ -14,7 +14,8 @@ export default function ProblemsPane({ findings = [], runErrors = [], path }) {
         const Icon = ICON[f.severity] || Info;
         return (
           <div key={`f${i}`} className="flex items-start gap-2 py-0.5">
-            <Icon className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${COLOR[f.severity] || COLOR.low}`} />
+            <Icon aria-hidden="true" className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${COLOR[f.severity] || COLOR.low}`} />
+            <span className="sr-only">{f.severity || "low"} severity:</span>
             <span className="text-primary/75">{f.label}</span>
             {f.line ? <span className="text-primary/30">{path}:{f.line}</span> : null}
           </div>
@@ -22,7 +23,8 @@ export default function ProblemsPane({ findings = [], runErrors = [], path }) {
       })}
       {runErrors.map((e, i) => (
         <div key={`r${i}`} className="flex items-start gap-2 py-0.5">
-          <OctagonAlert className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-red-400" />
+          <OctagonAlert aria-hidden="true" className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-red-400" />
+          <span className="sr-only">Run error:</span>
           <span className="text-primary/75 break-words">{e}</span>
         </div>
       ))}

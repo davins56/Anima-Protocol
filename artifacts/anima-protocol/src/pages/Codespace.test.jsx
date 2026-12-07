@@ -335,11 +335,11 @@ describe("Codespace companion picker", () => {
     await screen.findByLabelText("Codespace companion");
     fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /^\s*Search$/ }));
-    expect(await screen.findByTestId("search-view")).toBeTruthy();
+    expect((await screen.findAllByTestId("search-view")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /Source Control/ }));
-    expect(await screen.findByTestId("scm-view")).toBeTruthy();
+    expect((await screen.findAllByTestId("scm-view")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Terminal" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /New Terminal/ }));

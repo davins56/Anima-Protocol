@@ -488,6 +488,11 @@ export default function Codespace({ isRepoMode = false }) {
     const result = await readRepoFile(path);
     if (!result.ok) return null;
     const row = { path, content: result.content ?? "", loaded: true };
+    // Live host tree: the first content we read is the Source Control baseline.
+    if (!baselineRef.current.some((b) => b.path === path)) {
+      baselineRef.current = [...baselineRef.current, { path, content: row.content }];
+      setBaseline(baselineRef.current);
+    }
     applyFiles((prev) => {
       const idx = prev.findIndex((f) => f.path === path);
       if (idx === -1) return [...prev, row];
@@ -938,7 +943,10 @@ export default function Codespace({ isRepoMode = false }) {
   const workspaceEmpty = workspaceFiles(files).length === 0;
 
   // ---- VS Code style chrome: menus, side views, bottom panel --------------
-  const scmChanges = useMemo(() => changedFiles(files, baseline), [files, baseline]);
+  const scmChanges = useMemo(
+    () => changedFiles(files.filter((f) => f.loaded !== false), baseline),
+    [files, baseline],
+  );
   const problems = useMemo(() => {
     if (!activeFile || activeFile.loaded === false || isSecretPath(activeFile.path)) return [];
     return scanCode(activeFile.content, activeFile.path).findings;
@@ -946,11 +954,16 @@ export default function Codespace({ isRepoMode = false }) {
   const runErrors = lastRun && !lastRun.ok ? (lastRun.errors || []) : [];
   const problemCount = problems.length + runErrors.length;
 
-  const showView = (id) => {
-    if (sideOpen && sideView === id) { setSideOpen(false); return; }
+  // View menu: always show the view (on phones, in the slide-over drawer).
+  const selectView = (id) => {
     setSideView(id);
     setSideOpen(true);
-    setExplorerOpen(false);
+    setExplorerOpen(!isDesktop);
+  };
+  // Activity bar: clicking the open view again hides the side bar, like VS Code.
+  const showView = (id) => {
+    if (sideOpen && sideView === id) { setSideOpen(false); return; }
+    selectView(id);
   };
   const showPanel = (id) => { setBottomTab(id); setPanelOpen(true); setMobileView("console"); };
   const wsPaths = workspaceFiles(files).map((f) => f.path);
@@ -973,7 +986,7 @@ export default function Codespace({ isRepoMode = false }) {
       pullRepo: openPull,
       saveSession: handleSaveSession,
       undoTask,
-      showView,
+      selectView,
       showPanel,
       toggleSide: () => setSideOpen((v) => !v),
       togglePanel: () => setPanelOpen((v) => !v),
@@ -1290,7 +1303,8 @@ export default function Codespace({ isRepoMode = false }) {
             </div>
             {/* console */}
             <div className={`min-h-0 lg:h-48 lg:flex-none lg:border-t lg:border-primary/15 ${
-              mobileView === "console" ? "flex flex-1" : panelOpen ? "hidden lg:flex" : "hidden"
+              mobileView === "console" ? "flex flex-1" : "hidden"
+            } ${panelOpen ? "lg:flex" : "lg:hidden"
             }`}>
               <div className="flex-1 min-h-0 flex flex-col">
                 <div className="flex border-b border-primary/15 bg-[#090912]" role="tablist">
@@ -1323,7 +1337,8 @@ export default function Codespace({ isRepoMode = false }) {
 
           {/* Preview column */}
           <div className={`min-h-0 lg:w-[40%] lg:border-l lg:border-primary/15 ${
-            mobileView === "preview" ? "flex flex-1" : previewOpen ? "hidden lg:flex" : "hidden"
+            mobileView === "preview" ? "flex flex-1" : "hidden"
+          } ${previewOpen ? "lg:flex" : "lg:hidden"
           }`}>
             <div className="flex-1 min-h-0">
               <PreviewPane srcdoc={previewSrcdoc} onRefresh={handleRefreshPreview} />
@@ -1365,7 +1380,7 @@ export default function Codespace({ isRepoMode = false }) {
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
               className="fixed inset-y-0 left-0 z-[1101] w-64 lg:hidden"
             >
-              {renderExplorer()}
+              {renderSide()}
             </motion.div>
           </>
         )}

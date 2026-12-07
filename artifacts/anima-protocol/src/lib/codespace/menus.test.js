@@ -23,9 +23,9 @@ describe("buildMenus", () => {
     expect(menus.find((m) => m.id === "edit").items.find((i) => i.label?.startsWith("Undo")).disabled).toBe(true);
   });
   it("routes View items to showView", () => {
-    const showView = vi.fn();
-    const view = buildMenus({}, { showView }).find((m) => m.id === "view");
+    const selectView = vi.fn();
+    const view = buildMenus({}, { selectView }).find((m) => m.id === "view");
     view.items.find((i) => i.label === "Search").onSelect();
-    expect(showView).toHaveBeenCalledWith("search");
+    expect(selectView).toHaveBeenCalledWith("search");
   });
 });
