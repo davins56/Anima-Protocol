@@ -976,7 +976,7 @@ export default function Codespace({ isRepoMode = false }) {
   const menus = buildMenus(
     {
       sideView, sideOpen, panelOpen, panelTab: bottomTab, previewOpen, agentOpen,
-      busy, running, canUndo: canUndo && !running, canRepair, hasFile: Boolean(activeFile),
+      busy, running, canUndo: canUndo && !running, canRepair, hasFile: Boolean(activeFile && activeFile.loaded !== false),
       fileCount: wsPaths.length,
     },
     {
