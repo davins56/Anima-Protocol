@@ -45,7 +45,7 @@ The committed pin is wrangler **4.141.0** (`package.json` devDependency). Its `b
 Optional dashboard replacement (same repo, not required if the guard holds):
 
 ```
-node scripts/cloudflare/workers-builds-deploy.mjs deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol
+node scripts/cloudflare/workers-builds-deploy.mjs deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker
 ```
 
 That wrapper exits 0 if wrangler printed `Worker Version ID:` then died on those informational GETs.

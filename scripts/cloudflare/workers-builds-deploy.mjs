@@ -3,8 +3,8 @@
  * Optional Workers Builds deploy wrapper (git cannot edit the dashboard
  * command). After `pnpm build`:
  *
- *   node scripts/cloudflare/workers-builds-deploy.mjs deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol
- *   node scripts/cloudflare/workers-builds-deploy.mjs versions upload --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol
+ *   node scripts/cloudflare/workers-builds-deploy.mjs deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker
+ *   node scripts/cloudflare/workers-builds-deploy.mjs versions upload --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker
  *
  * If wrangler prints a Worker Version ID then dies on GET /deployments or
  * GET /workers/subdomain (malformed 200 / 503), exit 0 — the version
