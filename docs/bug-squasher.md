@@ -40,14 +40,14 @@ Not reported: `ResizeObserver loop` noise, cross-origin `Script error.`, aborts,
 
 ## Setup
 
-1. **Apply the migration** (not applied by deploys or CI):
+1. **Tables**: the API now creates `bug_reports` and `bug_report_admins` itself the first time a request finds them missing (`src/lib/bugSquasher/schema.ts`, same approach as the initiative tables), so nothing has to be run by hand. To apply the migration manually instead (also adds the Supabase-only admin function and RLS policies):
 
    ```bash
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261124010000_bug_squasher.sql
    # or, with the Supabase CLI: supabase db push
    ```
 
-   It only creates `bug_reports`, `bug_report_admins` and (on Supabase) `bug_reports_is_admin()` plus RLS policies. It is re-runnable. Until it is applied every route answers `503 bug_squasher_schema_missing` and the browser quietly stops sending.
+   It only creates `bug_reports`, `bug_report_admins` and (on Supabase) `bug_reports_is_admin()` plus RLS policies. It is re-runnable. If the database user may not create tables, every route answers `503 bug_squasher_schema_missing` and the browser quietly stops sending.
 
    Rollback (by hand, only while `bug_reports` is empty): `supabase/rollback/20261124010000_bug_squasher.down.sql`.
 
