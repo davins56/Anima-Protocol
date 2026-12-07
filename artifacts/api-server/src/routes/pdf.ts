@@ -113,7 +113,7 @@ router.get("/pdfs/:id/file", fileLimit, async (req: Request, res: Response) => {
       });
       return;
     }
-    const filename = sanitizePdfFilename(file.filename).replace(/["\r\n]/g, "");
+    const filename = sanitizePdfFilename(file.filename, !isPdfBytes(file.bytes)).replace(/["\r\n]/g, "");
     res.setHeader(
       "Content-Type",
       isPdfBytes(file.bytes) ? "application/pdf" : "text/plain; charset=utf-8",

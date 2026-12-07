@@ -156,6 +156,11 @@ export async function extractPdfPages(bytes: Uint8Array): Promise<ExtractedPdf> 
 
 /** Characters per synthetic "page" when a text document is split for citation. */
 const TEXT_PAGE_CHARS = 3000;
+/**
+ * Text cap. The chunker stores at most PDF_MAX_CHUNKS chunks (about 96,000
+ * characters), so text over this would lose its tail in search and recall.
+ */
+export const TEXT_MAX_CHARS = 90_000;
 
 /**
  * Plain-text documents (.txt, .md, .csv) skip PDF parsing. The text is split
@@ -166,13 +171,15 @@ export function extractTextDocumentPages(bytes: Uint8Array): ExtractedPdf {
   if (!bytes.byteLength) {
     throw new PdfUploadError("That file is empty.", "pdf_empty", 400);
   }
-  if (bytes.byteLength > PDF_MAX_BYTES) {
-    throw new PdfUploadError(
-      "That file is too large. The limit is 100 MB.",
-      "pdf_too_large",
+  const tooMuch = () =>
+    new PdfUploadError(
+      "This file has too much text to keep replies fast. Split it into smaller files.",
+      "pdf_too_much_text",
       413,
     );
-  }
+  // A UTF-8 character is at most 4 bytes, so this rejects huge files before
+  // any string is built.
+  if (bytes.byteLength > TEXT_MAX_CHARS * 4) throw tooMuch();
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -195,19 +202,18 @@ export function extractTextDocumentPages(bytes: Uint8Array): ExtractedPdf {
   if (!text) {
     throw new PdfUploadError("That file has no text in it.", "pdf_no_text", 422);
   }
-  if (text.length > PDF_MAX_EXTRACTED_CHARS) {
-    throw new PdfUploadError(
-      "This file has too much text to keep replies fast. Split it into smaller files.",
-      "pdf_too_much_text",
-      413,
-    );
-  }
+  if (text.length > TEXT_MAX_CHARS) throw tooMuch();
   const pages: string[] = [];
   let rest = text;
   while (rest.length > TEXT_PAGE_CHARS) {
     const window = rest.slice(0, TEXT_PAGE_CHARS);
-    let cut = Math.max(window.lastIndexOf("\n\n"), window.lastIndexOf("\n"));
-    if (cut < TEXT_PAGE_CHARS / 2) cut = TEXT_PAGE_CHARS;
+    let cut = window.lastIndexOf("\n\n");
+    if (cut < TEXT_PAGE_CHARS / 2) cut = window.lastIndexOf("\n");
+    if (cut < TEXT_PAGE_CHARS / 2) {
+      const last = window.charCodeAt(TEXT_PAGE_CHARS - 1);
+      // Do not split a surrogate pair (an emoji) across two pages.
+      cut = last >= 0xd800 && last <= 0xdbff ? TEXT_PAGE_CHARS - 1 : TEXT_PAGE_CHARS;
+    }
     pages.push(rest.slice(0, cut).trim());
     rest = rest.slice(cut).trim();
   }

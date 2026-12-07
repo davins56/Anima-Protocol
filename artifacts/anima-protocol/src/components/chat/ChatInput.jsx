@@ -205,7 +205,7 @@ function ChatInput({
         await deletePdfDocument(pdf.id);
         onPdfStored?.();
       } catch (err) {
-        toast.error(err?.message || "Couldn't remove that PDF.");
+        toast.error(err?.message || "Couldn't remove that file.");
       }
     }
   };
@@ -285,7 +285,7 @@ function ChatInput({
                 pdf.id
                   ? () =>
                       openPdfDocument(pdf.id).catch((err) => {
-                        toast.error(err?.message || "Could not open that PDF.");
+                        toast.error(err?.message || "Could not open that file.");
                       })
                   : undefined
               }
