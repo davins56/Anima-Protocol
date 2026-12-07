@@ -49,7 +49,7 @@ Not reported: `ResizeObserver loop` noise, cross-origin `Script error.`, aborts,
 
    It only creates `bug_reports`, `bug_report_admins` and (on Supabase) `bug_reports_is_admin()` plus RLS policies. It is re-runnable. If the tables are missing and the database user cannot create them, every route answers `503 bug_squasher_schema_missing` and the browser quietly stops sending.
 
-   Rollback (by hand, only while `bug_reports` is empty): `supabase/rollback/20261124010000_bug_squasher.down.sql`.
+   Rollback (by hand, only while `bug_reports` is empty; the API recreates the tables on the next request, so stop the API or revert the bootstrap first): `supabase/rollback/20261124010000_bug_squasher.down.sql`.
 
 2. **Admins**: triage uses the existing server-side role (`lib/accountRole.ts`): the Protocol steward (`PROTOCOL_STEWARD_USER_IDS`), `ANIMA_ADMIN_USER_IDS` (Clerk user ids, preferred) or `ANIMA_ADMIN_EMAILS`. Set one as a Worker var/secret.
 
