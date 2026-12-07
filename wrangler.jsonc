@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Production Worker "anima-protocol" (id b7f2ce9d029e46e8b75741ce999c121d)
+  // Production Worker "anima-protocol-worker" (id c11c2894347f472ab48fc3ac501b6cc8;
+  // formerly "anima-protocol", id b7f2ce9d029e46e8b75741ce999c121d)
   // is built from the repo root: `pnpm build` then `npx wrangler deploy`.
   // Workers Builds on main uses `wrangler deploy` (GET /deployments first;
   // #401 d9d881b never uploaded; #402 bd3ea40 did — version 7a7d1ec0).

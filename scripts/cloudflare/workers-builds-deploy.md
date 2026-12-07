@@ -1,6 +1,6 @@
 # Workers Builds: production `wrangler deploy` vs preview `versions upload`
 
-Cloudflare Workers Builds for **anima-protocol-worker** (worker id `b7f2ce9d029e46e8b75741ce999c121d`):
+Cloudflare Workers Builds for **anima-protocol-worker** (worker id `c11c2894347f472ab48fc3ac501b6cc8`; this repo previously deployed to `anima-protocol`, id `b7f2ce9d029e46e8b75741ce999c121d`). The commands below are the **target** state: the dashboard command must be changed from `--name anima-protocol` to `--name anima-protocol-worker` by hand, and until then Git deploys still go to `anima-protocol`:
 
 | Git ref | Dashboard deploy command | Informational GETs that can abort wrangler |
 |---------|--------------------------|--------------------------------------------|
