@@ -70,14 +70,14 @@ describe("GCP Cloud Run staging prep", () => {
       "workers-builds-deploy.mjs",
     );
     expect(pkg.scripts?.["deploy:cloudflare"]).toContain(
-      "--name anima-protocol",
+      "--name anima-protocol-worker",
     );
     expect(pkg.scripts?.["gcp:validate"]).toBe(
       "node scripts/gcp/validate-staging-prep.mjs",
     );
     const wrangler = readRepo("wrangler.jsonc");
     expect(wrangler).toContain('"main": "artifacts/api-server/src/worker.ts"');
-    expect(wrangler).toContain('"name": "anima-protocol"');
+    expect(wrangler).toContain('"name": "anima-protocol-worker"');
     expect(wrangler).toContain('"binding": "AI"');
     expect(wrangler).toContain("deepseek-gateway");
     expect(wrangler).toContain('"binding": "HYPERDRIVE"');

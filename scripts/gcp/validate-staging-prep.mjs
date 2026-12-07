@@ -98,8 +98,8 @@ const wrangler = read("wrangler.jsonc");
 if (!wrangler.includes('"main": "artifacts/api-server/src/worker.ts"')) {
   fail("wrangler.jsonc main entry must stay worker.ts");
 }
-if (!wrangler.includes('"name": "anima-protocol"')) {
-  fail("wrangler.jsonc Worker name must stay anima-protocol");
+if (!wrangler.includes('"name": "anima-protocol-worker"')) {
+  fail("wrangler.jsonc Worker name must stay anima-protocol-worker");
 }
 
 if (process.exitCode) {

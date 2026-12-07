@@ -1,11 +1,11 @@
 # Workers Builds: production `wrangler deploy` vs preview `versions upload`
 
-Cloudflare Workers Builds for **anima-protocol** (worker id `b7f2ce9d029e46e8b75741ce999c121d`):
+Cloudflare Workers Builds for **anima-protocol-worker** (worker id `c11c2894347f472ab48fc3ac501b6cc8`; this repo previously deployed to `anima-protocol`, id `b7f2ce9d029e46e8b75741ce999c121d`). The commands below are the **target** state: the dashboard command must be changed from `--name anima-protocol` to `--name anima-protocol-worker` by hand, and until then Git deploys still go to `anima-protocol`:
 
 | Git ref | Dashboard deploy command | Informational GETs that can abort wrangler |
 |---------|--------------------------|--------------------------------------------|
-| `main` | `npx wrangler deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol` | GET `/workers/scripts/anima-protocol/deployments` **before** upload; GET `/workers/subdomain` **after** upload |
-| PR branches | `npx wrangler versions upload --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol` | GET `/workers/subdomain` **after** a successful version upload (preview URL) |
+| `main` | `npx wrangler deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker` | GET `/workers/scripts/anima-protocol-worker/deployments` **before** upload; GET `/workers/subdomain` **after** upload |
+| PR branches | `npx wrangler versions upload --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker` | GET `/workers/subdomain` **after** a successful version upload (preview URL) |
 
 Git cannot change those dashboard commands. Pin wrangler in `package.json` and keep the postinstall `--require` guard so the commands that are already configured succeed.
 
@@ -45,7 +45,7 @@ The committed pin is wrangler **4.141.0** (`package.json` devDependency). Its `b
 Optional dashboard replacement (same repo, not required if the guard holds):
 
 ```
-node scripts/cloudflare/workers-builds-deploy.mjs deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol
+node scripts/cloudflare/workers-builds-deploy.mjs deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker
 ```
 
 That wrapper exits 0 if wrangler printed `Worker Version ID:` then died on those informational GETs.
