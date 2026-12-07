@@ -16,6 +16,11 @@ import TerminalPane from "@/components/codespace/TerminalPane";
 import VirusBattleModal from "@/components/codespace/VirusBattleModal";
 import ImportRepoModal from "@/components/codespace/ImportRepoModal";
 import AgentPanel from "@/components/codespace/AgentPanel";
+import MenuBar from "@/components/codespace/MenuBar";
+import ActivityBar from "@/components/codespace/ActivityBar";
+import ProblemsPane from "@/components/codespace/ProblemsPane";
+import { SearchView, SourceControlView, RunView } from "@/components/codespace/SideViews";
+import { buildMenus, SIDE_VIEWS, PANEL_TABS } from "@/lib/codespace/menus";
 import { scanCode, severityRank } from "@/lib/codespace/codeScanner";
 import { buildPreviewSrcdoc, isPreviewMessage, runScript } from "@/lib/codespace/sandbox";
 import {
@@ -23,7 +28,7 @@ import {
   parseSessionSnapshot, languageForPath, isSessionPath, workspaceFiles, sessionFiles,
 } from "@/lib/codespace/projectModel";
 import { useCodespaceAgent } from "@/lib/codespace/useCodespaceAgent";
-import { runTerminalCommand } from "@/lib/codespace/terminal";
+import { runTerminalCommand, changedFiles } from "@/lib/codespace/terminal";
 import { approvalFor, isSecretPath } from "@/lib/codespace/approvalGate";
 import { summarizeRunErrors, buildRepairGoal } from "@/lib/codespace/repair";
 import { JULES_PERSONA, debugAndTroubleshoot } from "@/lib/codespace/julesApi";
@@ -98,7 +103,12 @@ export default function Codespace({ isRepoMode = false }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [termLines, setTermLines] = useState([]);
-  const [bottomTab, setBottomTab] = useState("console"); // console | terminal
+  const [bottomTab, setBottomTab] = useState("console"); // problems | console | terminal
+  const [sideView, setSideView] = useState("explorer"); // explorer | search | scm | run
+  const [sideOpen, setSideOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(true);
+  const [baseline, setBaseline] = useState([]);
   const [pendingApproval, setPendingApproval] = useState(null);
   const [canUndo, setCanUndo] = useState(false);
   // Outcome of the most recent run, so a failed run can offer self-repair.
@@ -245,6 +255,7 @@ export default function Codespace({ isRepoMode = false }) {
       filesRef.current = pf;
       setFiles(pf);
       baselineRef.current = workspaceFiles(pf).map((f) => ({ path: f.path, content: f.content }));
+      setBaseline(baselineRef.current);
       const firstWs = workspaceFiles(pf)[0];
       setActivePath(proj.active_path || (firstWs ? firstWs.path : ""));
     } catch (e) {
@@ -782,6 +793,7 @@ export default function Codespace({ isRepoMode = false }) {
     applyFiles((prev) => mergeImportedFiles(prev, result.files, { replaceWorkspace }));
     if (replaceWorkspace) {
       baselineRef.current = workspaceFiles(filesRef.current).map((f) => ({ path: f.path, content: f.content }));
+      setBaseline(baselineRef.current);
     }
     const first = result.files.find((f) => !isSessionPath(f.path));
     if (first) setActivePath(first.path);
@@ -903,6 +915,71 @@ export default function Codespace({ isRepoMode = false }) {
   const openPull = () => { setImportError(""); setWorkspaceModal("pull"); };
   const workspaceEmpty = workspaceFiles(files).length === 0;
 
+  // ---- VS Code style chrome: menus, side views, bottom panel --------------
+  const scmChanges = useMemo(() => changedFiles(files, baseline), [files, baseline]);
+  const problems = useMemo(() => {
+    if (!activeFile || activeFile.loaded === false || isSecretPath(activeFile.path)) return [];
+    return scanCode(activeFile.content, activeFile.path).findings;
+  }, [activeFile]);
+  const runErrors = lastRun && !lastRun.ok ? (lastRun.errors || []) : [];
+  const problemCount = problems.length + runErrors.length;
+
+  const showView = (id) => {
+    if (sideOpen && sideView === id) { setSideOpen(false); return; }
+    setSideView(id);
+    setSideOpen(true);
+    setExplorerOpen(false);
+  };
+  const showPanel = (id) => { setBottomTab(id); setPanelOpen(true); setMobileView("console"); };
+  const wsPaths = workspaceFiles(files).map((f) => f.path);
+  const stepFile = (dir) => {
+    if (wsPaths.length < 2) return;
+    const i = Math.max(0, wsPaths.indexOf(activePath));
+    setActivePath(wsPaths[(i + dir + wsPaths.length) % wsPaths.length]);
+  };
+  const canRepair = Boolean(lastRun && !lastRun.ok);
+  const menus = buildMenus(
+    {
+      sideView, sideOpen, panelOpen, panelTab: bottomTab, previewOpen, agentOpen,
+      busy, running, canUndo: canUndo && !running, canRepair, hasFile: Boolean(activeFile),
+      fileCount: wsPaths.length,
+    },
+    {
+      newFile: () => { const n = window.prompt("New file name (e.g. app.js, page.html, main.py)"); if (n && n.trim()) handleCreate(n.trim()); },
+      upload: () => toolbarUploadRef.current?.click(),
+      importRepo: openImport,
+      pullRepo: openPull,
+      saveSession: handleSaveSession,
+      undoTask,
+      showView,
+      showPanel,
+      toggleSide: () => setSideOpen((v) => !v),
+      togglePanel: () => setPanelOpen((v) => !v),
+      togglePreview: () => setPreviewOpen((v) => !v),
+      toggleAgent: () => setAgentOpen((v) => !v),
+      stepFile,
+      run: handleRun,
+      repair: handleRepair,
+      troubleshoot: handleJulesTroubleshoot,
+      clearTerminal: () => setTermLines([]),
+      terminalHelp: () => { setBottomTab("terminal"); setPanelOpen(true); handleTerminalCommand("help"); },
+    },
+  );
+
+  const renderSide = () => {
+    if (sideView === "search") return <SearchView files={files} onOpen={handleSelect} />;
+    if (sideView === "scm") return <SourceControlView changes={scmChanges} onOpen={handleSelect} onShowDiff={() => { showPanel("terminal"); handleTerminalCommand("status"); }} />;
+    if (sideView === "run") {
+      return (
+        <RunView
+          lastRun={lastRun} busy={busy} running={running} activePath={activeFile?.path || ""}
+          onRun={handleRun} onRepair={handleRepair} onTroubleshoot={handleJulesTroubleshoot}
+        />
+      );
+    }
+    return renderExplorer();
+  };
+
   // ---- render ------------------------------------------------------------
   const renderExplorer = () => (
     <FileExplorer
@@ -935,6 +1012,7 @@ export default function Codespace({ isRepoMode = false }) {
 
   return (
     <div className="app-page-fill flex-1 min-h-0 flex flex-col bg-[#06060d] text-primary">
+      <MenuBar menus={menus} />
       {/* Toolbar */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-primary/15 bg-[#090912]">
         <button
@@ -1097,8 +1175,15 @@ export default function Codespace({ isRepoMode = false }) {
 
       {/* Body */}
       <div className="flex-1 min-h-0 flex">
-        {/* Explorer (desktop) */}
-        <div className="hidden lg:flex lg:w-52 flex-shrink-0">{renderExplorer()}</div>
+        <ActivityBar
+          views={SIDE_VIEWS}
+          active={sideView}
+          sideOpen={sideOpen}
+          onPick={showView}
+          badge={{ scm: scmChanges.length }}
+        />
+        {/* Side bar (desktop) */}
+        {sideOpen && <div className="hidden lg:flex lg:w-56 flex-shrink-0">{renderSide()}</div>}
 
         {/* Main */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
@@ -1163,12 +1248,12 @@ export default function Codespace({ isRepoMode = false }) {
               )}
             </div>
             {/* console */}
-            <div className={`min-h-0 lg:h-44 lg:flex-none lg:border-t lg:border-primary/15 ${
-              mobileView === "console" ? "flex flex-1" : "hidden lg:flex"
+            <div className={`min-h-0 lg:h-48 lg:flex-none lg:border-t lg:border-primary/15 ${
+              mobileView === "console" ? "flex flex-1" : panelOpen ? "hidden lg:flex" : "hidden"
             }`}>
               <div className="flex-1 min-h-0 flex flex-col">
                 <div className="flex border-b border-primary/15 bg-[#090912]" role="tablist">
-                  {[["console", "Console"], ["terminal", "Terminal"]].map(([id, label]) => (
+                  {PANEL_TABS.map(({ id, label }) => (
                     <button
                       key={id}
                       role="tab"
@@ -1178,12 +1263,14 @@ export default function Codespace({ isRepoMode = false }) {
                         bottomTab === id ? "text-primary border-b border-primary" : "text-primary/40 hover:text-primary/70"
                       }`}
                     >
-                      {label}
+                      {label}{id === "problems" && problemCount > 0 ? ` (${problemCount})` : ""}
                     </button>
                   ))}
                 </div>
                 <div className="flex-1 min-h-0">
-                  {bottomTab === "terminal" ? (
+                  {bottomTab === "problems" ? (
+                    <ProblemsPane findings={problems} runErrors={runErrors} path={activeFile?.path} />
+                  ) : bottomTab === "terminal" ? (
                     <TerminalPane lines={termLines} onCommand={handleTerminalCommand} onClear={() => setTermLines([])} />
                   ) : (
                     <ConsolePane logs={consoleLogs} onClear={() => setConsoleLogs([])} />
@@ -1195,13 +1282,28 @@ export default function Codespace({ isRepoMode = false }) {
 
           {/* Preview column */}
           <div className={`min-h-0 lg:w-[40%] lg:border-l lg:border-primary/15 ${
-            mobileView === "preview" ? "flex flex-1" : "hidden lg:flex"
+            mobileView === "preview" ? "flex flex-1" : previewOpen ? "hidden lg:flex" : "hidden"
           }`}>
             <div className="flex-1 min-h-0">
               <PreviewPane srcdoc={previewSrcdoc} onRefresh={handleRefreshPreview} />
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Status bar */}
+      <div
+        role="status"
+        aria-label="Status bar"
+        className="hidden lg:flex items-center gap-4 px-3 py-0.5 border-t border-primary/15 bg-[#07070f] font-mono text-[10px] text-primary/55"
+      >
+        <span>{repoLive ? "live host tree" : isRepoMode ? "virtual workspace" : "codespace"}</span>
+        <span>{scmChanges.length} changed</span>
+        <button type="button" onClick={() => showPanel("problems")} className="hover:text-primary">
+          {problemCount} problems
+        </button>
+        <span className="ml-auto">{activeFile ? languageForPath(activeFile.path) : "no file"}</span>
+        <span className="text-cyan-300/80">{companionPickerLabel(companion)}</span>
       </div>
 
       {/* Explorer drawer (mobile) */}

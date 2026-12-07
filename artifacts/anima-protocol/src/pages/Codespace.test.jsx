@@ -328,4 +328,21 @@ describe("Codespace companion picker", () => {
     });
     expect(mocks.agentCharacter.current?.id).toBe(JULES_PERSONA.id);
   });
+  it("has a VS Code style menu bar that switches the side view and the bottom panel", async () => {
+    mocks.listProject.mockResolvedValue([starterProject]);
+    renderPage();
+
+    await screen.findByLabelText("Codespace companion");
+    fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^\s*Search$/ }));
+    expect(await screen.findByTestId("search-view")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Source Control/ }));
+    expect(await screen.findByTestId("scm-view")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Terminal" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /New Terminal/ }));
+    expect(screen.getByRole("tab", { name: "Terminal", selected: true })).toBeTruthy();
+  });
 });
