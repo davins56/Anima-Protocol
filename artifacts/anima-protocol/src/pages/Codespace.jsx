@@ -1030,7 +1030,7 @@ export default function Codespace({ isRepoMode = false }) {
       onUndo={undoTask}
       engine={engine}
       codingLevel={codingLevel}
-      onCodingLevelChange={handleCodingLevel}
+      onCodingLevelChange={companion.id === JULES_PERSONA.id ? undefined : handleCodingLevel}
       activePath={activeFile?.path || ""}
     />
   );
