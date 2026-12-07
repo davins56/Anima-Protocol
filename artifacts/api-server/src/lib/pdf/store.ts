@@ -419,7 +419,13 @@ export async function renamePdfDocument(input: {
       [documentId, userId],
     );
     if (!current[0]) return null;
-    const filename = sanitizePdfFilename(input.filename, isTextDocumentName(current[0].filename));
+    const wasText = isTextDocumentName(current[0].filename);
+    let filename = sanitizePdfFilename(input.filename, wasText);
+    if (wasText && !isTextDocumentName(filename)) {
+      // The bytes are text, so the name must stay a text name. Keep the old extension.
+      const oldExt = current[0].filename.slice(current[0].filename.lastIndexOf("."));
+      filename = `${filename.replace(/\.pdf$/i, "").slice(0, 180 - oldExt.length)}${oldExt}`;
+    }
     const updated = await queryRows<DocumentRow>(
       `UPDATE pdf_documents
        SET filename = $3, updated_at = now()
