@@ -1,11 +1,11 @@
 # Workers Builds: production `wrangler deploy` vs preview `versions upload`
 
-Cloudflare Workers Builds for **anima-protocol** (worker id `b7f2ce9d029e46e8b75741ce999c121d`):
+Cloudflare Workers Builds for **anima-protocol-worker** (worker id `b7f2ce9d029e46e8b75741ce999c121d`):
 
 | Git ref | Dashboard deploy command | Informational GETs that can abort wrangler |
 |---------|--------------------------|--------------------------------------------|
-| `main` | `npx wrangler deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol` | GET `/workers/scripts/anima-protocol/deployments` **before** upload; GET `/workers/subdomain` **after** upload |
-| PR branches | `npx wrangler versions upload --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol` | GET `/workers/subdomain` **after** a successful version upload (preview URL) |
+| `main` | `npx wrangler deploy --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker` | GET `/workers/scripts/anima-protocol-worker/deployments` **before** upload; GET `/workers/subdomain` **after** upload |
+| PR branches | `npx wrangler versions upload --assets=./dist --compatibility-date=2026-08-14 --name anima-protocol-worker` | GET `/workers/subdomain` **after** a successful version upload (preview URL) |
 
 Git cannot change those dashboard commands. Pin wrangler in `package.json` and keep the postinstall `--require` guard so the commands that are already configured succeed.
 
