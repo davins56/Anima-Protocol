@@ -153,3 +153,64 @@ export async function extractPdfPages(bytes: Uint8Array): Promise<ExtractedPdf> 
     }
   }
 }
+
+/** Characters per synthetic "page" when a text document is split for citation. */
+const TEXT_PAGE_CHARS = 3000;
+
+/**
+ * Plain-text documents (.txt, .md, .csv) skip PDF parsing. The text is split
+ * into page-sized pieces on paragraph or line breaks so the same chunker and
+ * search path handle it.
+ */
+export function extractTextDocumentPages(bytes: Uint8Array): ExtractedPdf {
+  if (!bytes.byteLength) {
+    throw new PdfUploadError("That file is empty.", "pdf_empty", 400);
+  }
+  if (bytes.byteLength > PDF_MAX_BYTES) {
+    throw new PdfUploadError(
+      "That file is too large. The limit is 100 MB.",
+      "pdf_too_large",
+      413,
+    );
+  }
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new PdfUploadError(
+      "I couldn't read that file as text. Save it as UTF-8 text and try again.",
+      "pdf_unreadable",
+      400,
+    );
+  }
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  if (text.includes("\u0000")) {
+    throw new PdfUploadError(
+      "That file looks like binary data, not text.",
+      "pdf_unreadable",
+      400,
+    );
+  }
+  text = text.trim();
+  if (!text) {
+    throw new PdfUploadError("That file has no text in it.", "pdf_no_text", 422);
+  }
+  if (text.length > PDF_MAX_EXTRACTED_CHARS) {
+    throw new PdfUploadError(
+      "This file has too much text to keep replies fast. Split it into smaller files.",
+      "pdf_too_much_text",
+      413,
+    );
+  }
+  const pages: string[] = [];
+  let rest = text;
+  while (rest.length > TEXT_PAGE_CHARS) {
+    const window = rest.slice(0, TEXT_PAGE_CHARS);
+    let cut = Math.max(window.lastIndexOf("\n\n"), window.lastIndexOf("\n"));
+    if (cut < TEXT_PAGE_CHARS / 2) cut = TEXT_PAGE_CHARS;
+    pages.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) pages.push(rest);
+  return { pageCount: pages.length, pages };
+}

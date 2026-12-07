@@ -13,12 +13,13 @@ import {
   pdfTsQuery,
   safeEntityId,
   safeEntityIds,
+  isTextDocumentName,
   sanitizePdfFilename,
   type PdfFileSummary,
   type PdfHit,
 } from "./context";
 import { PdfUploadError } from "./errors";
-import { decodePdfBase64, extractPdfPages } from "./extract";
+import { decodePdfBase64, extractPdfPages, extractTextDocumentPages } from "./extract";
 import { queueDocumentMemory, retractDocumentFromMemory } from "./documentMemory";
 import { mirrorPdfToStorage, removePdfFromStorage } from "./documentStorage";
 import {
@@ -234,6 +235,14 @@ export async function createPdfDocument(input: {
   }
 
   const filename = sanitizePdfFilename(input.filename);
+  const isText = isTextDocumentName(filename);
+  if (isText && scope !== "chat") {
+    throw new PdfUploadError(
+      "Companion lore takes PDF files only.",
+      "pdf_not_pdf",
+      400,
+    );
+  }
   const id = randomUUID();
 
   return withPdfTable(async () => {
@@ -276,7 +285,7 @@ export async function createPdfDocument(input: {
 
     const bytes = decodePdfBase64(String(input.dataBase64 || ""));
     const byteSize = bytes.byteLength;
-    const extracted = await extractPdfPages(bytes);
+    const extracted = isText ? extractTextDocumentPages(bytes) : await extractPdfPages(bytes);
     const chunks = chunkPdfPages(extracted.pages);
     if (!chunks.length) {
       throw new PdfUploadError(

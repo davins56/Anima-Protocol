@@ -106,6 +106,14 @@ export function pdfTsQuery(terms: string[]): string {
   return terms.map((term) => `${term}:*`).join(" | ");
 }
 
+/** Plain-text documents that chat accepts next to PDFs. */
+export const TEXT_DOCUMENT_EXTENSIONS = [".txt", ".md", ".markdown", ".csv"] as const;
+
+export function isTextDocumentName(name: unknown): boolean {
+  const lower = String(name || "").toLowerCase();
+  return TEXT_DOCUMENT_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
 export function sanitizePdfFilename(name: unknown): string {
   const base = String(name || "document.pdf")
     .split(/[/\\]/)
@@ -113,6 +121,7 @@ export function sanitizePdfFilename(name: unknown): string {
     ?.replace(/[^\w.\- ()[\]]+/g, "")
     .trim()
     .slice(0, 180) || "document.pdf";
+  if (isTextDocumentName(base)) return base;
   if (!base.toLowerCase().endsWith(".pdf")) {
     return `${base || "document"}.pdf`;
   }

@@ -7,6 +7,7 @@ import { animaClient, deleteUploadedFile } from "@/api/animaClient";
 import { pdfProgressLabel, uploadPdfDocument, deletePdfDocument, openPdfDocument } from "@/api/pdfDocuments";
 import PdfFileChip from "@/components/pdf/PdfFileChip";
 import { formatImageUploadError } from "@/lib/characterAvatarUpload";
+import { CHAT_DOCUMENT_ACCEPT } from "@/lib/pdfLimits";
 import { CHAT_PHOTO_ACCEPT, CHAT_PHOTO_MAX_COUNT, chatPhotoRejection } from "@/lib/chatPhoto";
 import { PRESENCE_META, REACH_META, applyMention, mentionMatches, mentionQuery } from "@/lib/situationalScene";
 
@@ -188,7 +189,7 @@ function ChatInput({
       );
       onPdfStored?.();
     } catch (err) {
-      const message = err?.message || "Couldn't read that PDF.";
+      const message = err?.message || "Couldn't read that file.";
       toast.error(message);
       setPdfs((prev) => prev.filter((pdf) => pdf.localId !== localId));
     } finally {
@@ -338,16 +339,16 @@ function ChatInput({
         {/* Media upload button */}
         <label
           className="flex-shrink-0 w-11 sm:w-12 h-11 sm:h-12 btn-sacred text-primary disabled:opacity-30 flex items-center justify-center hud-corner cursor-pointer"
-          title={sessionId ? "Attach a PDF" : "Open a conversation before attaching a PDF"}
+          title={sessionId ? "Attach a document (PDF, TXT, MD, CSV)" : "Open a conversation before attaching a document"}
         >
           <input
             data-testid="chat-pdf-upload"
             type="file"
-            accept=".pdf,application/pdf"
+            accept={CHAT_DOCUMENT_ACCEPT}
             onChange={handlePdfUpload}
             disabled={pdfBusy || blockComposer || !sessionId}
             className="hidden"
-            aria-label="Attach a PDF"
+            aria-label="Attach a document"
           />
           {pdfBusy ? (
             <Loader className="w-3.5 sm:w-4 h-3.5 sm:h-4 animate-spin" />

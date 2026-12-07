@@ -3,7 +3,7 @@ import { getAuth } from "@clerk/express";
 import { classifyDbError } from "../lib/dbErrors";
 import { isPdfUploadError } from "../lib/pdf/errors";
 import { createRateLimit } from "../lib/rateLimit";
-import { sanitizePdfFilename } from "../lib/pdf/context";
+import { isTextDocumentName, sanitizePdfFilename } from "../lib/pdf/context";
 import {
   createPdfDocument,
   deletePdfDocument,
@@ -113,7 +113,10 @@ router.get("/pdfs/:id/file", fileLimit, async (req: Request, res: Response) => {
       return;
     }
     const filename = sanitizePdfFilename(file.filename).replace(/["\r\n]/g, "");
-    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Type",
+      isTextDocumentName(file.filename) ? "text/plain; charset=utf-8" : "application/pdf",
+    );
     res.setHeader("Content-Length", String(file.bytes.byteLength));
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.setHeader("X-Content-Type-Options", "nosniff");

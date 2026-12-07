@@ -1,6 +1,6 @@
 import { apiUrl } from "@/lib/apiOrigin";
 import { authHeaders } from "./authBridge";
-import { pdfFileRejection } from "@/lib/pdfLimits";
+import { chatDocumentRejection, pdfFileRejection } from "@/lib/pdfLimits";
 
 function fileToBase64(file, onProgress) {
   return new Promise((resolve, reject) => {
@@ -82,7 +82,8 @@ export async function uploadPdfDocument({
   characterId,
   onProgress,
 }) {
-  const rejection = pdfFileRejection(file);
+  const rejection =
+    scope === "chat" ? chatDocumentRejection(file) : pdfFileRejection(file);
   if (rejection) throw new Error(rejection);
   onProgress?.({ phase: "reading_file", ratio: 0 });
   const dataBase64 = await fileToBase64(file, (ratio) => {
