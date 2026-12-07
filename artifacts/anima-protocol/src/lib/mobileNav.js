@@ -18,8 +18,9 @@
  * Settings stays on the You tab (/settings) and is also listed in Explore,
  * because the dock label is You, not Settings.
  *
- * Codespace / Repo Workspace stay steward-only in Explore — the API still
- * enforces its own checks; this only hides the entry.
+ * Codespace (the in-browser virtual project) is listed for everyone. Repo
+ * Workspace stays steward-only in Explore — the API still enforces its own
+ * checks; this only hides the entry.
  */
 
 /**
@@ -156,7 +157,7 @@ export function hidesAppDock(pathname) {
   return false;
 }
 
-export const STEWARD_ONLY_PATHS = new Set(["/codespace", "/repo-codespace"]);
+export const STEWARD_ONLY_PATHS = new Set(["/repo-codespace"]);
 
 /**
  * Full Explore catalogue. Home is included because it is no longer a dock
@@ -225,8 +226,8 @@ export function exploreModules(modules, { isSteward = false } = {}) {
 
 /**
  * Every destination the retired six-tab bar exposed: its five pinned tabs
- * plus the Explore catalogue (including Sign Out). Steward-only codespaces
- * stay hidden for everyone else, as they were.
+ * plus the Explore catalogue (including Sign Out). Steward-only Repo Workspace
+ * stays hidden for everyone else, as they were.
  * @type {{ label: string, path: string, signOut?: boolean, stewardOnly?: boolean }[]}
  */
 export const LEGACY_BAR_DESTINATIONS = [
@@ -239,7 +240,7 @@ export const LEGACY_BAR_DESTINATIONS = [
   { label: "Memory Crystals", path: "/memory-crystals" },
   { label: "Constellation", path: "/constellation" },
   { label: "Book of Echoes", path: "/book-of-echoes" },
-  { label: "Codespace", path: "/codespace", stewardOnly: true },
+  { label: "Codespace", path: "/codespace" },
   { label: "Repo Workspace", path: "/repo-codespace", stewardOnly: true },
   { label: "NetBattle", path: "/net-battle" },
   { label: "Cyberworld", path: "/cyberworld" },

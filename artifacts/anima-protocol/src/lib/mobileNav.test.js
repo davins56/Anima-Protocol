@@ -68,7 +68,7 @@ describe("hidesAppDock", () => {
 });
 
 describe("exploreModules catalogue", () => {
-  it("keeps Home and Settings, and drops other dock roots and non-steward codespaces", () => {
+  it("keeps Home and Settings, and drops other dock roots and the non-steward Repo Workspace", () => {
     const visible = exploreModules(EXPLORE_MODULES);
     const paths = visible.map((m) => m.path.split("?")[0]);
     expect(paths).toContain("/");
@@ -77,7 +77,8 @@ describe("exploreModules catalogue", () => {
     expect(paths).not.toContain("/chat");
     expect(paths).not.toContain("/animas");
     expect(paths).not.toContain("/memories");
-    expect(paths).not.toContain("/codespace");
+    expect(paths).toContain("/codespace");
+    expect(paths).not.toContain("/repo-codespace");
     expect(exploreModules(EXPLORE_MODULES, { isSteward: true }).map((m) => m.path)).toContain(
       "/repo-codespace",
     );
