@@ -65,18 +65,28 @@ const TABLES_PRESENT_SQL = `SELECT count(*)::int AS n FROM (VALUES ('bug_reports
  * One DO block: one statement, one transaction, both tables or none. The
  * advisory lock makes a second isolate wait, then see the tables and return.
  * Only CREATE ... IF NOT EXISTS, so nothing existing is altered. RLS is turned
- * on with no policies (as the migration does on plain Postgres); the Worker
+ * on, with no policies, only for a table this run created (as the migration
+ * does on plain Postgres); the Worker
  * connects as the owner and the route handlers scope every query.
  */
 export const BUG_SQUASHER_SCHEMA_BOOTSTRAP_SQL = `DO $anima_boot$
+DECLARE
+  had_reports boolean;
+  had_admins boolean;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('anima:bug_squasher_schema'));
+  had_reports := to_regclass('public.bug_reports') IS NOT NULL;
+  had_admins := to_regclass('public.bug_report_admins') IS NOT NULL;
   IF (${TABLES_PRESENT_SQL}) = 2 THEN
     RETURN;
   END IF;
   EXECUTE $anima_mig$${BUG_SQUASHER_DDL_SQL}$anima_mig$;
-  ALTER TABLE public.bug_reports ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.bug_report_admins ENABLE ROW LEVEL SECURITY;
+  IF NOT had_reports THEN
+    ALTER TABLE public.bug_reports ENABLE ROW LEVEL SECURITY;
+  END IF;
+  IF NOT had_admins THEN
+    ALTER TABLE public.bug_report_admins ENABLE ROW LEVEL SECURITY;
+  END IF;
 END $anima_boot$;`;
 
 const RETRY_MS = 60_000;
