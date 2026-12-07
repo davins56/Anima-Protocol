@@ -10,7 +10,7 @@
   // guard that keeps those informational GETs from aborting production.
   // Without this file Cloudflare deploys ./dist as static assets only, so
   // /api/healthz, /api/store, and /api/__clerk all 404.
-  "name": "anima-protocol",
+  "name": "anima-protocol-worker",
   "main": "artifacts/api-server/src/worker.ts",
   "compatibility_date": "2026-08-17",
   // Required by worker.ts — Express runs through cloudflare:node's httpServerHandler.
