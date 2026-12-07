@@ -28,6 +28,11 @@
     "logs": {
       "invocation_logs": true,
       "head_sampling_rate": 1
+    },
+    // Matches the dashboard (Traces off). Keeps the dashboard in sync with
+    // this file so a Git deploy does not flip it.
+    "traces": {
+      "enabled": false
     }
   },
   "assets": {
