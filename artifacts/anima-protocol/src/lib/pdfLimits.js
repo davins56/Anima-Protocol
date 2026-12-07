@@ -18,3 +18,21 @@ export function pdfFileRejection(file) {
   if (file.size > PDF_MAX_BYTES) return "That PDF is too large. The limit is 100 MB.";
   return null;
 }
+
+/** Text documents chat accepts next to PDFs (the server repeats this check). */
+export const CHAT_DOCUMENT_ACCEPT =
+  ".pdf,application/pdf,.txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv";
+const TEXT_DOC_RE = /\.(txt|md|markdown|csv)$/i;
+
+export function chatDocumentRejection(file) {
+  if (!file) return "Choose a file.";
+  if (TEXT_DOC_RE.test(String(file.name || ""))) {
+    if (!file.size) return "That file is empty.";
+    if (file.size > PDF_MAX_BYTES) return "That file is too large. The limit is 100 MB.";
+    return null;
+  }
+  const rejection = pdfFileRejection(file);
+  return rejection
+    ? "Chat can read PDF, TXT, MD, or CSV files. For other documents, save them as a PDF first."
+    : null;
+}

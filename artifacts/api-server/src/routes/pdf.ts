@@ -4,6 +4,7 @@ import { classifyDbError } from "../lib/dbErrors";
 import { isPdfUploadError } from "../lib/pdf/errors";
 import { createRateLimit } from "../lib/rateLimit";
 import { sanitizePdfFilename } from "../lib/pdf/context";
+import { isPdfBytes } from "../lib/pdf/extract";
 import {
   createPdfDocument,
   deletePdfDocument,
@@ -113,7 +114,10 @@ router.get("/pdfs/:id/file", fileLimit, async (req: Request, res: Response) => {
       return;
     }
     const filename = sanitizePdfFilename(file.filename).replace(/["\r\n]/g, "");
-    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Type",
+      isPdfBytes(file.bytes) ? "application/pdf" : "text/plain; charset=utf-8",
+    );
     res.setHeader("Content-Length", String(file.bytes.byteLength));
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.setHeader("X-Content-Type-Options", "nosniff");

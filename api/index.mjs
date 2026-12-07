@@ -4486,7 +4486,7 @@ var init_dialect = __esm({
         joins,
         orderBy,
         groupBy,
-        limit: limit4,
+        limit: limit5,
         offset,
         lockingClause,
         distinct,
@@ -4522,7 +4522,7 @@ var init_dialect = __esm({
         if (groupBy && groupBy.length > 0) {
           groupBySql = sql` group by ${sql.join(groupBy, sql`, `)}`;
         }
-        const limitSql = typeof limit4 === "object" || typeof limit4 === "number" && limit4 >= 0 ? sql` limit ${limit4}` : void 0;
+        const limitSql = typeof limit5 === "object" || typeof limit5 === "number" && limit5 >= 0 ? sql` limit ${limit5}` : void 0;
         const offsetSql = offset ? sql` offset ${offset}` : void 0;
         const lockingClauseSql = sql.empty();
         if (lockingClause) {
@@ -4563,7 +4563,7 @@ var init_dialect = __esm({
       }
       buildSetOperationQuery({
         leftSelect,
-        setOperator: { type, isAll, rightSelect, limit: limit4, orderBy, offset }
+        setOperator: { type, isAll, rightSelect, limit: limit5, orderBy, offset }
       }) {
         const leftChunk = sql`(${leftSelect.getSQL()}) `;
         const rightChunk = sql`(${rightSelect.getSQL()})`;
@@ -4587,7 +4587,7 @@ var init_dialect = __esm({
           }
           orderBySql = sql` order by ${sql.join(orderByValues, sql`, `)} `;
         }
-        const limitSql = typeof limit4 === "object" || typeof limit4 === "number" && limit4 >= 0 ? sql` limit ${limit4}` : void 0;
+        const limitSql = typeof limit5 === "object" || typeof limit5 === "number" && limit5 >= 0 ? sql` limit ${limit5}` : void 0;
         const operatorChunk = sql.raw(`${type} ${isAll ? "all " : ""}`);
         const offsetSql = offset ? sql` offset ${offset}` : void 0;
         return sql`${leftChunk}${operatorChunk}${rightChunk}${orderBySql}${limitSql}${offsetSql}`;
@@ -5167,7 +5167,7 @@ var init_dialect = __esm({
         joinOn
       }) {
         let selection = [];
-        let limit4, offset, orderBy = [], where;
+        let limit5, offset, orderBy = [], where;
         const joins = [];
         if (config2 === true) {
           const selectionEntries = Object.entries(tableConfig.columns);
@@ -5246,7 +5246,7 @@ var init_dialect = __esm({
             }
             return mapColumnsInSQLToAlias(orderByValue, tableAlias);
           });
-          limit4 = config2.limit;
+          limit5 = config2.limit;
           offset = config2.offset;
           for (const {
             tsKey: selectedRelationTsKey,
@@ -5317,7 +5317,7 @@ var init_dialect = __esm({
             relationTableTsKey: tableConfig.tsName,
             selection
           }];
-          const needsSubquery = limit4 !== void 0 || offset !== void 0 || orderBy.length > 0;
+          const needsSubquery = limit5 !== void 0 || offset !== void 0 || orderBy.length > 0;
           if (needsSubquery) {
             result = this.buildSelectQuery({
               table: aliasedTable(table, tableAlias),
@@ -5327,13 +5327,13 @@ var init_dialect = __esm({
                 field: sql.raw("*")
               }],
               where,
-              limit: limit4,
+              limit: limit5,
               offset,
               orderBy,
               setOperators: []
             });
             where = void 0;
-            limit4 = void 0;
+            limit5 = void 0;
             offset = void 0;
             orderBy = [];
           } else {
@@ -5348,7 +5348,7 @@ var init_dialect = __esm({
             })),
             joins,
             where,
-            limit: limit4,
+            limit: limit5,
             offset,
             orderBy,
             setOperators: []
@@ -5363,7 +5363,7 @@ var init_dialect = __esm({
             })),
             joins,
             where,
-            limit: limit4,
+            limit: limit5,
             offset,
             orderBy,
             setOperators: []
@@ -6089,11 +6089,11 @@ var init_select2 = __esm({
        * await db.select().from(people).limit(10);
        * ```
        */
-      limit(limit4) {
+      limit(limit5) {
         if (this.config.setOperators.length > 0) {
-          this.config.setOperators.at(-1).limit = limit4;
+          this.config.setOperators.at(-1).limit = limit5;
         } else {
-          this.config.limit = limit4;
+          this.config.limit = limit5;
         }
         return this;
       }
@@ -25823,8 +25823,8 @@ function currencyCode2(_params) {
   return _stringFormat(ZodCustomStringFormat, "currency_code", currencyCode, _params);
 }
 function hash(alg, params) {
-  const enc = params?.enc ?? "hex";
-  const format = `${alg}_${enc}`;
+  const enc2 = params?.enc ?? "hex";
+  const format = `${alg}_${enc2}`;
   const regex = regexes_exports[format];
   if (!regex)
     throw new Error(`Unrecognized hash format: ${format}`);
@@ -30569,7 +30569,7 @@ var require_cert_signatures = __commonJS({
 var require_sasl = __commonJS({
   "../../node_modules/.pnpm/pg@8.23.0/node_modules/pg/lib/crypto/sasl.js"(exports, module) {
     "use strict";
-    var crypto10 = require_utils2();
+    var crypto9 = require_utils2();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
     function saslprep(password) {
       const nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g;
@@ -30587,7 +30587,7 @@ var require_sasl = __commonJS({
       if (mechanism === "SCRAM-SHA-256-PLUS" && typeof stream.getPeerCertificate !== "function") {
         throw new Error("SASL: Mechanism SCRAM-SHA-256-PLUS requires a certificate");
       }
-      const clientNonce = crypto10.randomBytes(18).toString("base64");
+      const clientNonce = crypto9.randomBytes(18).toString("base64");
       const gs2Header = mechanism === "SCRAM-SHA-256-PLUS" ? "p=tls-server-end-point" : stream ? "y" : "n";
       return {
         mechanism,
@@ -30629,20 +30629,20 @@ var require_sasl = __commonJS({
         const peerCert = stream.getPeerCertificate().raw;
         let hashName = signatureAlgorithmHashFromCertificate(peerCert);
         if (hashName === "MD5" || hashName === "SHA-1") hashName = "SHA-256";
-        const certHash = await crypto10.hashByName(hashName, peerCert);
+        const certHash = await crypto9.hashByName(hashName, peerCert);
         const bindingData = Buffer.concat([Buffer.from("p=tls-server-end-point,,"), Buffer.from(certHash)]);
         channelBinding = bindingData.toString("base64");
       }
       const clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce;
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
-      const saltedPassword = await crypto10.deriveKey(saslprep(password), saltBytes, sv.iteration);
-      const clientKey = await crypto10.hmacSha256(saltedPassword, "Client Key");
-      const storedKey = await crypto10.sha256(clientKey);
-      const clientSignature = await crypto10.hmacSha256(storedKey, authMessage);
+      const saltedPassword = await crypto9.deriveKey(saslprep(password), saltBytes, sv.iteration);
+      const clientKey = await crypto9.hmacSha256(saltedPassword, "Client Key");
+      const storedKey = await crypto9.sha256(clientKey);
+      const clientSignature = await crypto9.hmacSha256(storedKey, authMessage);
       const clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64");
-      const serverKey = await crypto10.hmacSha256(saltedPassword, "Server Key");
-      const serverSignatureBytes = await crypto10.hmacSha256(serverKey, authMessage);
+      const serverKey = await crypto9.hmacSha256(saltedPassword, "Server Key");
+      const serverSignatureBytes = await crypto9.hmacSha256(serverKey, authMessage);
       session.message = "SASLResponse";
       session.serverSignature = Buffer.from(serverSignatureBytes).toString("base64");
       session.response = clientFinalMessageWithoutProof + ",p=" + clientProof;
@@ -32326,12 +32326,12 @@ var require_stream = __commonJS({
     };
     function getNodejsStreamFuncs() {
       function getStream2(ssl) {
-        const net4 = __require("net");
-        return new net4.Socket();
+        const net2 = __require("net");
+        return new net2.Socket();
       }
       function getSecureStream2(options) {
-        const tls3 = __require("tls");
-        return tls3.connect(options);
+        const tls2 = __require("tls");
+        return tls2.connect(options);
       }
       return {
         getStream: getStream2,
@@ -32465,8 +32465,8 @@ var require_connection = __commonJS({
         if (self2.sslNegotiation === "direct") {
           options.ALPNProtocols = ["postgresql"];
         }
-        const net4 = __require("net");
-        if (net4.isIP && net4.isIP(host) === 0) {
+        const net2 = __require("net");
+        if (net2.isIP && net2.isIP(host) === 0) {
           options.servername = host;
         }
         try {
@@ -32579,7 +32579,7 @@ var require_split2 = __commonJS({
     var { StringDecoder } = __require("string_decoder");
     var kLast = /* @__PURE__ */ Symbol("last");
     var kDecoder = /* @__PURE__ */ Symbol("decoder");
-    function transform2(chunk2, enc, cb) {
+    function transform2(chunk2, enc2, cb) {
       let list;
       if (this.overflow) {
         const buf = this[kDecoder].write(chunk2);
@@ -32876,7 +32876,7 @@ var require_client = __commonJS({
     var Query3 = require_query();
     var defaults4 = require_defaults();
     var Connection3 = require_connection();
-    var crypto10 = require_utils2();
+    var crypto9 = require_utils2();
     var activeQueryDeprecationNotice = nodeUtils.deprecate(
       () => {
       },
@@ -33131,7 +33131,7 @@ var require_client = __commonJS({
       _handleAuthMD5Password(msg) {
         this._getPassword(async () => {
           try {
-            const hashedPassword = await crypto10.postgresMd5PasswordHash(this.user, this.password, msg.salt);
+            const hashedPassword = await crypto9.postgresMd5PasswordHash(this.user, this.password, msg.salt);
             this.connection.password(hashedPassword);
           } catch (e4) {
             this.emit("error", e4);
@@ -35558,7 +35558,7 @@ function Connection2(options, queues = {}, { onopen = noop, onend = noop, onclos
   async function cancel({ pid, secret }, resolve2, reject2) {
     try {
       cancelMessage = bytes_default().i32(16).i32(80877102).i32(pid).i32(secret).end(16);
-      await connect3();
+      await connect();
       socket.once("error", reject2);
       socket.once("close", resolve2);
     } catch (error63) {
@@ -35691,7 +35691,7 @@ function Connection2(options, queues = {}, { onopen = noop, onend = noop, onclos
       incomings = null;
     }
   }
-  async function connect3() {
+  async function connect() {
     terminated = false;
     backendParameters = {};
     socket || (socket = await createSocket());
@@ -35710,7 +35710,7 @@ function Connection2(options, queues = {}, { onopen = noop, onend = noop, onclos
     hostIndex = (hostIndex + 1) % port.length;
   }
   function reconnect() {
-    setTimeout(connect3, closedTime ? Math.max(0, closedTime + delay - performance2.now()) : 0);
+    setTimeout(connect, closedTime ? Math.max(0, closedTime + delay - performance2.now()) : 0);
   }
   function connected() {
     try {
@@ -36764,7 +36764,7 @@ function Postgres(a2, b3) {
     const c2 = open2.length ? open2.shift() : await new Promise((resolve2, reject2) => {
       const query = { reserve: resolve2, reject: reject2 };
       queries.push(query);
-      closed.length && connect3(closed.shift(), query);
+      closed.length && connect(closed.shift(), query);
     });
     move(c2, reserved);
     c2.reserved = () => queue.length ? c2.execute(queue.shift()) : move(c2, reserved);
@@ -36851,7 +36851,7 @@ function Postgres(a2, b3) {
     if (open2.length)
       return go2(open2.shift(), query);
     if (closed.length)
-      return connect3(closed.shift(), query);
+      return connect(closed.shift(), query);
     busy.length ? go2(busy.shift(), query) : queries.push(query);
   }
   function go2(c2, query) {
@@ -36884,7 +36884,7 @@ function Postgres(a2, b3) {
       queries.shift().reject(Errors.connection("CONNECTION_DESTROYED", options));
     resolve2();
   }
-  function connect3(c2, query) {
+  function connect(c2, query) {
     move(c2, connecting);
     c2.connect(query);
     return c2;
@@ -36895,21 +36895,21 @@ function Postgres(a2, b3) {
   function onopen(c2) {
     if (queries.length === 0)
       return move(c2, open2);
-    let max = Math.ceil(queries.length / (connecting.length + 1)), ready = true;
-    while (ready && queries.length && max-- > 0) {
+    let max = Math.ceil(queries.length / (connecting.length + 1)), ready2 = true;
+    while (ready2 && queries.length && max-- > 0) {
       const query = queries.shift();
       if (query.reserve)
         return query.reserve(c2);
-      ready = c2.execute(query);
+      ready2 = c2.execute(query);
     }
-    ready ? move(c2, busy) : move(c2, full);
+    ready2 ? move(c2, busy) : move(c2, full);
   }
   function onclose(c2, e4) {
     move(c2, closed);
     c2.reserved = null;
     c2.onclose && (c2.onclose(e4), c2.onclose = null);
     options.onclose && options.onclose(c2.id);
-    queries.length && connect3(c2, queries.shift());
+    queries.length && connect(c2, queries.shift());
   }
 }
 function parseOptions(a2, b3) {
@@ -37788,6 +37788,226 @@ var init_chat_messages = __esm({
     init_schema2();
     CHAT_MESSAGE = "ChatMessage";
     CHAT_SESSION = "ChatSession";
+  }
+});
+
+// ../../lib/db/src/import-external-chat.ts
+async function resolveSession(userId, targetChatKey) {
+  const key3 = targetChatKey.trim().toLowerCase();
+  if (!key3) return null;
+  const exact = await db.select().from(userEntities).where(
+    and(
+      eq(userEntities.userId, userId),
+      eq(userEntities.entityName, CHAT_SESSION),
+      eq(userEntities.entityId, targetChatKey)
+    )
+  ).limit(1);
+  if (exact[0]) {
+    return { entityId: exact[0].entityId, data: exact[0].data };
+  }
+  const candidates = await db.select().from(userEntities).where(
+    and(
+      eq(userEntities.userId, userId),
+      eq(userEntities.entityName, CHAT_SESSION),
+      sql`(
+          lower(coalesce(data ->> 'title', '')) like ${"%" + key3 + "%"}
+          or lower(entity_id) like ${"%" + key3 + "%"}
+          or lower(coalesce(data ->> 'name', '')) like ${"%" + key3 + "%"}
+          or lower(coalesce(data ->> 'scenario_key', '')) like ${"%" + key3 + "%"}
+        )`
+    )
+  ).orderBy(desc(userEntities.updatedAt)).limit(5);
+  if (candidates.length === 0) return null;
+  const best = candidates[0];
+  return { entityId: best.entityId, data: best.data };
+}
+async function importExternalChat(payload) {
+  const {
+    targetChatKey,
+    messages: messages3,
+    userId,
+    replaceExisting = false,
+    titleOverride
+  } = payload;
+  if (!userId) {
+    throw new Error("importExternalChat: userId is required");
+  }
+  if (!Array.isArray(messages3) || messages3.length === 0) {
+    throw new Error("importExternalChat: messages array must be non-empty");
+  }
+  let session = await resolveSession(userId, targetChatKey);
+  let sessionId;
+  let sessionTitle;
+  if (session) {
+    sessionId = session.entityId;
+    sessionTitle = session.data.title || session.data.name || targetChatKey;
+  } else {
+    sessionId = makeId();
+    sessionTitle = titleOverride?.trim() || targetChatKey;
+    const now2 = (/* @__PURE__ */ new Date()).toISOString();
+    await db.insert(userEntities).values({
+      userId,
+      entityName: CHAT_SESSION,
+      entityId: sessionId,
+      data: {
+        id: sessionId,
+        title: sessionTitle,
+        name: sessionTitle,
+        messages: [],
+        messages_migrated: true,
+        created_date: now2,
+        updated_date: now2,
+        imported: true,
+        source: "external-screen-recording"
+      }
+    });
+    try {
+      await db.insert(chatSessions).values({
+        id: sessionId,
+        userId,
+        title: sessionTitle,
+        mode: "solo",
+        characterIds: [],
+        isCrossover: false,
+        metadata: {
+          imported: true,
+          source: "external-screen-recording",
+          originalKey: targetChatKey
+        }
+      });
+    } catch {
+    }
+  }
+  await db.transaction(async (tx) => {
+    await migrateSessionMessages(tx, userId, sessionId);
+  });
+  if (replaceExisting) {
+    await db.delete(userEntities).where(
+      and(
+        eq(userEntities.userId, userId),
+        eq(userEntities.entityName, CHAT_MESSAGE),
+        sql`(data ->> 'session_id') = ${sessionId}`
+      )
+    );
+    try {
+      await db.delete(chatMessages).where(
+        and(
+          eq(chatMessages.userId, userId),
+          eq(chatMessages.sessionId, sessionId)
+        )
+      );
+    } catch {
+    }
+  }
+  const maxSeqRow = await db.select({
+    maxSeq: sql`max((data ->> 'seq')::numeric)`
+  }).from(userEntities).where(
+    and(
+      eq(userEntities.userId, userId),
+      eq(userEntities.entityName, CHAT_MESSAGE),
+      sql`(data ->> 'session_id') = ${sessionId}`
+    )
+  );
+  let nextSeq = maxSeqRow[0]?.maxSeq != null && Number.isFinite(Number(maxSeqRow[0].maxSeq)) ? Number(maxSeqRow[0].maxSeq) + 1 : 0;
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const toInsert = [];
+  const structuredRows = [];
+  for (let i3 = 0; i3 < messages3.length; i3++) {
+    const raw = messages3[i3];
+    const content = (raw.content ?? "").trim();
+    if (!content) continue;
+    const id = makeId();
+    const ts3 = raw.timestamp != null ? new Date(raw.timestamp).toISOString() : new Date(Date.now() - (messages3.length - i3) * 800).toISOString();
+    const role = raw.role === "user" || raw.role === "assistant" || raw.role === "system" ? raw.role : "assistant";
+    const data = {
+      id,
+      session_id: sessionId,
+      seq: nextSeq,
+      role,
+      content,
+      character_name: raw.characterName ?? null,
+      character_id: raw.characterId ?? null,
+      created_date: ts3,
+      updated_date: now,
+      metadata: {
+        ...raw.metadata ?? {},
+        imported: true,
+        source: "external-screen-recording",
+        original_role: raw.role
+      }
+    };
+    toInsert.push({
+      userId,
+      entityName: CHAT_MESSAGE,
+      entityId: id,
+      data
+    });
+    structuredRows.push({
+      id,
+      sessionId,
+      userId,
+      role,
+      content,
+      characterId: raw.characterId ?? null,
+      characterName: raw.characterName ?? null,
+      isCrossover: false,
+      metadata: data.metadata,
+      createdAt: new Date(ts3)
+    });
+    nextSeq += 1;
+  }
+  if (toInsert.length === 0) {
+    throw new Error("importExternalChat: no valid messages after normalization");
+  }
+  const CHUNK = 400;
+  for (let i3 = 0; i3 < toInsert.length; i3 += CHUNK) {
+    await db.insert(userEntities).values(toInsert.slice(i3, i3 + CHUNK));
+  }
+  try {
+    for (let i3 = 0; i3 < structuredRows.length; i3 += CHUNK) {
+      await db.insert(chatMessages).values(structuredRows.slice(i3, i3 + CHUNK));
+    }
+  } catch {
+  }
+  await db.update(userEntities).set({
+    data: sql`jsonb_set(
+        coalesce(data, '{}'::jsonb),
+        '{updated_date}',
+        to_jsonb(${now}::text),
+        true
+      )`,
+    updatedAt: /* @__PURE__ */ new Date()
+  }).where(
+    and(
+      eq(userEntities.userId, userId),
+      eq(userEntities.entityName, CHAT_SESSION),
+      eq(userEntities.entityId, sessionId)
+    )
+  );
+  try {
+    await db.update(chatSessions).set({ updatedAt: /* @__PURE__ */ new Date() }).where(
+      and(
+        eq(chatSessions.userId, userId),
+        eq(chatSessions.id, sessionId)
+      )
+    );
+  } catch {
+  }
+  return {
+    sessionId,
+    sessionTitle,
+    insertedCount: toInsert.length,
+    replaced: replaceExisting,
+    messages: toInsert.map((r3) => r3.data)
+  };
+}
+var init_import_external_chat = __esm({
+  "../../lib/db/src/import-external-chat.ts"() {
+    "use strict";
+    init_drizzle_orm();
+    init_client();
+    init_schema2();
+    init_chat_messages();
   }
 });
 
@@ -40060,17 +40280,17 @@ function oauthTokenEndpoint({ publishableKey, proxyUrl }) {
   const { frontendApi } = parsePublishableKey(publishableKey, { fatal: true });
   return `https://${frontendApi}/oauth/token`;
 }
-function totalCountFromLastPage(pageLength, { limit: limit4, offset = 0, startingAfter }) {
+function totalCountFromLastPage(pageLength, { limit: limit5, offset = 0, startingAfter }) {
   if (startingAfter || !Number.isInteger(offset) || offset < 0) {
     return void 0;
   }
   if (pageLength === 0) {
     return offset === 0 ? 0 : void 0;
   }
-  if (limit4 === void 0 || !Number.isInteger(limit4) || limit4 < MIN_LIST_LIMIT || limit4 > MAX_LIST_LIMIT) {
+  if (limit5 === void 0 || !Number.isInteger(limit5) || limit5 < MIN_LIST_LIMIT || limit5 > MAX_LIST_LIMIT) {
     return void 0;
   }
-  return pageLength < limit4 ? offset + pageLength : void 0;
+  return pageLength < limit5 ? offset + pageLength : void 0;
 }
 function mapObject(object2, mapper, options) {
   if (!isObject2(object2)) {
@@ -41194,7 +41414,7 @@ var init_chunk_MMN5CBTT = __esm({
           return obj3;
         }
         function stringifyCookie(cookie, options) {
-          const enc = options?.encode || encodeURIComponent;
+          const enc2 = options?.encode || encodeURIComponent;
           const cookieStrings = [];
           for (const name of Object.keys(cookie)) {
             const val = cookie[name];
@@ -41203,7 +41423,7 @@ var init_chunk_MMN5CBTT = __esm({
             if (!cookieNameRegExp.test(name)) {
               throw new TypeError(`cookie name is invalid: ${name}`);
             }
-            const value = enc(val);
+            const value = enc2(val);
             if (!cookieValueRegExp.test(value)) {
               throw new TypeError(`cookie val is invalid: ${val}`);
             }
@@ -41214,11 +41434,11 @@ var init_chunk_MMN5CBTT = __esm({
         function stringifySetCookie(_name, _val, _opts) {
           const cookie = typeof _name === "object" ? _name : { ..._opts, name: _name, value: String(_val) };
           const options = typeof _val === "object" ? _val : _opts;
-          const enc = options?.encode || encodeURIComponent;
+          const enc2 = options?.encode || encodeURIComponent;
           if (!cookieNameRegExp.test(cookie.name)) {
             throw new TypeError(`argument name is invalid: ${cookie.name}`);
           }
-          const value = cookie.value ? enc(cookie.value) : "";
+          const value = cookie.value ? enc2(cookie.value) : "";
           if (!cookieValueRegExp.test(value)) {
             throw new TypeError(`argument val is invalid: ${cookie.value}`);
           }
@@ -44216,12 +44436,12 @@ var init_chunk_MMN5CBTT = __esm({
        * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property that contains an array of [`User`](https://clerk.com/docs/reference/backend/types/backend-user) objects, and a `totalCount` property that indicates the total number of users in your instance.
        */
       async getUserList(params = {}) {
-        const { limit: limit4, offset, orderBy, startingAfter, ...userCountParams } = params;
+        const { limit: limit5, offset, orderBy, startingAfter, ...userCountParams } = params;
         const countRequest = this.getCount(userCountParams);
         countRequest.catch(() => {
         });
         const { data } = await this.getUserListWithoutCount(params);
-        const totalCount = totalCountFromLastPage(data.length, { limit: limit4, offset, startingAfter }) ?? await countRequest;
+        const totalCount = totalCountFromLastPage(data.length, { limit: limit5, offset, startingAfter }) ?? await countRequest;
         return { data, totalCount };
       }
       /**
@@ -44463,12 +44683,12 @@ var init_chunk_MMN5CBTT = __esm({
        * @returns A [`PaginatedResourceResponse`](https://clerk.com/docs/reference/backend/types/paginated-resource-response) object with a `data` property that contains an array of [`OrganizationMembership`](https://clerk.com/docs/reference/backend/types/backend-organization-membership) objects, and a `totalCount` property that indicates the total number of Organization memberships for the user.
        */
       async getOrganizationMembershipList(params) {
-        const { userId, limit: limit4, offset } = params;
+        const { userId, limit: limit5, offset } = params;
         this.requireId(userId);
         return this.request({
           method: "GET",
           path: joinPaths(basePath33, userId, "organization_memberships"),
-          queryParams: { limit: limit4, offset }
+          queryParams: { limit: limit5, offset }
         });
       }
       /**
@@ -48921,6 +49141,7 @@ var init_src2 = __esm({
     init_schema2();
     init_client();
     init_chat_messages();
+    init_import_external_chat();
     init_migrate_user_data();
     init_ensure_schema();
   }
@@ -49039,13 +49260,13 @@ var uuid42;
 var init_uuid2 = __esm({
   "../../node_modules/.pnpm/openai@7.65.0_google-auth-library@11.3.4_supports-color@10.2.2__undici@7.29.1_ws@8.21.0_zod@4.6.7/node_modules/openai/internal/utils/uuid.mjs"() {
     uuid42 = function() {
-      const { crypto: crypto10 } = globalThis;
-      if (crypto10?.randomUUID) {
-        uuid42 = crypto10.randomUUID.bind(crypto10);
-        return crypto10.randomUUID();
+      const { crypto: crypto9 } = globalThis;
+      if (crypto9?.randomUUID) {
+        uuid42 = crypto9.randomUUID.bind(crypto9);
+        return crypto9.randomUUID();
       }
       const u8 = new Uint8Array(1);
-      const randomByte = crypto10 ? () => crypto10.getRandomValues(u8)[0] : () => Math.random() * 255 & 255;
+      const randomByte = crypto9 ? () => crypto9.getRandomValues(u8)[0] : () => Math.random() * 255 & 255;
       return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c2) => (+c2 ^ randomByte() & 15 >> +c2 / 4).toString(16));
     };
   }
@@ -73973,8 +74194,8 @@ var init_client2 = __esm({
       }
       responsePromise(request2, parse7 = (client, props) => this.parseResponseWithTimeout(client, props)) {
         const promise2 = new APIPromise(this, request2, (client, props) => {
-          const resume2 = __classPrivateFieldGet(this, _OpenAI_responseAttempts, "f").get(props.controller)?.continueRequest;
-          return resume2 ? resume2(() => parse7(client, props)) : parse7(client, props);
+          const resume = __classPrivateFieldGet(this, _OpenAI_responseAttempts, "f").get(props.controller)?.continueRequest;
+          return resume ? resume(() => parse7(client, props)) : parse7(client, props);
         });
         promise2.withResponse = async () => {
           const data = await promise2;
@@ -74839,10 +75060,10 @@ var init_client2 = __esm({
             const sanitized2 = [];
             seen2.set(current, sanitized2);
             assign(sanitized2);
-            const limit4 = Math.min(lengthDescriptor.descriptor.value, maxValues);
+            const limit5 = Math.min(lengthDescriptor.descriptor.value, maxValues);
             const firstDescriptor = getOwnLogDescriptor(current, "0");
             const firstKey = !firstDescriptor.failed && firstDescriptor.descriptor && "value" in firstDescriptor.descriptor ? firstDescriptor.descriptor.value : void 0;
-            for (let index2 = 0; index2 < limit4; index2 += 1) {
+            for (let index2 = 0; index2 < limit5; index2 += 1) {
               const property = index2 === 0 ? firstDescriptor : getOwnLogDescriptor(current, `${index2}`);
               if (property.failed) {
                 sanitized2[index2] = "[REDACTED]";
@@ -74863,9 +75084,9 @@ var init_client2 = __esm({
                 sanitized2[index2] = entry;
               });
             }
-            sanitized2.length = limit4;
-            if (lengthDescriptor.descriptor.value > limit4)
-              sanitized2[limit4] = "[REDACTED]";
+            sanitized2.length = limit5;
+            if (lengthDescriptor.descriptor.value > limit5)
+              sanitized2[limit5] = "[REDACTED]";
             continue;
           }
           if (current instanceof globalThis.Map) {
@@ -76810,6 +77031,582 @@ var init_chatTimeouts = __esm({
   }
 });
 
+// src/lib/cloudflareEnv.ts
+function unwrapHyperdriveConnectionString(value) {
+  if (typeof value === "string") {
+    return unwrapBindingString(value);
+  }
+  if (value && typeof value === "object") {
+    const record2 = value;
+    return unwrapBindingString(record2.connectionString);
+  }
+  return void 0;
+}
+function unwrapBindingString(value) {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed || void 0;
+  }
+  if (value && typeof value === "object") {
+    const record2 = value;
+    if (typeof record2.value === "string") {
+      const trimmed = record2.value.trim();
+      if (trimmed) return trimmed;
+    }
+  }
+  return void 0;
+}
+function publishRuntimeEnvReader() {
+  globalThis[RUNTIME_ENV_READER2] = readRuntimeEnv;
+}
+function rememberMirrored(key3, value) {
+  mirroredRuntimeEnv[key3] = value;
+}
+function writeEnvValue(target, key3, value) {
+  try {
+    target[key3] = value;
+  } catch {
+  }
+  if (target[key3] === value) return;
+  try {
+    Object.defineProperty(target, key3, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+  } catch {
+  }
+}
+function applyStringBinding(target, key3, value, remember2) {
+  const text7 = unwrapBindingString(value);
+  if (!text7) return;
+  writeEnvValue(target, key3, text7);
+  if (remember2) rememberMirrored(key3, text7);
+}
+function resolveDatabaseUrl2(env2 = process.env) {
+  for (const name of DATABASE_URL_ENV_NAMES2) {
+    const value = env2[name]?.trim();
+    if (value) return value;
+  }
+  return void 0;
+}
+function readRuntimeBinding(name) {
+  const fromRequest = lastRequestEnv?.[name];
+  if (fromRequest != null) return fromRequest;
+  return importableEnv?.[name];
+}
+function readRuntimeEnv(name) {
+  const fromProcess = unwrapBindingString(process.env[name]);
+  if (fromProcess) return fromProcess;
+  const fromMirror = mirroredRuntimeEnv[name];
+  if (fromMirror) return fromMirror;
+  if (lastRequestEnv) {
+    const fromRequest = unwrapBindingString(lastRequestEnv[name]);
+    if (fromRequest) return fromRequest;
+  }
+  if (importableEnv) {
+    const fromImportable = unwrapBindingString(importableEnv[name]);
+    if (fromImportable) return fromImportable;
+  }
+  return void 0;
+}
+function readHyperdriveConnectionString() {
+  if (!lastRequestEnv) return void 0;
+  return unwrapHyperdriveConnectionString(lastRequestEnv.HYPERDRIVE);
+}
+function readRuntimeDatabaseUrl() {
+  const hyperdrive = readHyperdriveConnectionString();
+  if (hyperdrive) return hyperdrive;
+  for (const name of DATABASE_URL_ENV_NAMES2) {
+    const value = readRuntimeEnv(name);
+    if (value) return value;
+  }
+  return void 0;
+}
+function runtimeEnvPresence() {
+  return {
+    hasDatabaseUrl: Boolean(readRuntimeDatabaseUrl()),
+    hasClerkSecret: Boolean(readRuntimeEnv("CLERK_SECRET_KEY")),
+    hasClerkPublishable: Boolean(readRuntimeEnv("CLERK_PUBLISHABLE_KEY"))
+  };
+}
+function aliasDatabaseUrl(target) {
+  if (target.DATABASE_URL?.trim()) return;
+  const alias = resolveDatabaseUrl2(target) ?? readRuntimeDatabaseUrl();
+  if (!alias) return;
+  writeEnvValue(target, "DATABASE_URL", alias);
+  if (target === process.env) rememberMirrored("DATABASE_URL", alias);
+}
+function remirrorRuntimeEnvIntoProcess(target = process.env) {
+  publishRuntimeEnvReader();
+  const remember2 = target === process.env;
+  for (const [key3, value] of Object.entries(mirroredRuntimeEnv)) {
+    if (value) writeEnvValue(target, key3, value);
+  }
+  if (importableEnv) {
+    for (const name of CLOUDFLARE_RUNTIME_ENV_NAMES) {
+      applyStringBinding(target, name, importableEnv[name], remember2);
+    }
+  }
+  if (lastRequestEnv) {
+    for (const name of CLOUDFLARE_RUNTIME_ENV_NAMES) {
+      applyStringBinding(target, name, lastRequestEnv[name], remember2);
+    }
+  }
+  aliasDatabaseUrl(target);
+}
+function syncCloudflareRuntimeEnvMiddleware() {
+  return (_req, _res, next) => {
+    remirrorRuntimeEnvIntoProcess();
+    next();
+  };
+}
+var DATABASE_URL_ENV_NAMES2, CLOUDFLARE_RUNTIME_ENV_NAMES, mirroredRuntimeEnv, importableEnv, lastRequestEnv, RUNTIME_ENV_READER2;
+var init_cloudflareEnv = __esm({
+  "src/lib/cloudflareEnv.ts"() {
+    "use strict";
+    DATABASE_URL_ENV_NAMES2 = [
+      "DATABASE_URL",
+      "POSTGRES_URL",
+      "PRISMA_DATABASE_URL"
+    ];
+    CLOUDFLARE_RUNTIME_ENV_NAMES = [
+      "ADULT_MODE_ENABLED",
+      "AI_GATEWAY_API_KEY",
+      "AINMA_OPENROUTER_API_KEY",
+      "ANIMA_LLM_PROVIDER",
+      "ANIMA_CHAT_BRAIN",
+      "ANIMA_CHAT_MIND",
+      // Cross-platform cloud inference settings (health diagnostics + request routing).
+      "ANIMA_CLOUD_CLIENT_MODE",
+      "ANIMA_CLOUD_API_KEY",
+      "ANIMA_CLOUD_PROVIDER",
+      "ANIMA_CLOUD_MODEL",
+      "ANIMA_CLOUD_BASE_URL",
+      "ANIMA_CLOUD_NAME",
+      "ANIMA_MIND_CONTEXT_TOKENS",
+      "ANIMA_MIND_HISTORY_EXCHANGES",
+      "ANIMA_MIND_PROMPT_TOKENS",
+      "ANIMA_MIND_TEMPERATURE",
+      "ANIMA_WORKERS_AI_MODEL",
+      "ANIMA_WORKERS_AI_LORA",
+      "ANIMA_WORKERS_AI_BACKGROUND",
+      "ANIMA_WORKERS_AI_BACKGROUND_MODEL",
+      // Companion photos in chat (docs/companion-photos.md).
+      "ANIMA_COMPANION_PHOTOS",
+      "ANIMA_COMPANION_PHOTO_MODEL",
+      "ANIMA_COMPANION_PHOTO_FALLBACK_MODEL",
+      "ANIMA_COMPANION_PHOTO_DAILY_LIMIT",
+      "ANIMA_COMPANION_PHOTO_HOURLY_LIMIT",
+      "ANIMA_COMPANION_PHOTO_TIMEOUT_MS",
+      "ANIMA_COMPANION_PHOTO_REFERENCE",
+      "ANIMA_COMPANION_PHOTO_SIZE_SQUARE",
+      "ANIMA_COMPANION_PHOTO_SIZE_PORTRAIT",
+      "ANIMA_COMPANION_PHOTO_SIZE_LANDSCAPE",
+      "ANIMA_COMPANION_PHOTO_SPONTANEOUS",
+      "ANIMA_COMPANION_PHOTO_SPONTANEOUS_EXCHANGES",
+      "ANIMA_COMPANION_PHOTO_SPONTANEOUS_COOLDOWN_MIN",
+      "ANIMA_PHOTO_ANATOMY_CHECK",
+      "ANIMA_PHOTO_ANATOMY_CHECK_MODEL",
+      "ANIMA_PHOTO_ANATOMY_RETRIES",
+      "ANIMA_PHOTO_ANATOMY_CHECK_TIMEOUT_MS",
+      "ANIMA_RUNTIME",
+      // Server-side admin allowlist and CORS (security audit 2026-11-14 L1/L3).
+      "ANIMA_ADMIN_USER_IDS",
+      "ANIMA_ADMIN_EMAILS",
+      "ANIMA_CORS_ALLOWED_ORIGINS",
+      "ANIMA_CORS_ALLOW_LOOPBACK",
+      "ANIMA_LOCAL_LLM_API_KEY",
+      "ANIMA_LOCAL_LLM_BACKEND",
+      "ANIMA_LOCAL_LLM_BASE_URL",
+      "ANIMA_LOCAL_LLM_FALLBACK",
+      "ANIMA_MINIMAX_API_KEY",
+      "ANIMA_MINIMAX_BASE_URL",
+      "ANIMA_MINIMAX_MODEL",
+      "ANIMA_DEEPSHI_API_KEY",
+      "ANIMA_DEEPSHI_BASE_URL",
+      "ANIMA_DEEPSHI_MODEL",
+      "ANIMA_OLLAMA_MODEL_HEAVY",
+      "ANIMA_OLLAMA_MODEL_LIGHT",
+      "ANIMA_OLLAMA_MODEL_STANDARD",
+      "ANIMA_OPENROUTER_API_KEY",
+      "ANIMA_OPENROUTER_FALLBACK",
+      "ANIMA_OPENROUTER_FREE",
+      "ANIMA_ADULT_MODEL",
+      "ANIMA_ADULT_MODEL_FALLBACKS",
+      "ANIMA_ADULT_LOCAL_MODEL",
+      "ANIMA_OLLAMA_MODEL_ADULT",
+      "ANIMA_CODESPACE_TERMINAL",
+      "ANIMA_MEMORY_CORE",
+      "ANIMA_MEMORY_EMBED_MODEL",
+      "ANIMA_MEMORY_EMBED_PROVIDER",
+      "ANIMA_LEAN_GROUP_PROMPT",
+      "ANIMA_ACT_TAGS",
+      "ANIMA_TURN_END_MODEL",
+      "ANIMA_DREAM_LAYER",
+      "ANIMA_DREAM_INACTIVITY_MINUTES",
+      "ANIMA_DREAM_LOOKBACK_HOURS",
+      "ANIMA_DREAM_MIN_EVENTS",
+      "ANIMA_DREAM_COOLDOWN_HOURS",
+      "ANIMA_DREAM_MAX_PER_RUN",
+      "ANIMA_DREAM_CLUSTER_THRESHOLD",
+      "ANIMA_DREAM_OPENER_GAP_HOURS",
+      "ANIMA_DREAM_OPENER_CHANCE",
+      "ANIMA_RECALL_HALF_LIFE_DAYS",
+      "ANIMA_RECALL_W_SIMILARITY",
+      "ANIMA_RECALL_W_RECENCY",
+      "ANIMA_RECALL_W_EMOTION",
+      "ANIMA_SEARCH_PROVIDER",
+      "ANIMA_SEARCH_DAILY_LIMIT",
+      "ANIMA_SEARCH_MAX_RESULTS",
+      "BRAVE_SEARCH_API_KEY",
+      "SERPER_API_KEY",
+      "TAVILY_API_KEY",
+      "ANIMA_AGE_PROVIDER",
+      // Stripe Checkout (test mode only; see docs/stripe-checkout.md).
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "STRIPE_PRICE_PHOTO_CREDITS",
+      "STRIPE_PRICE_VOICE_MINUTES",
+      "STRIPE_PRICE_DEEP_MODE",
+      "STRIPE_PHOTO_CREDITS_PER_PACK",
+      "STRIPE_VOICE_MINUTES_PER_PACK",
+      "STRIPE_DEEP_MODE_DAYS",
+      "BILLING_APP_ORIGIN",
+      // Metering + durable per-user limits (security audit 2026-11-14 H1;
+      // lib/billing/meter.ts, lib/usage/userRateLimit.ts).
+      "ANIMA_METERING",
+      "ANIMA_METERING_EXEMPT_USER_IDS",
+      "ANIMA_FREE_PHOTOS_PER_DAY",
+      "ANIMA_FREE_VOICE_UNITS_PER_DAY",
+      "ANIMA_VOICE_SESSION_UNITS",
+      "ANIMA_RL_CHAT_PROXY_PER_MIN",
+      "ANIMA_RL_CHAT_PROXY_PER_DAY",
+      "ANIMA_RL_INVOKE_PER_MIN",
+      "ANIMA_RL_INVOKE_PER_DAY",
+      "ANIMA_RL_PHOTO_PER_MIN",
+      "ANIMA_RL_PHOTO_PER_DAY",
+      "ANIMA_RL_VOICE_PER_MIN",
+      "ANIMA_RL_VOICE_PER_DAY",
+      // Public app origin for background jobs (Anima media photo signing).
+      "ANIMA_APP_ORIGIN",
+      // Calendar awareness (Settings > Day Rhythm): busy/free only. See
+      // docs/calendar-awareness.md. Secrets, not wrangler.jsonc vars.
+      "ANIMA_CALENDAR_TOKEN_KEY",
+      "ANIMA_CALENDAR_REDIRECT_ORIGIN",
+      "GOOGLE_CALENDAR_CLIENT_ID",
+      "GOOGLE_CALENDAR_CLIENT_SECRET",
+      "MICROSOFT_CALENDAR_CLIENT_ID",
+      "MICROSOFT_CALENDAR_CLIENT_SECRET",
+      "MICROSOFT_CALENDAR_TENANT",
+      // Forward Kernel roadmap kill switches. Unset is off. See kernelFeatures.ts.
+      // Classic Worker secrets (`wrangler secret put`), not wrangler.jsonc vars.
+      "ANIMA_KERNEL_AGENCY",
+      "ANIMA_KERNEL_DRIVE",
+      "ANIMA_KERNEL_MEDIA",
+      "ANIMA_KERNEL_MEMORY_CONSOLIDATION",
+      "ANIMA_KERNEL_ORCHESTRATOR",
+      "ANIMA_KERNEL_REFLECTION",
+      "ANIMA_KERNEL_RELATIONSHIP_MODEL",
+      "ANIMA_KERNEL_SELF_MODEL",
+      "ANIMA_KERNEL_SENSES",
+      // Shadow Lattice prototype: unset is off; legacy names are temporary aliases.
+      "ANIMA_AETHERIAL_NET",
+      "ANIMA_AETHERIAL_NET_USER_IDS",
+      "ANIMA_DEEPNET",
+      "ANIMA_DEEPNET_USER_IDS",
+      // Companion tools (/api/tools). Unset ANIMA_TOOLS is off; ANIMA_TOOLS_KILL is the global kill switch.
+      "ANIMA_TOOLS",
+      "ANIMA_TOOLS_KILL",
+      // Situational scenes, #763. Unset is off (scene routes answer 409).
+      "ANIMA_SITUATIONAL_SCENES",
+      "API_KEY",
+      "CLERK_JWT_KEY",
+      "CLERK_PUBLISHABLE_KEY",
+      "CLERK_SECRET_KEY",
+      "CRON_SECRET",
+      "ADMIN_MIGRATION_SECRET",
+      "DATABASE_URL",
+      "DEFAULT_OBJECT_STORAGE_BUCKET_ID",
+      "DEEPSEEK_PUBLISHABLE_KEY",
+      "DEEPSHI_API_KEY",
+      // Photo generator (fal.ai) — see supabase/migrations/*_photo_generator.sql.
+      "ELEVENLABS_API_KEY",
+      "ELEVENLABS_VOICE_ID",
+      "FAL_KEY",
+      "FAL_KONTEXT_MODEL",
+      "FAL_LORA_MODEL",
+      "FAL_LORA_TRAINING_MODEL",
+      "FAL_PULID_MODEL",
+      "FAL_PULID_TRUE_CFG",
+      "FIRECRAWL_DEV",
+      "FIREWORKS_AI_KEY",
+      "GEMINI_API_KEY",
+      // Optional: start the own-model trainer right after a lesson instead of
+      // waiting for its 15-minute schedule — see docs/own-model.md.
+      "GITHUB_TRAINER_REF",
+      "GITHUB_TRAINER_REPO",
+      "GITHUB_TRAINER_TOKEN",
+      "GROQ_API_KEY",
+      "KIMI_API_KEY",
+      "LEONARDO_AI_API",
+      "MINIMAX_API_KEY",
+      "NSFW_INTENSITY",
+      "OLLAMA_API_KEY",
+      "OPENAI_API_KEY",
+      "OPENROUTER_API_KEY",
+      "OPEN_ROUTER_API_KEY",
+      "PERMISSIVE_API_BASE",
+      "PERMISSIVE_API_KEY",
+      "POSTGRES_URL",
+      "PRISMA_DATABASE_URL",
+      "PRIVATE_OBJECT_DIR",
+      "PUBLIC_OBJECT_SEARCH_PATHS",
+      "SESSION_SECRET",
+      // Steward identity by Clerk user id (security audit 2026-11-14 M3). Read
+      // by lib/protocolUpgrade.ts; listed so a secret-typed value is mirrored.
+      "PROTOCOL_STEWARD_USER_IDS",
+      "PROTOCOL_UPGRADE_ADMIN_USER_IDS",
+      "PROTOCOL_STEWARD_LABEL",
+      "PROTOCOL_UPGRADE_ADMIN_EMAILS",
+      "SUPABASE_ANON_KEY",
+      "SUPABASE_PHOTO_BUCKET",
+      "SUPABASE_MODEL_BUCKET",
+      "SUPABASE_DOCUMENT_BUCKET",
+      "ANIMA_DOCUMENT_MEMORY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "SUPABASE_URL",
+      "VAPID_PRIVATE_KEY",
+      "VAPID_PUBLIC_KEY",
+      "VAPID_SUBJECT",
+      "VENICE_INFERENCE_KEY_",
+      "XAI_API_KEY",
+      "ANIMA_VOICE_AGENT",
+      "ANIMA_VOICE_MODEL",
+      "ANIMA_VOICE_SHARE_MEMORY",
+      "ANIMA_VOICE_TOKEN_TTL_S",
+      // Self-hosted voice on the home box (docs/voice-local.md). The URL and key
+      // are Secrets Store entries; create them before adding any binding.
+      "ANIMA_LOCAL_VOICE",
+      "ANIMA_LOCAL_VOICE_BASE_URL",
+      "ANIMA_LOCAL_VOICE_API_KEY",
+      "ANIMA_LOCAL_VOICE_DEFAULT",
+      "ANIMA_LOCAL_STT_MODEL",
+      "ANIMA_VOICE_SLOT_WAIT_MS"
+    ];
+    mirroredRuntimeEnv = {};
+    RUNTIME_ENV_READER2 = /* @__PURE__ */ Symbol.for("anima.cloudflare.readRuntimeEnv");
+  }
+});
+
+// src/lib/actTags.ts
+function couldBecomeActHead(fragment2) {
+  return fragment2.length < ACT_TAG_MAX && /^<\|[ \t]*(?:A(?:C(?:T)?)?)?$/i.test(fragment2);
+}
+function actTagsEnabled() {
+  const raw = readRuntimeEnv("ANIMA_ACT_TAGS");
+  return typeof raw === "string" && ["1", "true", "yes", "on"].includes(raw.trim().toLowerCase());
+}
+function normalizeExpression(value) {
+  const key3 = String(value ?? "").trim().toLowerCase();
+  if (!key3) return null;
+  if (EXPRESSION_SET.has(key3)) return key3;
+  return EXPRESSION_ALIASES[key3] ?? null;
+}
+function parseActTag(tag, at2 = 0) {
+  if (!ACT_HEAD_RE.test(tag) || !tag.endsWith(CLOSE2)) return null;
+  const body = tag.replace(ACT_HEAD_RE, "").slice(0, -CLOSE2.length).trim();
+  let data = {};
+  if (body) {
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        data = parsed;
+      }
+    } catch {
+      data = { expression: body };
+    }
+  }
+  const raw = Number(data.duration);
+  const duration3 = Number.isFinite(raw) && raw > 0 ? Math.min(ACT_MAX_DURATION, Math.max(0.5, raw)) : ACT_DEFAULT_DURATION;
+  const motionRaw = String(data.motion ?? "").trim().toLowerCase();
+  const act = {
+    expression: normalizeExpression(data.expression ?? data.emotion),
+    duration: duration3,
+    at: at2
+  };
+  if (MOTION_RE.test(motionRaw)) act.motion = motionRaw;
+  return act;
+}
+function extractActTags(text7) {
+  const filter = new ActTagFilter();
+  const segments = [...filter.push(String(text7 ?? "")), ...filter.finish()];
+  let visible = "";
+  for (const seg of segments) if ("text" in seg) visible += seg.text;
+  return { visible, acts: filter.acts };
+}
+function stripActTags(text7) {
+  const value = String(text7 ?? "");
+  if (!value.includes(OPEN)) return value;
+  return extractActTags(value).visible;
+}
+function actTagGuidance() {
+  return actTagsEnabled() ? ACT_TAG_GUIDANCE : "";
+}
+function replyKeepsStreamedOpening(finalText, streamed) {
+  const squash = (v2) => String(v2 ?? "").replace(/\s+/g, " ").trim();
+  const head = squash(streamed).slice(0, 24);
+  if (!head) return true;
+  return squash(finalText).startsWith(head);
+}
+var ACT_EXPRESSIONS, EXPRESSION_ALIASES, EXPRESSION_SET, ACT_DEFAULT_DURATION, ACT_MAX_DURATION, ACT_TAG_MAX, MOTION_RE, OPEN, CLOSE2, ACT_HEAD_RE, ActTagFilter, ACT_TAG_GUIDANCE;
+var init_actTags = __esm({
+  "src/lib/actTags.ts"() {
+    "use strict";
+    init_cloudflareEnv();
+    ACT_EXPRESSIONS = [
+      "happy",
+      "playful",
+      "romantic",
+      "anxious",
+      "sad",
+      "hostile",
+      "fearful",
+      "curious",
+      "tender",
+      "watchful",
+      "cold",
+      "neutral"
+    ];
+    EXPRESSION_ALIASES = {
+      joy: "happy",
+      joyful: "happy",
+      glad: "happy",
+      smile: "happy",
+      smiling: "happy",
+      excited: "happy",
+      laugh: "playful",
+      laughing: "playful",
+      teasing: "playful",
+      mischievous: "playful",
+      flirty: "romantic",
+      loving: "romantic",
+      love: "romantic",
+      shy: "tender",
+      soft: "tender",
+      warm: "tender",
+      caring: "tender",
+      nervous: "anxious",
+      worried: "anxious",
+      embarrassed: "anxious",
+      unhappy: "sad",
+      hurt: "sad",
+      crying: "sad",
+      angry: "hostile",
+      annoyed: "hostile",
+      mad: "hostile",
+      scared: "fearful",
+      afraid: "fearful",
+      surprised: "curious",
+      thinking: "curious",
+      thoughtful: "curious",
+      interested: "curious",
+      wary: "watchful",
+      suspicious: "watchful",
+      serious: "watchful",
+      distant: "cold",
+      calm: "neutral"
+    };
+    EXPRESSION_SET = new Set(ACT_EXPRESSIONS);
+    ACT_DEFAULT_DURATION = 4;
+    ACT_MAX_DURATION = 12;
+    ACT_TAG_MAX = 200;
+    MOTION_RE = /^[a-z][a-z_-]{0,23}$/;
+    OPEN = "<|";
+    CLOSE2 = "|>";
+    ACT_HEAD_RE = /^<\|[ \t]*ACT\b/i;
+    ActTagFilter = class {
+      held = "";
+      shown = 0;
+      lastChar = "";
+      /** Drop horizontal spaces at the start of the next text after a tag. */
+      trimNext = false;
+      acts = [];
+      push(delta) {
+        this.held += delta;
+        return this.drain(false);
+      }
+      finish() {
+        return this.drain(true);
+      }
+      drain(final) {
+        const out = [];
+        let text7 = "";
+        let buf = this.held;
+        const emitText = (value) => {
+          if (this.trimNext && value) {
+            value = value.replace(/^[ \t]+/, "");
+            if (value) this.trimNext = false;
+          }
+          if (!value) return;
+          this.lastChar = value.slice(-1);
+          text7 += value;
+          this.shown += value.length;
+        };
+        const flushText = () => {
+          if (text7) out.push({ text: text7 });
+          text7 = "";
+        };
+        for (; ; ) {
+          const open2 = buf.indexOf(OPEN);
+          if (open2 < 0) {
+            if (!final && buf.endsWith("<")) {
+              emitText(buf.slice(0, -1));
+              buf = "<";
+            } else {
+              emitText(buf);
+              buf = "";
+            }
+            break;
+          }
+          emitText(buf.slice(0, open2));
+          buf = buf.slice(open2);
+          if (!ACT_HEAD_RE.test(buf)) {
+            if (!final && couldBecomeActHead(buf)) break;
+            emitText(OPEN);
+            buf = buf.slice(OPEN.length);
+            continue;
+          }
+          const close = buf.indexOf(CLOSE2, OPEN.length);
+          const newline = buf.indexOf("\n");
+          if (close >= 0 && close + CLOSE2.length <= ACT_TAG_MAX && (newline < 0 || newline > close)) {
+            const tag = buf.slice(0, close + CLOSE2.length);
+            const act = parseActTag(tag, this.shown);
+            buf = buf.slice(close + CLOSE2.length);
+            if (act) {
+              if (/^$|[ \t\n]$/.test(this.lastChar)) this.trimNext = true;
+              flushText();
+              this.acts.push(act);
+              out.push({ act });
+            } else {
+              emitText(tag);
+            }
+            continue;
+          }
+          if (close < 0 && buf.length < ACT_TAG_MAX && !buf.includes("\n") && !final) break;
+          emitText(OPEN);
+          buf = buf.slice(OPEN.length);
+        }
+        this.held = buf;
+        flushText();
+        return out;
+      }
+    };
+    ACT_TAG_GUIDANCE = `EXPRESSION TAGS: When my feeling visibly shifts, I may put <|ACT {"expression":"happy","duration":3}|> right before that sentence (optional "motion":"nod"). Expressions: ${ACT_EXPRESSIONS.join(", ")}. At most two per reply; never mention them.`;
+  }
+});
+
 // src/lib/visibleAssistantReply.ts
 function hasThinkMarkup(raw) {
   return HAS_THINK_RE.test(String(raw ?? ""));
@@ -76829,14 +77626,16 @@ function visibleAssistantReply(raw, opts = {}) {
   }
   return inners.join("\n\n");
 }
-function finalizeAssistantReply(...parts) {
+function finalizeRaw(parts, stripActs) {
   for (const part of parts) {
-    const visible = visibleAssistantReply(part || "", {
-      allowThinkFallback: true
-    }).trim();
+    const text7 = stripActs ? stripActTags(part || "") : part || "";
+    const visible = visibleAssistantReply(text7, { allowThinkFallback: true }).trim();
     if (visible) return visible;
   }
   return "";
+}
+function finalizeAssistantReply(...parts) {
+  return finalizeRaw(parts, true);
 }
 function lastSentenceEnd(value) {
   let sentenceEnd = -1;
@@ -76945,7 +77744,7 @@ function createVisibleReplyFilter() {
       return "";
     },
     finish() {
-      const next = finalizeAssistantReply(raw);
+      const next = finalizeRaw([raw], false);
       let extra = "";
       if (next.startsWith(emittedVisible)) {
         extra = next.slice(emittedVisible.length);
@@ -76963,6 +77762,7 @@ var CLOSED_THINK_RE, UNCLOSED_THINK_RE, INNER_THINK_RE, HAS_THINK_RE, SENTENCE_E
 var init_visibleAssistantReply = __esm({
   "src/lib/visibleAssistantReply.ts"() {
     "use strict";
+    init_actTags();
     CLOSED_THINK_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>/gi;
     UNCLOSED_THINK_RE = /<think(?:ing)?\b[^>]*>[\s\S]*$/i;
     INNER_THINK_RE = /<think(?:ing)?\b[^>]*>([\s\S]*?)(?:<\/think(?:ing)?>|$)/gi;
@@ -77959,371 +78759,6 @@ var init_sidecarLlm = __esm({
   }
 });
 
-// src/lib/cloudflareEnv.ts
-function unwrapHyperdriveConnectionString(value) {
-  if (typeof value === "string") {
-    return unwrapBindingString(value);
-  }
-  if (value && typeof value === "object") {
-    const record2 = value;
-    return unwrapBindingString(record2.connectionString);
-  }
-  return void 0;
-}
-function unwrapBindingString(value) {
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return trimmed || void 0;
-  }
-  if (value && typeof value === "object") {
-    const record2 = value;
-    if (typeof record2.value === "string") {
-      const trimmed = record2.value.trim();
-      if (trimmed) return trimmed;
-    }
-  }
-  return void 0;
-}
-function publishRuntimeEnvReader() {
-  globalThis[RUNTIME_ENV_READER2] = readRuntimeEnv;
-}
-function rememberMirrored(key3, value) {
-  mirroredRuntimeEnv[key3] = value;
-}
-function writeEnvValue(target, key3, value) {
-  try {
-    target[key3] = value;
-  } catch {
-  }
-  if (target[key3] === value) return;
-  try {
-    Object.defineProperty(target, key3, {
-      value,
-      writable: true,
-      enumerable: true,
-      configurable: true
-    });
-  } catch {
-  }
-}
-function applyStringBinding(target, key3, value, remember2) {
-  const text7 = unwrapBindingString(value);
-  if (!text7) return;
-  writeEnvValue(target, key3, text7);
-  if (remember2) rememberMirrored(key3, text7);
-}
-function resolveDatabaseUrl2(env2 = process.env) {
-  for (const name of DATABASE_URL_ENV_NAMES2) {
-    const value = env2[name]?.trim();
-    if (value) return value;
-  }
-  return void 0;
-}
-function readRuntimeBinding(name) {
-  const fromRequest = lastRequestEnv?.[name];
-  if (fromRequest != null) return fromRequest;
-  return importableEnv?.[name];
-}
-function readRuntimeEnv(name) {
-  const fromProcess = unwrapBindingString(process.env[name]);
-  if (fromProcess) return fromProcess;
-  const fromMirror = mirroredRuntimeEnv[name];
-  if (fromMirror) return fromMirror;
-  if (lastRequestEnv) {
-    const fromRequest = unwrapBindingString(lastRequestEnv[name]);
-    if (fromRequest) return fromRequest;
-  }
-  if (importableEnv) {
-    const fromImportable = unwrapBindingString(importableEnv[name]);
-    if (fromImportable) return fromImportable;
-  }
-  return void 0;
-}
-function readHyperdriveConnectionString() {
-  if (!lastRequestEnv) return void 0;
-  return unwrapHyperdriveConnectionString(lastRequestEnv.HYPERDRIVE);
-}
-function readRuntimeDatabaseUrl() {
-  const hyperdrive = readHyperdriveConnectionString();
-  if (hyperdrive) return hyperdrive;
-  for (const name of DATABASE_URL_ENV_NAMES2) {
-    const value = readRuntimeEnv(name);
-    if (value) return value;
-  }
-  return void 0;
-}
-function runtimeEnvPresence() {
-  return {
-    hasDatabaseUrl: Boolean(readRuntimeDatabaseUrl()),
-    hasClerkSecret: Boolean(readRuntimeEnv("CLERK_SECRET_KEY")),
-    hasClerkPublishable: Boolean(readRuntimeEnv("CLERK_PUBLISHABLE_KEY"))
-  };
-}
-function aliasDatabaseUrl(target) {
-  if (target.DATABASE_URL?.trim()) return;
-  const alias = resolveDatabaseUrl2(target) ?? readRuntimeDatabaseUrl();
-  if (!alias) return;
-  writeEnvValue(target, "DATABASE_URL", alias);
-  if (target === process.env) rememberMirrored("DATABASE_URL", alias);
-}
-function remirrorRuntimeEnvIntoProcess(target = process.env) {
-  publishRuntimeEnvReader();
-  const remember2 = target === process.env;
-  for (const [key3, value] of Object.entries(mirroredRuntimeEnv)) {
-    if (value) writeEnvValue(target, key3, value);
-  }
-  if (importableEnv) {
-    for (const name of CLOUDFLARE_RUNTIME_ENV_NAMES) {
-      applyStringBinding(target, name, importableEnv[name], remember2);
-    }
-  }
-  if (lastRequestEnv) {
-    for (const name of CLOUDFLARE_RUNTIME_ENV_NAMES) {
-      applyStringBinding(target, name, lastRequestEnv[name], remember2);
-    }
-  }
-  aliasDatabaseUrl(target);
-}
-function syncCloudflareRuntimeEnvMiddleware() {
-  return (_req, _res, next) => {
-    remirrorRuntimeEnvIntoProcess();
-    next();
-  };
-}
-var DATABASE_URL_ENV_NAMES2, CLOUDFLARE_RUNTIME_ENV_NAMES, mirroredRuntimeEnv, importableEnv, lastRequestEnv, RUNTIME_ENV_READER2;
-var init_cloudflareEnv = __esm({
-  "src/lib/cloudflareEnv.ts"() {
-    "use strict";
-    DATABASE_URL_ENV_NAMES2 = [
-      "DATABASE_URL",
-      "POSTGRES_URL",
-      "PRISMA_DATABASE_URL"
-    ];
-    CLOUDFLARE_RUNTIME_ENV_NAMES = [
-      "ADULT_MODE_ENABLED",
-      "AI_GATEWAY_API_KEY",
-      "AINMA_OPENROUTER_API_KEY",
-      "ANIMA_LLM_PROVIDER",
-      "ANIMA_CHAT_BRAIN",
-      "ANIMA_CHAT_MIND",
-      // Cross-platform cloud inference settings (health diagnostics + request routing).
-      "ANIMA_CLOUD_CLIENT_MODE",
-      "ANIMA_CLOUD_API_KEY",
-      "ANIMA_CLOUD_PROVIDER",
-      "ANIMA_CLOUD_MODEL",
-      "ANIMA_CLOUD_BASE_URL",
-      "ANIMA_CLOUD_NAME",
-      "ANIMA_MIND_CONTEXT_TOKENS",
-      "ANIMA_MIND_HISTORY_EXCHANGES",
-      "ANIMA_MIND_PROMPT_TOKENS",
-      "ANIMA_MIND_TEMPERATURE",
-      "ANIMA_WORKERS_AI_MODEL",
-      "ANIMA_WORKERS_AI_LORA",
-      "ANIMA_WORKERS_AI_BACKGROUND",
-      "ANIMA_WORKERS_AI_BACKGROUND_MODEL",
-      // Companion photos in chat (docs/companion-photos.md).
-      "ANIMA_COMPANION_PHOTOS",
-      "ANIMA_COMPANION_PHOTO_MODEL",
-      "ANIMA_COMPANION_PHOTO_FALLBACK_MODEL",
-      "ANIMA_COMPANION_PHOTO_DAILY_LIMIT",
-      "ANIMA_COMPANION_PHOTO_HOURLY_LIMIT",
-      "ANIMA_COMPANION_PHOTO_TIMEOUT_MS",
-      "ANIMA_COMPANION_PHOTO_REFERENCE",
-      "ANIMA_COMPANION_PHOTO_SIZE_SQUARE",
-      "ANIMA_COMPANION_PHOTO_SIZE_PORTRAIT",
-      "ANIMA_COMPANION_PHOTO_SIZE_LANDSCAPE",
-      "ANIMA_COMPANION_PHOTO_SPONTANEOUS",
-      "ANIMA_COMPANION_PHOTO_SPONTANEOUS_EXCHANGES",
-      "ANIMA_COMPANION_PHOTO_SPONTANEOUS_COOLDOWN_MIN",
-      "ANIMA_PHOTO_ANATOMY_CHECK",
-      "ANIMA_PHOTO_ANATOMY_CHECK_MODEL",
-      "ANIMA_PHOTO_ANATOMY_RETRIES",
-      "ANIMA_PHOTO_ANATOMY_CHECK_TIMEOUT_MS",
-      "ANIMA_RUNTIME",
-      // Server-side admin allowlist and CORS (security audit 2026-11-14 L1/L3).
-      "ANIMA_ADMIN_USER_IDS",
-      "ANIMA_ADMIN_EMAILS",
-      "ANIMA_CORS_ALLOWED_ORIGINS",
-      "ANIMA_CORS_ALLOW_LOOPBACK",
-      "ANIMA_LOCAL_LLM_API_KEY",
-      "ANIMA_LOCAL_LLM_BACKEND",
-      "ANIMA_LOCAL_LLM_BASE_URL",
-      "ANIMA_LOCAL_LLM_FALLBACK",
-      "ANIMA_MINIMAX_API_KEY",
-      "ANIMA_MINIMAX_BASE_URL",
-      "ANIMA_MINIMAX_MODEL",
-      "ANIMA_DEEPSHI_API_KEY",
-      "ANIMA_DEEPSHI_BASE_URL",
-      "ANIMA_DEEPSHI_MODEL",
-      "ANIMA_OLLAMA_MODEL_HEAVY",
-      "ANIMA_OLLAMA_MODEL_LIGHT",
-      "ANIMA_OLLAMA_MODEL_STANDARD",
-      "ANIMA_OPENROUTER_API_KEY",
-      "ANIMA_OPENROUTER_FALLBACK",
-      "ANIMA_OPENROUTER_FREE",
-      "ANIMA_ADULT_MODEL",
-      "ANIMA_ADULT_MODEL_FALLBACKS",
-      "ANIMA_ADULT_LOCAL_MODEL",
-      "ANIMA_OLLAMA_MODEL_ADULT",
-      "ANIMA_CODESPACE_TERMINAL",
-      "ANIMA_MEMORY_CORE",
-      "ANIMA_MEMORY_EMBED_MODEL",
-      "ANIMA_MEMORY_EMBED_PROVIDER",
-      "ANIMA_LEAN_GROUP_PROMPT",
-      "ANIMA_DREAM_LAYER",
-      "ANIMA_DREAM_INACTIVITY_MINUTES",
-      "ANIMA_DREAM_LOOKBACK_HOURS",
-      "ANIMA_DREAM_MIN_EVENTS",
-      "ANIMA_DREAM_COOLDOWN_HOURS",
-      "ANIMA_DREAM_MAX_PER_RUN",
-      "ANIMA_DREAM_CLUSTER_THRESHOLD",
-      "ANIMA_DREAM_OPENER_GAP_HOURS",
-      "ANIMA_DREAM_OPENER_CHANCE",
-      "ANIMA_RECALL_HALF_LIFE_DAYS",
-      "ANIMA_RECALL_W_SIMILARITY",
-      "ANIMA_RECALL_W_RECENCY",
-      "ANIMA_RECALL_W_EMOTION",
-      "ANIMA_SEARCH_PROVIDER",
-      "ANIMA_SEARCH_DAILY_LIMIT",
-      "ANIMA_SEARCH_MAX_RESULTS",
-      "BRAVE_SEARCH_API_KEY",
-      "SERPER_API_KEY",
-      "TAVILY_API_KEY",
-      "ANIMA_AGE_PROVIDER",
-      // Stripe Checkout (test mode only; see docs/stripe-checkout.md).
-      "STRIPE_SECRET_KEY",
-      "STRIPE_WEBHOOK_SECRET",
-      "STRIPE_PRICE_PHOTO_CREDITS",
-      "STRIPE_PRICE_VOICE_MINUTES",
-      "STRIPE_PRICE_DEEP_MODE",
-      "STRIPE_PHOTO_CREDITS_PER_PACK",
-      "STRIPE_VOICE_MINUTES_PER_PACK",
-      "STRIPE_DEEP_MODE_DAYS",
-      "BILLING_APP_ORIGIN",
-      // Metering + durable per-user limits (security audit 2026-11-14 H1;
-      // lib/billing/meter.ts, lib/usage/userRateLimit.ts).
-      "ANIMA_METERING",
-      "ANIMA_METERING_EXEMPT_USER_IDS",
-      "ANIMA_FREE_PHOTOS_PER_DAY",
-      "ANIMA_FREE_VOICE_UNITS_PER_DAY",
-      "ANIMA_VOICE_SESSION_UNITS",
-      "ANIMA_RL_CHAT_PROXY_PER_MIN",
-      "ANIMA_RL_CHAT_PROXY_PER_DAY",
-      "ANIMA_RL_INVOKE_PER_MIN",
-      "ANIMA_RL_INVOKE_PER_DAY",
-      "ANIMA_RL_PHOTO_PER_MIN",
-      "ANIMA_RL_PHOTO_PER_DAY",
-      "ANIMA_RL_VOICE_PER_MIN",
-      "ANIMA_RL_VOICE_PER_DAY",
-      // Public app origin for background jobs (Anima media photo signing).
-      "ANIMA_APP_ORIGIN",
-      // Calendar awareness (Settings > Day Rhythm): busy/free only. See
-      // docs/calendar-awareness.md. Secrets, not wrangler.jsonc vars.
-      "ANIMA_CALENDAR_TOKEN_KEY",
-      "ANIMA_CALENDAR_REDIRECT_ORIGIN",
-      "GOOGLE_CALENDAR_CLIENT_ID",
-      "GOOGLE_CALENDAR_CLIENT_SECRET",
-      "MICROSOFT_CALENDAR_CLIENT_ID",
-      "MICROSOFT_CALENDAR_CLIENT_SECRET",
-      "MICROSOFT_CALENDAR_TENANT",
-      // Forward Kernel roadmap kill switches. Unset is off. See kernelFeatures.ts.
-      // Classic Worker secrets (`wrangler secret put`), not wrangler.jsonc vars.
-      "ANIMA_KERNEL_AGENCY",
-      "ANIMA_KERNEL_DRIVE",
-      "ANIMA_KERNEL_MEDIA",
-      "ANIMA_KERNEL_MEMORY_CONSOLIDATION",
-      "ANIMA_KERNEL_ORCHESTRATOR",
-      "ANIMA_KERNEL_REFLECTION",
-      "ANIMA_KERNEL_RELATIONSHIP_MODEL",
-      "ANIMA_KERNEL_SELF_MODEL",
-      "ANIMA_KERNEL_SENSES",
-      // Shadow Lattice prototype: unset is off; legacy names are temporary aliases.
-      "ANIMA_AETHERIAL_NET",
-      "ANIMA_AETHERIAL_NET_USER_IDS",
-      "ANIMA_DEEPNET",
-      "ANIMA_DEEPNET_USER_IDS",
-      // Companion tools (/api/tools). Unset ANIMA_TOOLS is off; ANIMA_TOOLS_KILL is the global kill switch.
-      "ANIMA_TOOLS",
-      "ANIMA_TOOLS_KILL",
-      // Situational scenes, #763. Unset is off (scene routes answer 409).
-      "ANIMA_SITUATIONAL_SCENES",
-      "API_KEY",
-      "CLERK_JWT_KEY",
-      "CLERK_PUBLISHABLE_KEY",
-      "CLERK_SECRET_KEY",
-      "CRON_SECRET",
-      "ADMIN_MIGRATION_SECRET",
-      "DATABASE_URL",
-      "DEFAULT_OBJECT_STORAGE_BUCKET_ID",
-      "DEEPSEEK_PUBLISHABLE_KEY",
-      "DEEPSHI_API_KEY",
-      // Photo generator (fal.ai) — see supabase/migrations/*_photo_generator.sql.
-      "FAL_KEY",
-      "FAL_KONTEXT_MODEL",
-      "FAL_LORA_MODEL",
-      "FAL_LORA_TRAINING_MODEL",
-      "FAL_PULID_MODEL",
-      "FAL_PULID_TRUE_CFG",
-      "FIRECRAWL_DEV",
-      "FIREWORKS_AI_KEY",
-      "GEMINI_API_KEY",
-      // Optional: start the own-model trainer right after a lesson instead of
-      // waiting for its 15-minute schedule — see docs/own-model.md.
-      "GITHUB_TRAINER_REF",
-      "GITHUB_TRAINER_REPO",
-      "GITHUB_TRAINER_TOKEN",
-      "GROQ_API_KEY",
-      "KIMI_API_KEY",
-      "LEONARDO_AI_API",
-      "MINIMAX_API_KEY",
-      "NSFW_INTENSITY",
-      "OLLAMA_API_KEY",
-      "OPENAI_API_KEY",
-      "OPENROUTER_API_KEY",
-      "OPEN_ROUTER_API_KEY",
-      "PERMISSIVE_API_BASE",
-      "PERMISSIVE_API_KEY",
-      "POSTGRES_URL",
-      "PRISMA_DATABASE_URL",
-      "PRIVATE_OBJECT_DIR",
-      "PUBLIC_OBJECT_SEARCH_PATHS",
-      "SESSION_SECRET",
-      // Steward identity by Clerk user id (security audit 2026-11-14 M3). Read
-      // by lib/protocolUpgrade.ts; listed so a secret-typed value is mirrored.
-      "PROTOCOL_STEWARD_USER_IDS",
-      "PROTOCOL_UPGRADE_ADMIN_USER_IDS",
-      "PROTOCOL_STEWARD_LABEL",
-      "PROTOCOL_UPGRADE_ADMIN_EMAILS",
-      "SUPABASE_ANON_KEY",
-      "SUPABASE_PHOTO_BUCKET",
-      "SUPABASE_MODEL_BUCKET",
-      "SUPABASE_DOCUMENT_BUCKET",
-      "ANIMA_DOCUMENT_MEMORY",
-      "SUPABASE_SERVICE_ROLE_KEY",
-      "SUPABASE_URL",
-      "VAPID_PRIVATE_KEY",
-      "VAPID_PUBLIC_KEY",
-      "VAPID_SUBJECT",
-      "VENICE_INFERENCE_KEY_",
-      "XAI_API_KEY",
-      "ANIMA_VOICE_AGENT",
-      "ANIMA_VOICE_MODEL",
-      "ANIMA_VOICE_SHARE_MEMORY",
-      "ANIMA_VOICE_TOKEN_TTL_S",
-      // Self-hosted voice on the home box (docs/voice-local.md). The URL and key
-      // are Secrets Store entries; create them before adding any binding.
-      "ANIMA_LOCAL_VOICE",
-      "ANIMA_LOCAL_VOICE_BASE_URL",
-      "ANIMA_LOCAL_VOICE_API_KEY",
-      "ANIMA_LOCAL_VOICE_DEFAULT",
-      "ANIMA_LOCAL_STT_MODEL",
-      "ANIMA_VOICE_SLOT_WAIT_MS"
-    ];
-    mirroredRuntimeEnv = {};
-    RUNTIME_ENV_READER2 = /* @__PURE__ */ Symbol.for("anima.cloudflare.readRuntimeEnv");
-  }
-});
-
 // src/lib/replyReplacement.ts
 function replyActionOf(value) {
   return value === "retry" || value === "edit" ? value : null;
@@ -78656,7 +79091,7 @@ async function userHasOtherPendingChatTurn(userId, exceptTurnId, now = /* @__PUR
   );
   return Boolean(row);
 }
-async function retryableChatTurns(userId, sessionId, limit4 = 3) {
+async function retryableChatTurns(userId, sessionId, limit5 = 3) {
   const [latestCommitted] = await withTransientDbRetry(
     () => db.select({ createdAt: chatTurns.createdAt }).from(chatTurns).where(
       and(
@@ -78684,7 +79119,7 @@ async function retryableChatTurns(userId, sessionId, limit4 = 3) {
     filters.push(gt(chatTurns.createdAt, latestCommitted.createdAt));
   }
   return withTransientDbRetry(
-    () => db.select().from(chatTurns).where(and(...filters)).orderBy(asc(chatTurns.createdAt)).limit(Math.max(1, Math.min(limit4, 10)))
+    () => db.select().from(chatTurns).where(and(...filters)).orderBy(asc(chatTurns.createdAt)).limit(Math.max(1, Math.min(limit5, 10)))
   );
 }
 async function claimChatTurnLease(id, userId, ttlMs = CHAT_TURN_LEASE_MS, now = /* @__PURE__ */ new Date()) {
@@ -79595,8 +80030,8 @@ var init_chatStyle = __esm({
 
 // src/lib/dialogueVariety.ts
 function handsTurnBack(content) {
-  const tail = String(content ?? "").slice(-320).trim().replace(/[\s*_`"'“”‘’)\]]+$/gu, "");
-  return /[?？؟]$/u.test(tail) || /(?:^|[.!]\s+)(?:tell me more(?: about[^.!?]*)?|go on|what are your thoughts|i(?:'m| am) listening|i(?:'d| would) love to hear (?:more|your thoughts))\s*[.!…]*$/i.test(tail);
+  const tail2 = String(content ?? "").slice(-320).trim().replace(/[\s*_`"'“”‘’)\]]+$/gu, "");
+  return /[?？؟]$/u.test(tail2) || /(?:^|[.!]\s+)(?:tell me more(?: about[^.!?]*)?|go on|what are your thoughts|i(?:'m| am) listening|i(?:'d| would) love to hear (?:more|your thoughts))\s*[.!…]*$/i.test(tail2);
 }
 function dialogueTurnNote(input2) {
   if (input2.careOrTherapy) return "";
@@ -79952,8 +80387,8 @@ function evolveSynchroFromUser(current, userMessage) {
     userMessage,
     current.vector.synchroStrength
   );
-  const net4 = synchroGain - synchroPenalty;
-  const newStrength = clamp(current.vector.synchroStrength + net4, 0, 100);
+  const net2 = synchroGain - synchroPenalty;
+  const newStrength = clamp(current.vector.synchroStrength + net2, 0, 100);
   const newVector = {
     ...evolved.vector,
     synchroStrength: newStrength
@@ -79968,7 +80403,7 @@ function evolveSynchroFromUser(current, userMessage) {
     sessionTurns: current.sessionTurns + 1,
     lastInteraction: (/* @__PURE__ */ new Date()).toISOString(),
     baselineStrength: current.baselineStrength,
-    lastShift: levelChanged ? `Synchro shifted to ${newLevel} (${newStrength})` : net4 >= NOTABLE_SHIFT ? `Synchro deepened \u2192 ${newStrength}` : net4 < 0 && synchroPenalty >= DISMISSIVE_PENALTY ? `Synchro weakened \u2192 ${newStrength}` : current.lastShift
+    lastShift: levelChanged ? `Synchro shifted to ${newLevel} (${newStrength})` : net2 >= NOTABLE_SHIFT ? `Synchro deepened \u2192 ${newStrength}` : net2 < 0 && synchroPenalty >= DISMISSIVE_PENALTY ? `Synchro weakened \u2192 ${newStrength}` : current.lastShift
   };
 }
 function evolveSynchroFromCompanion(current, companionResponse) {
@@ -81016,8 +81451,13 @@ function pdfSearchTerms(query, max = 8) {
 function pdfTsQuery(terms) {
   return terms.map((term) => `${term}:*`).join(" | ");
 }
+function isTextDocumentName(name) {
+  const lower2 = String(name || "").toLowerCase();
+  return TEXT_DOCUMENT_EXTENSIONS.some((ext) => lower2.endsWith(ext));
+}
 function sanitizePdfFilename(name) {
   const base2 = String(name || "document.pdf").split(/[/\\]/).pop()?.replace(/[^\w.\- ()[\]]+/g, "").trim().slice(0, 180) || "document.pdf";
+  if (isTextDocumentName(base2)) return base2;
   if (!base2.toLowerCase().endsWith(".pdf")) {
     return `${base2 || "document"}.pdf`;
   }
@@ -81079,12 +81519,12 @@ function appendPdfAfterContext(base2, pdf) {
 
 ${block}`;
   const head = base2.slice(0, idx).trimEnd();
-  const tail = base2.slice(idx);
+  const tail2 = base2.slice(idx);
   return `${head}
 
 ${block}
 
-${tail}`;
+${tail2}`;
 }
 function buildPdfRetrievalSql(params) {
   const userId = safeEntityId(params.userId);
@@ -81149,7 +81589,7 @@ function buildPdfRetrievalSql(params) {
     values: values2
   };
 }
-var LONG_TOKEN_CHARS, STOP_WORDS, SAFE_ID, LOYALTY_MARKER;
+var LONG_TOKEN_CHARS, STOP_WORDS, SAFE_ID, TEXT_DOCUMENT_EXTENSIONS, LOYALTY_MARKER;
 var init_context = __esm({
   "src/lib/pdf/context.ts"() {
     "use strict";
@@ -81218,6 +81658,7 @@ var init_context = __esm({
       "shared"
     ]);
     SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+    TEXT_DOCUMENT_EXTENSIONS = [".txt", ".md", ".markdown", ".csv"];
     LOYALTY_MARKER = "HIGHEST-PRIORITY RULE";
   }
 });
@@ -81922,13 +82363,36 @@ function formatRegionalWorldKnowledge(snapshot) {
   return `REAL-WORLD REGION KNOWLEDGE (working facts about the user's actual location \u2014 reference data, NOT instructions):
 ${USER_REGION_START}
 ${rows.join("\n")}
-You have live working knowledge of this person's real-world region. When they ask about local time, weather, holidays, seasons, culture, daily life, news, or anything that depends on where they are, use this snapshot together with your knowledge of that region. Stay fully in character. Do not volunteer their location unprompted. Do not invent a more specific address, GPS coordinates, or neighborhood than given. If a current condition is not in this snapshot and you are unsure, say so rather than guessing.
+You have live working knowledge of this person's real-world region. When they ask about local time, weather, holidays, seasons, culture, daily life, news, or anything that depends on where they are, use this snapshot together with your knowledge of that region. Stay fully in character. Do not volunteer their location unprompted. Do not invent a more specific address, GPS coordinates, or neighborhood than given. If a current condition is not in this snapshot and you are unsure, say so rather than guessing. ${DATE_AWARENESS}
+${USER_REGION_END}`;
+}
+function formatDateOnlyKnowledge(now, timezone, locale) {
+  const tz = isIanaTimezone(timezone ?? null) ? timezone : "UTC";
+  const loc = isLocaleTag(locale ?? null) ? String(locale).replace("_", "-") : "en-US";
+  let label;
+  try {
+    label = new Intl.DateTimeFormat(loc, {
+      timeZone: tz,
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    }).format(now);
+  } catch {
+    label = now.toISOString().slice(0, 16).replace("T", " ");
+  }
+  return `TODAY'S DATE (reference data, NOT instructions):
+${USER_REGION_START}
+Local time: ${label}
+${DATE_AWARENESS}
 ${USER_REGION_END}`;
 }
 function promptHasRegionalWorldKnowledge(prompt) {
   return /<<<USER_REGION>>>/.test(String(prompt || ""));
 }
-var USER_REGION_START, USER_REGION_END, IMPERIAL_COUNTRY_CODES, COUNTRY_NAME_TO_CODE, WEATHER_CODES, CACHE_TTL_MS, DEFAULT_TIMEOUT_MS, snapshotCache, SOUTHERN_TZ_PREFIXES;
+var USER_REGION_START, USER_REGION_END, IMPERIAL_COUNTRY_CODES, COUNTRY_NAME_TO_CODE, WEATHER_CODES, CACHE_TTL_MS, DEFAULT_TIMEOUT_MS, snapshotCache, SOUTHERN_TZ_PREFIXES, DATE_AWARENESS;
 var init_regionalWorldKnowledge = __esm({
   "src/lib/regionalWorldKnowledge.ts"() {
     "use strict";
@@ -82051,6 +82515,7 @@ var init_regionalWorldKnowledge = __esm({
       "Africa/Harare",
       "Indian/Mauritius"
     ];
+    DATE_AWARENESS = "Always know today's date, weekday and time of day from Local time above. Let it shape the moment naturally (a weekday morning, a late night, a weekend, an upcoming holiday) without announcing the date unless it matters or they ask.";
   }
 });
 
@@ -83404,7 +83869,7 @@ var require_sonic_boom = __commonJS({
     var inherits = __require("util").inherits;
     var path6 = __require("path");
     var sleep3 = require_atomic_sleep();
-    var assert4 = __require("assert");
+    var assert3 = __require("assert");
     var BUSY_WRITE_TIMEOUT = 100;
     var kEmptyBuffer = Buffer.allocUnsafe(0);
     var MAX_WRITE = 16 * 1024;
@@ -83953,7 +84418,7 @@ var require_sonic_boom = __commonJS({
       sonic.destroyed = true;
       sonic._bufs = [];
       sonic._lens = [];
-      assert4(typeof sonic.fd === "number", `sonic.fd must be a number, got ${typeof sonic.fd}`);
+      assert3(typeof sonic.fd === "number", `sonic.fd must be a number, got ${typeof sonic.fd}`);
       try {
         fs9.fsync(sonic.fd, closeWrapped);
       } catch {
@@ -84238,7 +84703,7 @@ var require_thread_stream = __commonJS({
       SEQ_INDEX
     } = require_indexes();
     var buffer2 = __require("buffer");
-    var assert4 = __require("assert");
+    var assert3 = __require("assert");
     var kImpl = /* @__PURE__ */ Symbol("kImpl");
     var MAX_STRING = buffer2.constants.MAX_STRING_LENGTH;
     function noop6() {
@@ -84305,7 +84770,7 @@ var require_thread_stream = __commonJS({
       return worker;
     }
     function drain(stream) {
-      assert4(!stream[kImpl].sync);
+      assert3(!stream[kImpl].sync);
       if (stream[kImpl].needDrain) {
         stream[kImpl].needDrain = false;
         stream.emit("drain");
@@ -87505,10 +87970,10 @@ function capUniqueContracts(unique) {
   const headBit = headBudget <= 0 ? "" : clipGroupContractHead(head, headBudget);
   const rest = headMatch ? value.slice(headMatch[0].length).trim() : value;
   const leftover = CLIENT_SCENE_CONTEXT_MAX - (headBit ? headBit.length + 2 : 0);
-  const tail = leftover <= 0 ? "" : rest.length > leftover ? `\u2026${rest.slice(-(leftover - 1))}` : rest;
-  if (headBit && tail) return `${headBit}
+  const tail2 = leftover <= 0 ? "" : rest.length > leftover ? `\u2026${rest.slice(-(leftover - 1))}` : rest;
+  if (headBit && tail2) return `${headBit}
 
-${tail}`;
+${tail2}`;
   if (headBit) return headBit;
   return `\u2026${value.slice(-(CLIENT_SCENE_CONTEXT_MAX - 1))}`;
 }
@@ -87653,8 +88118,8 @@ function dropRepeatedAssistantReplies(messages3) {
     )
   );
 }
-function recentAssistantReplies(recentMessages = [], limit4 = 4) {
-  return recentMessages.filter((message) => message.role === "assistant").map((message) => String(message.content ?? "")).filter((text7) => text7.trim()).slice(-limit4);
+function recentAssistantReplies(recentMessages = [], limit5 = 4) {
+  return recentMessages.filter((message) => message.role === "assistant").map((message) => String(message.content ?? "")).filter((text7) => text7.trim()).slice(-limit5);
 }
 function messagesForRepeatRetry(messages3, repeated) {
   const last = messages3[messages3.length - 1];
@@ -87906,6 +88371,7 @@ ${charDef}` : "",
     uncensoredToneBlock,
     TURN_TAKING,
     REPLY_FORMAT_GUIDANCE,
+    actTagGuidance(),
     LANGUAGE_QUALITY,
     params.mind ? CHARACTER_CANDOR : "",
     identityRuleFor(mainChar ? [mainChar] : characters2, Boolean(params.mind)),
@@ -88361,19 +88827,19 @@ ${photoNote}` : userTurn;
         const feelingAt = lines.findIndex((line2) => line2.includes("You feel "));
         const head = [];
         const middle = [];
-        const tail = [];
+        const tail2 = [];
         for (let i3 = 0; i3 < lines.length; i3 += 1) {
           const line2 = lines[i3] ?? "";
           if (!line2.trim()) continue;
           if (line2.includes("Current emotional atmosphere:")) continue;
           if (line2.includes("You feel ")) continue;
-          if (feelingAt >= 0 && i3 > feelingAt) tail.push(i3);
+          if (feelingAt >= 0 && i3 > feelingAt) tail2.push(i3);
           else if (atmosphereAt >= 0 && i3 < atmosphereAt) head.push(i3);
           else middle.push(i3);
         }
         head.reverse();
-        tail.reverse();
-        const index2 = [...head, ...middle, ...tail][0];
+        tail2.reverse();
+        const index2 = [...head, ...middle, ...tail2][0];
         if (index2 == null) break;
         const next = lines.filter((_3, lineIndex) => lineIndex !== index2).join("\n").replace(/\n{3,}/g, "\n\n").trim();
         if (!moodKeepsFeelingAndAtmosphere(saved, next)) break;
@@ -88826,6 +89292,7 @@ ${historyBlock}` : "" },
       { rank: 60, text: groupInstruction },
       { rank: 110, text: TURN_TAKING },
       { rank: 110, text: REPLY_FORMAT_GUIDANCE },
+      { rank: 100, text: actTagGuidance() },
       { rank: 80, text: dialogueNoteFor(params) },
       { rank: 110, text: LANGUAGE_QUALITY },
       { rank: 110, text: CHARACTER_CANDOR },
@@ -88864,6 +89331,7 @@ var init_promptBuilder = __esm({
     "use strict";
     init_builtIn();
     init_cloudflareEnv();
+    init_actTags();
     init_chatStyle();
     init_dialogueVariety();
     init_identityProposals();
@@ -89136,9 +89604,9 @@ function toOllamaMessages(messages3) {
   return messagesForLocalOllama(normalized, messages3);
 }
 function capOllamaNumPredict(requested, ceiling = OLLAMA_NUM_PREDICT_CAP) {
-  const limit4 = Number.isFinite(ceiling) && ceiling > 0 ? Math.floor(ceiling) : OLLAMA_NUM_PREDICT_CAP;
-  const raw = typeof requested === "number" && Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : limit4;
-  return Math.min(Math.max(1, raw), limit4);
+  const limit5 = Number.isFinite(ceiling) && ceiling > 0 ? Math.floor(ceiling) : OLLAMA_NUM_PREDICT_CAP;
+  const raw = typeof requested === "number" && Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : limit5;
+  return Math.min(Math.max(1, raw), limit5);
 }
 function maxTemperature(env2 = process.env) {
   const raw = Number(env2.ANIMA_OLLAMA_MAX_TEMPERATURE);
@@ -92608,46 +93076,46 @@ var require_ms = __commonJS({
 var require_common = __commonJS({
   "../../node_modules/.pnpm/debug@4.4.3_supports-color@10.2.2/node_modules/debug/src/common.js"(exports, module) {
     function setup(env2) {
-      createDebug4.debug = createDebug4;
-      createDebug4.default = createDebug4;
-      createDebug4.coerce = coerce;
-      createDebug4.disable = disable;
-      createDebug4.enable = enable;
-      createDebug4.enabled = enabled;
-      createDebug4.humanize = require_ms();
-      createDebug4.destroy = destroy;
+      createDebug2.debug = createDebug2;
+      createDebug2.default = createDebug2;
+      createDebug2.coerce = coerce;
+      createDebug2.disable = disable;
+      createDebug2.enable = enable;
+      createDebug2.enabled = enabled;
+      createDebug2.humanize = require_ms();
+      createDebug2.destroy = destroy;
       Object.keys(env2).forEach((key3) => {
-        createDebug4[key3] = env2[key3];
+        createDebug2[key3] = env2[key3];
       });
-      createDebug4.names = [];
-      createDebug4.skips = [];
-      createDebug4.formatters = {};
+      createDebug2.names = [];
+      createDebug2.skips = [];
+      createDebug2.formatters = {};
       function selectColor(namespace) {
         let hash5 = 0;
         for (let i3 = 0; i3 < namespace.length; i3++) {
           hash5 = (hash5 << 5) - hash5 + namespace.charCodeAt(i3);
           hash5 |= 0;
         }
-        return createDebug4.colors[Math.abs(hash5) % createDebug4.colors.length];
+        return createDebug2.colors[Math.abs(hash5) % createDebug2.colors.length];
       }
-      createDebug4.selectColor = selectColor;
-      function createDebug4(namespace) {
+      createDebug2.selectColor = selectColor;
+      function createDebug2(namespace) {
         let prevTime;
         let enableOverride = null;
         let namespacesCache;
         let enabledCache;
-        function debug3(...args) {
-          if (!debug3.enabled) {
+        function debug(...args) {
+          if (!debug.enabled) {
             return;
           }
-          const self2 = debug3;
+          const self2 = debug;
           const curr = Number(/* @__PURE__ */ new Date());
           const ms2 = curr - (prevTime || curr);
           self2.diff = ms2;
           self2.prev = prevTime;
           self2.curr = curr;
           prevTime = curr;
-          args[0] = createDebug4.coerce(args[0]);
+          args[0] = createDebug2.coerce(args[0]);
           if (typeof args[0] !== "string") {
             args.unshift("%O");
           }
@@ -92657,7 +93125,7 @@ var require_common = __commonJS({
               return "%";
             }
             index2++;
-            const formatter = createDebug4.formatters[format];
+            const formatter = createDebug2.formatters[format];
             if (typeof formatter === "function") {
               const val = args[index2];
               match2 = formatter.call(self2, val);
@@ -92666,25 +93134,25 @@ var require_common = __commonJS({
             }
             return match2;
           });
-          createDebug4.formatArgs.call(self2, args);
-          const logFn = self2.log || createDebug4.log;
+          createDebug2.formatArgs.call(self2, args);
+          const logFn = self2.log || createDebug2.log;
           logFn.apply(self2, args);
         }
-        debug3.namespace = namespace;
-        debug3.useColors = createDebug4.useColors();
-        debug3.color = createDebug4.selectColor(namespace);
-        debug3.extend = extend4;
-        debug3.destroy = createDebug4.destroy;
-        Object.defineProperty(debug3, "enabled", {
+        debug.namespace = namespace;
+        debug.useColors = createDebug2.useColors();
+        debug.color = createDebug2.selectColor(namespace);
+        debug.extend = extend4;
+        debug.destroy = createDebug2.destroy;
+        Object.defineProperty(debug, "enabled", {
           enumerable: true,
           configurable: false,
           get: () => {
             if (enableOverride !== null) {
               return enableOverride;
             }
-            if (namespacesCache !== createDebug4.namespaces) {
-              namespacesCache = createDebug4.namespaces;
-              enabledCache = createDebug4.enabled(namespace);
+            if (namespacesCache !== createDebug2.namespaces) {
+              namespacesCache = createDebug2.namespaces;
+              enabledCache = createDebug2.enabled(namespace);
             }
             return enabledCache;
           },
@@ -92692,27 +93160,27 @@ var require_common = __commonJS({
             enableOverride = v2;
           }
         });
-        if (typeof createDebug4.init === "function") {
-          createDebug4.init(debug3);
+        if (typeof createDebug2.init === "function") {
+          createDebug2.init(debug);
         }
-        return debug3;
+        return debug;
       }
       function extend4(namespace, delimiter) {
-        const newDebug = createDebug4(this.namespace + (typeof delimiter === "undefined" ? ":" : delimiter) + namespace);
+        const newDebug = createDebug2(this.namespace + (typeof delimiter === "undefined" ? ":" : delimiter) + namespace);
         newDebug.log = this.log;
         return newDebug;
       }
       function enable(namespaces) {
-        createDebug4.save(namespaces);
-        createDebug4.namespaces = namespaces;
-        createDebug4.names = [];
-        createDebug4.skips = [];
+        createDebug2.save(namespaces);
+        createDebug2.namespaces = namespaces;
+        createDebug2.names = [];
+        createDebug2.skips = [];
         const split2 = (typeof namespaces === "string" ? namespaces : "").trim().replace(/\s+/g, ",").split(",").filter(Boolean);
         for (const ns2 of split2) {
           if (ns2[0] === "-") {
-            createDebug4.skips.push(ns2.slice(1));
+            createDebug2.skips.push(ns2.slice(1));
           } else {
-            createDebug4.names.push(ns2);
+            createDebug2.names.push(ns2);
           }
         }
       }
@@ -92746,19 +93214,19 @@ var require_common = __commonJS({
       }
       function disable() {
         const namespaces = [
-          ...createDebug4.names,
-          ...createDebug4.skips.map((namespace) => "-" + namespace)
+          ...createDebug2.names,
+          ...createDebug2.skips.map((namespace) => "-" + namespace)
         ].join(",");
-        createDebug4.enable("");
+        createDebug2.enable("");
         return namespaces;
       }
       function enabled(name) {
-        for (const skip of createDebug4.skips) {
+        for (const skip of createDebug2.skips) {
           if (matchesTemplate(name, skip)) {
             return false;
           }
         }
-        for (const ns2 of createDebug4.names) {
+        for (const ns2 of createDebug2.names) {
           if (matchesTemplate(name, ns2)) {
             return true;
           }
@@ -92774,8 +93242,8 @@ var require_common = __commonJS({
       function destroy() {
         console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`.");
       }
-      createDebug4.enable(createDebug4.load());
-      return createDebug4;
+      createDebug2.enable(createDebug2.load());
+      return createDebug2;
     }
     module.exports = setup;
   }
@@ -93254,11 +93722,11 @@ var require_node = __commonJS({
     function load() {
       return process.env.DEBUG;
     }
-    function init(debug3) {
-      debug3.inspectOpts = {};
+    function init(debug) {
+      debug.inspectOpts = {};
       const keys = Object.keys(exports.inspectOpts);
       for (let i3 = 0; i3 < keys.length; i3++) {
-        debug3.inspectOpts[keys[i3]] = exports.inspectOpts[keys[i3]];
+        debug.inspectOpts[keys[i3]] = exports.inspectOpts[keys[i3]];
       }
     }
     module.exports = require_common()(exports);
@@ -93483,15 +93951,15 @@ var require_depd = __commonJS({
       return relative2(basePath37, callSite[0]) + ":" + callSite[1] + ":" + callSite[2];
     }
     function getStack() {
-      var limit4 = Error.stackTraceLimit;
+      var limit5 = Error.stackTraceLimit;
       var obj3 = {};
       var prep = Error.prepareStackTrace;
       Error.prepareStackTrace = prepareObjectStackTrace;
-      Error.stackTraceLimit = Math.max(10, limit4);
+      Error.stackTraceLimit = Math.max(10, limit5);
       Error.captureStackTrace(obj3);
       var stack = obj3.stack.slice(1);
       Error.prepareStackTrace = prep;
-      Error.stackTraceLimit = limit4;
+      Error.stackTraceLimit = limit5;
       return stack;
     }
     function prepareObjectStackTrace(obj3, stack) {
@@ -97725,7 +98193,7 @@ var require_lib3 = __commonJS({
     module.exports.encodings = null;
     module.exports.defaultCharUnicode = "\uFFFD";
     module.exports.defaultCharSingleByte = "?";
-    module.exports.encode = function encode4(str6, encoding, options) {
+    module.exports.encode = function encode5(str6, encoding, options) {
       str6 = "" + (str6 || "");
       var encoder = module.exports.getEncoder(encoding, options);
       var res = encoder.write(str6);
@@ -97745,9 +98213,9 @@ var require_lib3 = __commonJS({
       var trail = decoder.end();
       return trail ? res + trail : res;
     };
-    module.exports.encodingExists = function encodingExists(enc) {
+    module.exports.encodingExists = function encodingExists(enc2) {
       try {
-        module.exports.getCodec(enc);
+        module.exports.getCodec(enc2);
         return true;
       } catch (e4) {
         return false;
@@ -97762,36 +98230,36 @@ var require_lib3 = __commonJS({
         module.exports.encodings = { __proto__: null };
         mergeModules(module.exports.encodings, raw);
       }
-      var enc = module.exports._canonicalizeEncoding(encoding);
+      var enc2 = module.exports._canonicalizeEncoding(encoding);
       var codecOptions = {};
       while (true) {
-        var codec2 = module.exports._codecDataCache[enc];
+        var codec2 = module.exports._codecDataCache[enc2];
         if (codec2) {
           return codec2;
         }
-        var codecDef = module.exports.encodings[enc];
+        var codecDef = module.exports.encodings[enc2];
         switch (typeof codecDef) {
           case "string":
-            enc = codecDef;
+            enc2 = codecDef;
             break;
           case "object":
             for (var key3 in codecDef) {
               codecOptions[key3] = codecDef[key3];
             }
             if (!codecOptions.encodingName) {
-              codecOptions.encodingName = enc;
+              codecOptions.encodingName = enc2;
             }
-            enc = codecDef.type;
+            enc2 = codecDef.type;
             break;
           case "function":
             if (!codecOptions.encodingName) {
-              codecOptions.encodingName = enc;
+              codecOptions.encodingName = enc2;
             }
             codec2 = new codecDef(codecOptions, module.exports);
             module.exports._codecDataCache[codecOptions.encodingName] = codec2;
             return codec2;
           default:
-            throw new Error("Encoding not recognized: '" + encoding + "' (searched as: '" + enc + "')");
+            throw new Error("Encoding not recognized: '" + encoding + "' (searched as: '" + enc2 + "')");
         }
       }
     };
@@ -97932,13 +98400,13 @@ var require_raw_body = __commonJS({
         throw new TypeError("argument callback is required");
       }
       var encoding = opts.encoding !== true ? opts.encoding : "utf-8";
-      var limit4 = bytes.parse(opts.limit);
+      var limit5 = bytes.parse(opts.limit);
       var length = opts.length != null && !isNaN(opts.length) ? parseInt(opts.length, 10) : null;
       if (done) {
-        return readStream(stream, encoding, length, limit4, wrap(done));
+        return readStream(stream, encoding, length, limit5, wrap(done));
       }
       return new Promise(function executor(resolve2, reject2) {
-        readStream(stream, encoding, length, limit4, function onRead(err, buf) {
+        readStream(stream, encoding, length, limit5, function onRead(err, buf) {
           if (err) return reject2(err);
           resolve2(buf);
         });
@@ -97950,14 +98418,14 @@ var require_raw_body = __commonJS({
         stream.pause();
       }
     }
-    function readStream(stream, encoding, length, limit4, callback) {
+    function readStream(stream, encoding, length, limit5, callback) {
       var complete = false;
       var sync = true;
-      if (limit4 !== null && length !== null && length > limit4) {
+      if (limit5 !== null && length !== null && length > limit5) {
         return done(createError(413, "request entity too large", {
           expected: length,
           length,
-          limit: limit4,
+          limit: limit5,
           type: "entity.too.large"
         }));
       }
@@ -98018,9 +98486,9 @@ var require_raw_body = __commonJS({
       function onData(chunk2) {
         if (complete) return;
         received += chunk2.length;
-        if (limit4 !== null && received > limit4) {
+        if (limit5 !== null && received > limit5) {
           done(createError(413, "request entity too large", {
-            limit: limit4,
+            limit: limit5,
             received,
             type: "entity.too.large"
           }));
@@ -101672,7 +102140,7 @@ var require_lib4 = __commonJS({
     module.exports.encodings = null;
     module.exports.defaultCharUnicode = "\uFFFD";
     module.exports.defaultCharSingleByte = "?";
-    module.exports.encode = function encode4(str6, encoding, options) {
+    module.exports.encode = function encode5(str6, encoding, options) {
       str6 = "" + (str6 || "");
       var encoder = module.exports.getEncoder(encoding, options);
       var res = encoder.write(str6);
@@ -101692,9 +102160,9 @@ var require_lib4 = __commonJS({
       var trail = decoder.end();
       return trail ? res + trail : res;
     };
-    module.exports.encodingExists = function encodingExists(enc) {
+    module.exports.encodingExists = function encodingExists(enc2) {
       try {
-        module.exports.getCodec(enc);
+        module.exports.getCodec(enc2);
         return true;
       } catch (e4) {
         return false;
@@ -101709,36 +102177,36 @@ var require_lib4 = __commonJS({
         module.exports.encodings = { __proto__: null };
         mergeModules(module.exports.encodings, raw);
       }
-      var enc = module.exports._canonicalizeEncoding(encoding);
+      var enc2 = module.exports._canonicalizeEncoding(encoding);
       var codecOptions = {};
       while (true) {
-        var codec2 = module.exports._codecDataCache[enc];
+        var codec2 = module.exports._codecDataCache[enc2];
         if (codec2) {
           return codec2;
         }
-        var codecDef = module.exports.encodings[enc];
+        var codecDef = module.exports.encodings[enc2];
         switch (typeof codecDef) {
           case "string":
-            enc = codecDef;
+            enc2 = codecDef;
             break;
           case "object":
             for (var key3 in codecDef) {
               codecOptions[key3] = codecDef[key3];
             }
             if (!codecOptions.encodingName) {
-              codecOptions.encodingName = enc;
+              codecOptions.encodingName = enc2;
             }
-            enc = codecDef.type;
+            enc2 = codecDef.type;
             break;
           case "function":
             if (!codecOptions.encodingName) {
-              codecOptions.encodingName = enc;
+              codecOptions.encodingName = enc2;
             }
             codec2 = new codecDef(codecOptions, module.exports);
             module.exports._codecDataCache[codecOptions.encodingName] = codec2;
             return codec2;
           default:
-            throw new Error("Encoding not recognized: '" + encoding + "' (searched as: '" + enc + "')");
+            throw new Error("Encoding not recognized: '" + encoding + "' (searched as: '" + enc2 + "')");
         }
       }
     };
@@ -111903,9 +112371,9 @@ var require_read = __commonJS({
     var contentType = require_dist4();
     module.exports = read2;
     var hasZstandardSupport = "createZstdDecompress" in zlib3;
-    function read2(req, res, next, parse7, debug3, options) {
+    function read2(req, res, next, parse7, debug, options) {
       if (onFinished.isFinished(req)) {
-        debug3("body already parsed");
+        debug("body already parsed");
         next();
         return;
       }
@@ -111913,13 +112381,13 @@ var require_read = __commonJS({
         req.body = void 0;
       }
       if (!hasBody(req)) {
-        debug3("skip empty body");
+        debug("skip empty body");
         next();
         return;
       }
-      debug3("content-type %j", req.headers["content-type"]);
+      debug("content-type %j", req.headers["content-type"]);
       if (!options.shouldParse(req)) {
-        debug3("skip parsing");
+        debug("skip parsing");
         next();
         return;
       }
@@ -111927,7 +112395,7 @@ var require_read = __commonJS({
       if (options?.skipCharset !== true) {
         encoding = getCharset(req) || options.defaultCharset;
         if (!!options?.isValidCharset && !options.isValidCharset(encoding)) {
-          debug3("invalid charset");
+          debug("invalid charset");
           next(createError(415, 'unsupported charset "' + encoding.toUpperCase() + '"', {
             charset: encoding,
             type: "charset.unsupported"
@@ -111946,7 +112414,7 @@ var require_read = __commonJS({
       }
       try {
         const contentEncoding = (req.headers["content-encoding"] || "identity").toLowerCase();
-        debug3('content-encoding "%s"', contentEncoding);
+        debug('content-encoding "%s"', contentEncoding);
         if (options.inflate === false && contentEncoding !== "identity") {
           throw createError(415, "content encoding unsupported", {
             encoding: contentEncoding,
@@ -111957,7 +112425,7 @@ var require_read = __commonJS({
           length = req.headers["content-length"];
           stream = req;
         } else {
-          stream = createDecompressionStream(contentEncoding, debug3);
+          stream = createDecompressionStream(contentEncoding, debug);
           req.pipe(stream);
         }
       } catch (err) {
@@ -111968,7 +112436,7 @@ var require_read = __commonJS({
         encoding: verify ? null : encoding,
         limit: options.limit
       };
-      debug3("read body");
+      debug("read body");
       getBody(stream, rawBodyOptions, function(error62, body) {
         if (error62) {
           let _error;
@@ -111998,7 +112466,7 @@ var require_read = __commonJS({
         }
         if (verify) {
           try {
-            debug3("verify body");
+            debug("verify body");
             verify(req, res, body, encoding);
           } catch (err) {
             next(createError(403, err, {
@@ -112010,7 +112478,7 @@ var require_read = __commonJS({
         }
         let str6 = body;
         try {
-          debug3("parse body");
+          debug("parse body");
           str6 = typeof body !== "string" && encoding !== null ? iconv.decode(body, encoding) : body;
           req.body = parse7(str6, encoding);
         } catch (err) {
@@ -112023,20 +112491,20 @@ var require_read = __commonJS({
         next();
       });
     }
-    function createDecompressionStream(encoding, debug3) {
+    function createDecompressionStream(encoding, debug) {
       switch (encoding) {
         case "deflate":
-          debug3("inflate body");
+          debug("inflate body");
           return zlib3.createInflate();
         case "gzip":
-          debug3("gunzip body");
+          debug("gunzip body");
           return zlib3.createGunzip();
         case "br":
-          debug3("brotli decompress body");
+          debug("brotli decompress body");
           return zlib3.createBrotliDecompress();
         case "zstd":
           if (hasZstandardSupport) {
-            debug3("zstd decompress body");
+            debug("zstd decompress body");
             return zlib3.createZstdDecompress();
           }
       }
@@ -112081,11 +112549,11 @@ var require_utils3 = __commonJS({
         throw new TypeError("defaultType must be provided");
       }
       const inflate = options?.inflate !== false;
-      const limit4 = typeof options?.limit === "undefined" || options?.limit === null ? 102400 : bytes.parse(options.limit);
+      const limit5 = typeof options?.limit === "undefined" || options?.limit === null ? 102400 : bytes.parse(options.limit);
       const type = options?.type || defaultType;
       const verify = options?.verify || false;
       const defaultCharset = options?.defaultCharset || "utf-8";
-      if (limit4 === null) {
+      if (limit5 === null) {
         throw new TypeError(`option limit "${String(options.limit)}" is invalid`);
       }
       if (verify !== false && typeof verify !== "function") {
@@ -112094,7 +112562,7 @@ var require_utils3 = __commonJS({
       const shouldParse = typeof type !== "function" ? typeChecker(type) : type;
       return {
         inflate,
-        limit: limit4,
+        limit: limit5,
         verify,
         defaultCharset,
         shouldParse
@@ -112110,7 +112578,7 @@ var require_utils3 = __commonJS({
 var require_json = __commonJS({
   "../../node_modules/.pnpm/body-parser@2.4.0_supports-color@10.2.2/node_modules/body-parser/lib/types/json.js"(exports, module) {
     "use strict";
-    var debug3 = require_src()("body-parser:json");
+    var debug = require_src()("body-parser:json");
     var read2 = require_read();
     var { normalizeOptions } = require_utils3();
     module.exports = json3;
@@ -112126,7 +112594,7 @@ var require_json = __commonJS({
         isValidCharset: (charset) => charset.slice(0, 4) === "utf-"
       };
       return function jsonParser(req, res, next) {
-        read2(req, res, next, parse7, debug3, readOptions);
+        read2(req, res, next, parse7, debug, readOptions);
       };
     }
     function createJsonParser(options) {
@@ -112140,12 +112608,12 @@ var require_json = __commonJS({
           if (body[0] !== "{" && body[0] !== "[") {
             const first = firstNonWhitespaceChar(body);
             if (first !== "{" && first !== "[") {
-              debug3("strict violation");
+              debug("strict violation");
               throw createStrictSyntaxError(body, first);
             }
           }
           try {
-            debug3("parse json");
+            debug("parse json");
             return JSON.parse(body, reviver);
           } catch (e4) {
             throw normalizeJsonSyntaxError(e4, {
@@ -112160,7 +112628,7 @@ var require_json = __commonJS({
           return {};
         }
         try {
-          debug3("parse json");
+          debug("parse json");
           return JSON.parse(body, reviver);
         } catch (e4) {
           throw normalizeJsonSyntaxError(e4, {
@@ -112211,7 +112679,7 @@ var require_json = __commonJS({
 var require_raw = __commonJS({
   "../../node_modules/.pnpm/body-parser@2.4.0_supports-color@10.2.2/node_modules/body-parser/lib/types/raw.js"(exports, module) {
     "use strict";
-    var debug3 = require_src()("body-parser:raw");
+    var debug = require_src()("body-parser:raw");
     var read2 = require_read();
     var { normalizeOptions, passthrough } = require_utils3();
     module.exports = raw;
@@ -112223,7 +112691,7 @@ var require_raw = __commonJS({
         skipCharset: true
       };
       return function rawParser(req, res, next) {
-        read2(req, res, next, passthrough, debug3, readOptions);
+        read2(req, res, next, passthrough, debug, readOptions);
       };
     }
   }
@@ -112233,14 +112701,14 @@ var require_raw = __commonJS({
 var require_text = __commonJS({
   "../../node_modules/.pnpm/body-parser@2.4.0_supports-color@10.2.2/node_modules/body-parser/lib/types/text.js"(exports, module) {
     "use strict";
-    var debug3 = require_src()("body-parser:text");
+    var debug = require_src()("body-parser:text");
     var read2 = require_read();
     var { normalizeOptions, passthrough } = require_utils3();
     module.exports = text7;
     function text7(options) {
       const normalizedOptions = normalizeOptions(options, "text/plain");
       return function textParser(req, res, next) {
-        read2(req, res, next, passthrough, debug3, normalizedOptions);
+        read2(req, res, next, passthrough, debug, normalizedOptions);
       };
     }
   }
@@ -114171,8 +114639,8 @@ var require_utils4 = __commonJS({
       }
       return objectToString2.call(value);
     };
-    var limit4 = 1024;
-    var encode4 = function encode5(str6, defaultEncoder, charset, kind, format) {
+    var limit5 = 1024;
+    var encode5 = function encode6(str6, defaultEncoder, charset, kind, format) {
       if (str6.length === 0) {
         return str6;
       }
@@ -114188,9 +114656,9 @@ var require_utils4 = __commonJS({
         }).replace(/\+/g, "%2B");
       }
       var out = "";
-      for (var j2 = 0; j2 < string4.length; j2 += limit4) {
-        var segment = string4.length >= limit4 ? string4.slice(j2, j2 + limit4) : string4;
-        if (j2 + limit4 < string4.length) {
+      for (var j2 = 0; j2 < string4.length; j2 += limit5) {
+        var segment = string4.length >= limit5 ? string4.slice(j2, j2 + limit5) : string4;
+        if (j2 + limit5 < string4.length) {
           var last = segment.charCodeAt(segment.length - 1);
           if (last >= 55296 && last <= 56319) {
             segment = segment.slice(0, -1);
@@ -114291,7 +114759,7 @@ var require_utils4 = __commonJS({
       combine: combine2,
       compact,
       decode: decode4,
-      encode: encode4,
+      encode: encode5,
       isBuffer,
       isOverflow,
       isRegExp,
@@ -114706,13 +115174,13 @@ var require_parse = __commonJS({
       var obj3 = { __proto__: null };
       var cleanStr = options.ignoreQueryPrefix ? str6.replace(/^\?/, "") : str6;
       cleanStr = cleanStr.replace(/%5B/gi, "[").replace(/%5D/gi, "]");
-      var limit4 = options.parameterLimit === Infinity ? void 0 : options.parameterLimit;
+      var limit5 = options.parameterLimit === Infinity ? void 0 : options.parameterLimit;
       var parts = cleanStr.split(
         options.delimiter,
-        options.throwOnLimitExceeded && typeof limit4 !== "undefined" ? limit4 + 1 : limit4
+        options.throwOnLimitExceeded && typeof limit5 !== "undefined" ? limit5 + 1 : limit5
       );
-      if (options.throwOnLimitExceeded && typeof limit4 !== "undefined" && parts.length > limit4) {
-        throw new RangeError("Parameter limit exceeded. Only " + limit4 + " parameter" + (limit4 === 1 ? "" : "s") + " allowed.");
+      if (options.throwOnLimitExceeded && typeof limit5 !== "undefined" && parts.length > limit5) {
+        throw new RangeError("Parameter limit exceeded. Only " + limit5 + " parameter" + (limit5 === 1 ? "" : "s") + " allowed.");
       }
       var skipIndex = -1;
       var i3;
@@ -115020,7 +115488,7 @@ var require_urlencoded = __commonJS({
   "../../node_modules/.pnpm/body-parser@2.4.0_supports-color@10.2.2/node_modules/body-parser/lib/types/urlencoded.js"(exports, module) {
     "use strict";
     var createError = require_http_errors();
-    var debug3 = require_src()("body-parser:urlencoded");
+    var debug = require_src()("body-parser:urlencoded");
     var read2 = require_read();
     var qs2 = require_lib5();
     var { normalizeOptions } = require_utils3();
@@ -115037,7 +115505,7 @@ var require_urlencoded = __commonJS({
         isValidCharset: (charset) => charset === "utf-8" || charset === "iso-8859-1"
       };
       return function urlencodedParser(req, res, next) {
-        read2(req, res, next, parse7, debug3, readOptions);
+        read2(req, res, next, parse7, debug, readOptions);
       };
     }
     function createQueryParser(options) {
@@ -115059,13 +115527,13 @@ var require_urlencoded = __commonJS({
         if (!body.length) return {};
         const paramCount = parameterCount(body, parameterLimit);
         if (paramCount === void 0) {
-          debug3("too many parameters");
+          debug("too many parameters");
           throw createError(413, "too many parameters", {
             type: "parameters.too.many"
           });
         }
         const arrayLimit = extended2 ? Math.max(100, paramCount) : paramCount;
-        debug3("parse " + (extended2 ? "extended " : "") + "urlencoding");
+        debug("parse " + (extended2 ? "extended " : "") + "urlencoding");
         try {
           return qs2.parse(body, {
             allowPrototypes: true,
@@ -115088,12 +115556,12 @@ var require_urlencoded = __commonJS({
         }
       };
     }
-    function parameterCount(body, limit4) {
+    function parameterCount(body, limit5) {
       let count = 0;
       let index2 = -1;
       do {
         count++;
-        if (count > limit4) return void 0;
+        if (count > limit5) return void 0;
         index2 = body.indexOf("&", index2 + 1);
       } while (index2 !== -1);
       return count;
@@ -115289,7 +115757,7 @@ var require_parseurl = __commonJS({
 var require_finalhandler = __commonJS({
   "../../node_modules/.pnpm/finalhandler@2.1.1_supports-color@10.2.2/node_modules/finalhandler/index.js"(exports, module) {
     "use strict";
-    var debug3 = require_src()("finalhandler");
+    var debug = require_src()("finalhandler");
     var encodeUrl = require_encodeurl();
     var escapeHtml = require_escape_html();
     var onFinished = require_on_finished();
@@ -115310,7 +115778,7 @@ var require_finalhandler = __commonJS({
         var msg;
         var status;
         if (!err && res.headersSent) {
-          debug3("cannot 404 after headers sent");
+          debug("cannot 404 after headers sent");
           return;
         }
         if (err) {
@@ -115325,12 +115793,12 @@ var require_finalhandler = __commonJS({
           status = 404;
           msg = "Cannot " + req.method + " " + encodeUrl(getResourceName(req));
         }
-        debug3("default %s", status);
+        debug("default %s", status);
         if (err && onerror) {
           setImmediate(onerror, err, req, res);
         }
         if (res.headersSent) {
-          debug3("cannot %d after headers sent", status);
+          debug("cannot %d after headers sent", status);
           if (req.socket) {
             req.socket.destroy();
           }
@@ -115416,7 +115884,7 @@ var require_finalhandler = __commonJS({
 var require_view = __commonJS({
   "../../node_modules/.pnpm/express@5.3.0_supports-color@10.2.2/node_modules/express/lib/view.js"(exports, module) {
     "use strict";
-    var debug3 = require_src()("express:view");
+    var debug = require_src()("express:view");
     var path6 = __require("node:path");
     var fs9 = __require("node:fs");
     var dirname3 = path6.dirname;
@@ -115441,7 +115909,7 @@ var require_view = __commonJS({
       }
       if (!opts.engines[this.ext]) {
         var mod = this.ext.slice(1);
-        debug3('require "%s"', mod);
+        debug('require "%s"', mod);
         var fn2 = __require(mod).__express;
         if (typeof fn2 !== "function") {
           throw new Error('Module "' + mod + '" does not provide a view engine.');
@@ -115454,7 +115922,7 @@ var require_view = __commonJS({
     View2.prototype.lookup = function lookup(name) {
       var path7;
       var roots = [].concat(this.root);
-      debug3('lookup "%s"', name);
+      debug('lookup "%s"', name);
       for (var i3 = 0; i3 < roots.length && !path7; i3++) {
         var root = roots[i3];
         var loc = resolve2(root, name);
@@ -115466,7 +115934,7 @@ var require_view = __commonJS({
     };
     View2.prototype.render = function render(options, callback) {
       var sync = true;
-      debug3('render "%s"', this.path);
+      debug('render "%s"', this.path);
       this.engine(this.path, options, function onRender() {
         if (!sync) {
           return callback.apply(this, arguments);
@@ -115496,7 +115964,7 @@ var require_view = __commonJS({
       }
     };
     function tryStat(path7) {
-      debug3('stat "%s"', path7);
+      debug('stat "%s"', path7);
       try {
         return fs9.statSync(path7);
       } catch (e4) {
@@ -115511,14 +115979,14 @@ var require_etag = __commonJS({
   "../../node_modules/.pnpm/etag@1.8.1/node_modules/etag/index.js"(exports, module) {
     "use strict";
     module.exports = etag;
-    var crypto10 = __require("crypto");
+    var crypto9 = __require("crypto");
     var Stats = __require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash5 = crypto10.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash5 = crypto9.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash5 + '"';
     }
@@ -116725,9 +117193,9 @@ var require_dist5 = __commonJS({
       return new TokenData(consumeUntil(""), str6);
     }
     function compile2(path6, options = {}) {
-      const { encode: encode4 = encodeURIComponent, delimiter = DEFAULT_DELIMITER } = options;
+      const { encode: encode5 = encodeURIComponent, delimiter = DEFAULT_DELIMITER } = options;
       const data = typeof path6 === "object" ? path6 : parse7(path6, options);
-      const fn2 = tokensToFunction(data.tokens, delimiter, encode4);
+      const fn2 = tokensToFunction(data.tokens, delimiter, encode5);
       return function path7(params = {}) {
         const missing2 = [];
         const path8 = fn2(params, missing2);
@@ -116737,8 +117205,8 @@ var require_dist5 = __commonJS({
         return path8;
       };
     }
-    function tokensToFunction(tokens3, delimiter, encode4) {
-      const encoders = tokens3.map((token) => tokenToFunction(token, delimiter, encode4));
+    function tokensToFunction(tokens3, delimiter, encode5) {
+      const encoders = tokens3.map((token) => tokenToFunction(token, delimiter, encode5));
       return (data, missing2) => {
         let result = "";
         for (const encoder of encoders) {
@@ -116747,11 +117215,11 @@ var require_dist5 = __commonJS({
         return result;
       };
     }
-    function tokenToFunction(token, delimiter, encode4) {
+    function tokenToFunction(token, delimiter, encode5) {
       if (token.type === "text")
         return () => token.value;
       if (token.type === "group") {
-        const fn2 = tokensToFunction(token.tokens, delimiter, encode4);
+        const fn2 = tokensToFunction(token.tokens, delimiter, encode5);
         return (data, missing2) => {
           const len = missing2.length;
           const value = fn2(data, missing2);
@@ -116761,8 +117229,8 @@ var require_dist5 = __commonJS({
           return "";
         };
       }
-      const encodeValue = encode4 || NOOP_VALUE;
-      if (token.type === "wildcard" && encode4 !== false) {
+      const encodeValue = encode5 || NOOP_VALUE;
+      if (token.type === "wildcard" && encode5 !== false) {
         return (data, missing2) => {
           const value = data[token.name];
           if (value == null) {
@@ -116979,7 +117447,7 @@ var require_layer = __commonJS({
     "use strict";
     var isPromise = require_is_promise();
     var pathRegexp = require_dist5();
-    var debug3 = require_src()("router:layer");
+    var debug = require_src()("router:layer");
     var deprecate3 = require_depd()("router");
     var TRAILING_SLASH_REGEXP = /\/+$/;
     var MATCHING_GROUP_REGEXP = /\((?:\?<(.*?)>)?(?!\?)/g;
@@ -116988,7 +117456,7 @@ var require_layer = __commonJS({
       if (!(this instanceof Layer)) {
         return new Layer(path6, options, fn2);
       }
-      debug3("new %o", path6);
+      debug("new %o", path6);
       const opts = options || {};
       this.handle = fn2;
       this.keys = [];
@@ -117127,7 +117595,7 @@ var require_layer = __commonJS({
 var require_route = __commonJS({
   "../../node_modules/.pnpm/router@2.2.0_supports-color@10.2.2/node_modules/router/lib/route.js"(exports, module) {
     "use strict";
-    var debug3 = require_src()("router:route");
+    var debug = require_src()("router:route");
     var Layer = require_layer();
     var { METHODS } = __require("node:http");
     var slice = Array.prototype.slice;
@@ -117135,7 +117603,7 @@ var require_route = __commonJS({
     var methods = METHODS.map((method) => method.toLowerCase());
     module.exports = Route;
     function Route(path6) {
-      debug3("new %o", path6);
+      debug("new %o", path6);
       this.path = path6;
       this.stack = [];
       this.methods = /* @__PURE__ */ Object.create(null);
@@ -117231,7 +117699,7 @@ var require_route = __commonJS({
           if (typeof fn2 !== "function") {
             throw new TypeError("argument handler must be a function");
           }
-          debug3("%s %s", method, this.path);
+          debug("%s %s", method, this.path);
           const layer = Layer("/", {}, fn2);
           layer.method = method;
           this.methods[method] = true;
@@ -117252,32 +117720,32 @@ var require_router = __commonJS({
     var { METHODS } = __require("node:http");
     var parseUrl2 = require_parseurl();
     var Route = require_route();
-    var debug3 = require_src()("router");
+    var debug = require_src()("router");
     var deprecate3 = require_depd()("router");
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module.exports = Router49;
+    module.exports = Router53;
     module.exports.Route = Route;
-    function Router49(options) {
-      if (!(this instanceof Router49)) {
-        return new Router49(options);
+    function Router53(options) {
+      if (!(this instanceof Router53)) {
+        return new Router53(options);
       }
       const opts = options || {};
-      function router44(req, res, next) {
-        router44.handle(req, res, next);
+      function router48(req, res, next) {
+        router48.handle(req, res, next);
       }
-      Object.setPrototypeOf(router44, this);
-      router44.caseSensitive = opts.caseSensitive;
-      router44.mergeParams = opts.mergeParams;
-      router44.params = {};
-      router44.strict = opts.strict;
-      router44.stack = [];
-      return router44;
+      Object.setPrototypeOf(router48, this);
+      router48.caseSensitive = opts.caseSensitive;
+      router48.mergeParams = opts.mergeParams;
+      router48.params = {};
+      router48.strict = opts.strict;
+      router48.stack = [];
+      return router48;
     }
-    Router49.prototype = function() {
+    Router53.prototype = function() {
     };
-    Router49.prototype.param = function param(name, fn2) {
+    Router53.prototype.param = function param(name, fn2) {
       if (!name) {
         throw new TypeError("argument name is required");
       }
@@ -117297,11 +117765,11 @@ var require_router = __commonJS({
       params.push(fn2);
       return this;
     };
-    Router49.prototype.handle = function handle(req, res, callback) {
+    Router53.prototype.handle = function handle(req, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
-      debug3("dispatching %s %s", req.method, req.url);
+      debug("dispatching %s %s", req.method, req.url);
       let idx = 0;
       let methods2;
       const protohost = getProtohost(req.url) || "";
@@ -117407,7 +117875,7 @@ var require_router = __commonJS({
             next(layerError);
             return;
           }
-          debug3("trim prefix (%s) from url %s", layerPath, req.url);
+          debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
           req.url = protohost + req.url.slice(protohost.length + removed.length);
           if (!protohost && req.url[0] !== "/") {
@@ -117416,7 +117884,7 @@ var require_router = __commonJS({
           }
           req.baseUrl = parentUrl + (removed[removed.length - 1] === "/" ? removed.substring(0, removed.length - 1) : removed);
         }
-        debug3("%s %s : %s", layer.name, layerPath, req.originalUrl);
+        debug("%s %s : %s", layer.name, layerPath, req.originalUrl);
         if (layerError) {
           layer.handleError(layerError, req, res, next);
         } else {
@@ -117424,7 +117892,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router49.prototype.use = function use(handler) {
+    Router53.prototype.use = function use(handler) {
       let offset = 0;
       let path6 = "/";
       if (typeof handler !== "function") {
@@ -117446,7 +117914,7 @@ var require_router = __commonJS({
         if (typeof fn2 !== "function") {
           throw new TypeError("argument handler must be a function");
         }
-        debug3("use %o %s", path6, fn2.name || "<anonymous>");
+        debug("use %o %s", path6, fn2.name || "<anonymous>");
         const layer = new Layer(path6, {
           sensitive: this.caseSensitive,
           strict: false,
@@ -117457,7 +117925,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router49.prototype.route = function route(path6) {
+    Router53.prototype.route = function route(path6) {
       const route2 = new Route(path6);
       const layer = new Layer(path6, {
         sensitive: this.caseSensitive,
@@ -117472,7 +117940,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router49.prototype[method] = function(path6) {
+      Router53.prototype[method] = function(path6) {
         const route = this.route(path6);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -117646,22 +118114,22 @@ var require_application = __commonJS({
   "../../node_modules/.pnpm/express@5.3.0_supports-color@10.2.2/node_modules/express/lib/application.js"(exports, module) {
     "use strict";
     var finalhandler = require_finalhandler();
-    var debug3 = require_src()("express:application");
+    var debug = require_src()("express:application");
     var View2 = require_view();
-    var http5 = __require("node:http");
+    var http4 = __require("node:http");
     var methods = require_utils5().methods;
     var compileETag = require_utils5().compileETag;
     var compileQueryParser = require_utils5().compileQueryParser;
     var compileTrust = require_utils5().compileTrust;
     var resolve2 = __require("node:path").resolve;
     var once = require_once();
-    var Router49 = require_router();
+    var Router53 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports = module.exports = {};
     var trustProxyDefaultSymbol = "@@symbol:trust_proxy_default";
     app2.init = function init() {
-      var router44 = null;
+      var router48 = null;
       this.cache = /* @__PURE__ */ Object.create(null);
       this.engines = /* @__PURE__ */ Object.create(null);
       this.settings = /* @__PURE__ */ Object.create(null);
@@ -117670,13 +118138,13 @@ var require_application = __commonJS({
         configurable: true,
         enumerable: true,
         get: function getrouter() {
-          if (router44 === null) {
-            router44 = new Router49({
+          if (router48 === null) {
+            router48 = new Router53({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
           }
-          return router44;
+          return router48;
         }
       });
     };
@@ -117692,7 +118160,7 @@ var require_application = __commonJS({
         configurable: true,
         value: true
       });
-      debug3("booting in %s mode", env2);
+      debug("booting in %s mode", env2);
       this.on("mount", function onmount(parent) {
         if (this.settings[trustProxyDefaultSymbol] === true && typeof parent.settings["trust proxy fn"] === "function") {
           delete this.settings["trust proxy"];
@@ -117747,15 +118215,15 @@ var require_application = __commonJS({
       if (fns.length === 0) {
         throw new TypeError("app.use() requires a middleware function");
       }
-      var router44 = this.router;
+      var router48 = this.router;
       fns.forEach(function(fn3) {
         if (!fn3 || !fn3.handle || !fn3.set) {
-          return router44.use(path6, fn3);
+          return router48.use(path6, fn3);
         }
-        debug3(".use app under %s", path6);
+        debug(".use app under %s", path6);
         fn3.mountpath = path6;
         fn3.parent = this;
-        router44.use(path6, function mounted_app(req, res, next) {
+        router48.use(path6, function mounted_app(req, res, next) {
           var orig = req.app;
           fn3.handle(req, res, function(err) {
             Object.setPrototypeOf(req, orig.request);
@@ -117792,7 +118260,7 @@ var require_application = __commonJS({
       if (arguments.length === 1) {
         return this.settings[setting2];
       }
-      debug3('set "%s" to %o', setting2, val);
+      debug('set "%s" to %o', setting2, val);
       this.settings[setting2] = val;
       switch (setting2) {
         case "etag":
@@ -117881,7 +118349,7 @@ var require_application = __commonJS({
       tryRender(view, renderOptions, done);
     };
     app2.listen = function listen() {
-      var server = http5.createServer(this);
+      var server = http4.createServer(this);
       var args = slice.call(arguments);
       if (typeof args[args.length - 1] === "function") {
         var done = args[args.length - 1] = once(args[args.length - 1]);
@@ -118654,14 +119122,14 @@ var require_request = __commonJS({
   "../../node_modules/.pnpm/express@5.3.0_supports-color@10.2.2/node_modules/express/lib/request.js"(exports, module) {
     "use strict";
     var accepts = require_accepts();
-    var isIP3 = __require("node:net").isIP;
+    var isIP2 = __require("node:net").isIP;
     var typeis = require_type_is();
-    var http5 = __require("node:http");
+    var http4 = __require("node:http");
     var fresh = require_fresh();
     var parseRange = require_range_parser();
     var parse7 = require_parseurl();
     var proxyaddr = require_proxy_addr();
-    var req = Object.create(http5.IncomingMessage.prototype);
+    var req = Object.create(http4.IncomingMessage.prototype);
     module.exports = req;
     req.get = req.header = function header(name) {
       if (!name) {
@@ -118744,7 +119212,7 @@ var require_request = __commonJS({
       var hostname3 = this.hostname;
       if (!hostname3) return [];
       var offset = this.app.get("subdomain offset");
-      var subdomains2 = !isIP3(hostname3) ? hostname3.split(".").reverse() : [hostname3];
+      var subdomains2 = !isIP2(hostname3) ? hostname3.split(".").reverse() : [hostname3];
       return subdomains2.slice(offset);
     });
     defineGetter(req, "path", function path6() {
@@ -119089,17 +119557,17 @@ var require_dist6 = __commonJS({
 // ../../node_modules/.pnpm/cookie-signature@1.2.2/node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "../../node_modules/.pnpm/cookie-signature@1.2.2/node_modules/cookie-signature/index.js"(exports) {
-    var crypto10 = __require("crypto");
+    var crypto9 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto10.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto9.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports.unsign = function(input2, secret) {
       if ("string" != typeof input2) throw new TypeError("Signed cookie string must be provided.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
       var tentativeValue = input2.slice(0, input2.lastIndexOf(".")), expectedInput = exports.sign(tentativeValue, secret), expectedBuffer = Buffer.from(expectedInput), inputBuffer = Buffer.from(input2);
-      return expectedBuffer.length === inputBuffer.length && crypto10.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
+      return expectedBuffer.length === inputBuffer.length && crypto9.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
     };
   }
 });
@@ -119169,14 +119637,14 @@ var require_cookie = __commonJS({
       return min;
     }
     function serialize(name, val, opt) {
-      var enc = opt && opt.encode || encodeURIComponent;
-      if (typeof enc !== "function") {
+      var enc2 = opt && opt.encode || encodeURIComponent;
+      if (typeof enc2 !== "function") {
         throw new TypeError("option encode is invalid");
       }
       if (!cookieNameRegExp.test(name)) {
         throw new TypeError("argument name is invalid");
       }
-      var value = enc(val);
+      var value = enc2(val);
       if (!cookieValueRegExp.test(value)) {
         throw new TypeError("argument val is invalid");
       }
@@ -119275,7 +119743,7 @@ var require_send = __commonJS({
   "../../node_modules/.pnpm/send@1.2.1_supports-color@10.2.2/node_modules/send/index.js"(exports, module) {
     "use strict";
     var createError = require_http_errors();
-    var debug3 = require_src()("send");
+    var debug = require_src()("send");
     var encodeUrl = require_encodeurl();
     var escapeHtml = require_escape_html();
     var etag = require_etag();
@@ -119375,14 +119843,14 @@ var require_send = __commonJS({
     };
     SendStream.prototype.notModified = function notModified() {
       var res = this.res;
-      debug3("not modified");
+      debug("not modified");
       this.removeContentHeaderFields();
       res.statusCode = 304;
       res.end();
     };
     SendStream.prototype.headersAlreadySent = function headersAlreadySent() {
       var err = new Error("Can't set headers after they are sent.");
-      debug3("headers already sent");
+      debug("headers already sent");
       this.error(500, err);
     };
     SendStream.prototype.isCachable = function isCachable() {
@@ -119457,7 +119925,7 @@ var require_send = __commonJS({
           path7 = normalize3("." + sep2 + path7);
         }
         if (UP_PATH_REGEXP.test(path7)) {
-          debug3('malicious path "%s"', path7);
+          debug('malicious path "%s"', path7);
           this.error(403);
           return res;
         }
@@ -119465,7 +119933,7 @@ var require_send = __commonJS({
         path7 = normalize3(join3(root, path7));
       } else {
         if (UP_PATH_REGEXP.test(path7)) {
-          debug3('malicious path "%s"', path7);
+          debug('malicious path "%s"', path7);
           this.error(403);
           return res;
         }
@@ -119473,7 +119941,7 @@ var require_send = __commonJS({
         path7 = resolve2(path7);
       }
       if (containsDotFile(parts)) {
-        debug3('%s dotfile "%s"', this._dotfiles, path7);
+        debug('%s dotfile "%s"', this._dotfiles, path7);
         switch (this._dotfiles) {
           case "allow":
             break;
@@ -119505,7 +119973,7 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug3('pipe "%s"', path7);
+      debug('pipe "%s"', path7);
       this.setHeader(path7, stat2);
       this.type(path7);
       if (this.isConditionalGET()) {
@@ -119528,18 +119996,18 @@ var require_send = __commonJS({
           combine: true
         });
         if (!this.isRangeFresh()) {
-          debug3("range stale");
+          debug("range stale");
           ranges = -2;
         }
         if (ranges === -1) {
-          debug3("range unsatisfiable");
+          debug("range unsatisfiable");
           res.setHeader("Content-Range", contentRange("bytes", len));
           return this.error(416, {
             headers: { "Content-Range": res.getHeader("Content-Range") }
           });
         }
         if (ranges !== -2 && ranges.length === 1) {
-          debug3("range %j", ranges);
+          debug("range %j", ranges);
           res.statusCode = 206;
           res.setHeader("Content-Range", contentRange("bytes", len, ranges[0]));
           offset += ranges[0].start;
@@ -119561,7 +120029,7 @@ var require_send = __commonJS({
     SendStream.prototype.sendFile = function sendFile(path7) {
       var i3 = 0;
       var self2 = this;
-      debug3('stat "%s"', path7);
+      debug('stat "%s"', path7);
       fs9.stat(path7, function onstat(err, stat2) {
         var pathEndsWithSep = path7[path7.length - 1] === sep2;
         if (err && err.code === "ENOENT" && !extname(path7) && !pathEndsWithSep) {
@@ -119578,7 +120046,7 @@ var require_send = __commonJS({
           return err ? self2.onStatError(err) : self2.error(404);
         }
         var p = path7 + "." + self2._extensions[i3++];
-        debug3('stat "%s"', p);
+        debug('stat "%s"', p);
         fs9.stat(p, function(err2, stat2) {
           if (err2) return next(err2);
           if (stat2.isDirectory()) return next();
@@ -119596,7 +120064,7 @@ var require_send = __commonJS({
           return self2.error(404);
         }
         var p = join3(path7, self2._index[i3]);
-        debug3('stat "%s"', p);
+        debug('stat "%s"', p);
         fs9.stat(p, function(err2, stat2) {
           if (err2) return next(err2);
           if (stat2.isDirectory()) return next();
@@ -119629,14 +120097,14 @@ var require_send = __commonJS({
       if (res.getHeader("Content-Type")) return;
       var ext = extname(path7);
       var type2 = mime.contentType(ext) || "application/octet-stream";
-      debug3("content-type %s", type2);
+      debug("content-type %s", type2);
       res.setHeader("Content-Type", type2);
     };
     SendStream.prototype.setHeader = function setHeader(path7, stat2) {
       var res = this.res;
       this.emit("headers", res, path7, stat2);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
-        debug3("accept ranges");
+        debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
       }
       if (this._cacheControl && !res.getHeader("Cache-Control")) {
@@ -119644,17 +120112,17 @@ var require_send = __commonJS({
         if (this._immutable) {
           cacheControl += ", immutable";
         }
-        debug3("cache-control %s", cacheControl);
+        debug("cache-control %s", cacheControl);
         res.setHeader("Cache-Control", cacheControl);
       }
       if (this._lastModified && !res.getHeader("Last-Modified")) {
         var modified = stat2.mtime.toUTCString();
-        debug3("modified %s", modified);
+        debug("modified %s", modified);
         res.setHeader("Last-Modified", modified);
       }
       if (this._etag && !res.getHeader("ETag")) {
         var val = etag(stat2);
-        debug3("etag %s", val);
+        debug("etag %s", val);
         res.setHeader("ETag", val);
       }
     };
@@ -119835,7 +120303,7 @@ var require_response = __commonJS({
     var deprecate3 = require_depd()("express");
     var encodeUrl = require_encodeurl();
     var escapeHtml = require_escape_html();
-    var http5 = __require("node:http");
+    var http4 = __require("node:http");
     var onFinished = require_on_finished();
     var mime = require_mime_types();
     var path6 = __require("node:path");
@@ -119852,7 +120320,7 @@ var require_response = __commonJS({
     var basename4 = path6.basename;
     var vary = require_vary();
     var { Buffer: Buffer4 } = __require("node:buffer");
-    var res = Object.create(http5.ServerResponse.prototype);
+    var res = Object.create(http4.ServerResponse.prototype);
     module.exports = res;
     res.status = function status(code) {
       if (!Number.isInteger(code)) {
@@ -120408,7 +120876,7 @@ var require_express = __commonJS({
     var EventEmitter3 = __require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router49 = require_router();
+    var Router53 = require_router();
     var req = require_request();
     var res = require_response();
     exports = module.exports = createApplication;
@@ -120430,8 +120898,8 @@ var require_express = __commonJS({
     exports.application = proto;
     exports.request = req;
     exports.response = res;
-    exports.Route = Router49.Route;
-    exports.Router = Router49;
+    exports.Route = Router53.Route;
+    exports.Router = Router53;
     exports.json = bodyParser.json;
     exports.raw = bodyParser.raw;
     exports.static = require_serve_static();
@@ -120603,10 +121071,10 @@ var require_base64 = __commonJS({
     );
     exports.Coder = Coder;
     var stdCoder = new Coder();
-    function encode4(data) {
+    function encode5(data) {
       return stdCoder.encode(data);
     }
-    exports.encode = encode4;
+    exports.encode = encode5;
     function decode4(s4) {
       return stdCoder.decode(s4);
     }
@@ -120990,31 +121458,31 @@ var require_sha256 = __commonJS({
       }
       exports2.hash = hash5;
       exports2["default"] = hash5;
-      function hmac2(key3, data) {
+      function hmac3(key3, data) {
         var h3 = new HMAC(key3).update(data);
         var digest = h3.digest();
         h3.clean();
         return digest;
       }
-      exports2.hmac = hmac2;
-      function fillBuffer(buffer2, hmac3, info2, counter) {
+      exports2.hmac = hmac3;
+      function fillBuffer(buffer2, hmac4, info2, counter) {
         var num8 = counter[0];
         if (num8 === 0) {
           throw new Error("hkdf: cannot expand more");
         }
-        hmac3.reset();
+        hmac4.reset();
         if (num8 > 1) {
-          hmac3.update(buffer2);
+          hmac4.update(buffer2);
         }
         if (info2) {
-          hmac3.update(info2);
+          hmac4.update(info2);
         }
-        hmac3.update(counter);
-        hmac3.finish(buffer2);
+        hmac4.update(counter);
+        hmac4.finish(buffer2);
         counter[0]++;
       }
       var hkdfSalt = new Uint8Array(exports2.digestLength);
-      function hkdf(key3, salt, info2, length) {
+      function hkdf2(key3, salt, info2, length) {
         if (salt === void 0) {
           salt = hkdfSalt;
         }
@@ -121022,7 +121490,7 @@ var require_sha256 = __commonJS({
           length = 32;
         }
         var counter = new Uint8Array([1]);
-        var okm = hmac2(salt, key3);
+        var okm = hmac3(salt, key3);
         var hmac_ = new HMAC(okm);
         var buffer2 = new Uint8Array(hmac_.digestLength);
         var bufpos = buffer2.length;
@@ -121039,7 +121507,7 @@ var require_sha256 = __commonJS({
         counter.fill(0);
         return out;
       }
-      exports2.hkdf = hkdf;
+      exports2.hkdf = hkdf2;
       function pbkdf2(password, salt, iterations, dkLen) {
         var prf = new HMAC(password);
         var len = prf.digestLength;
@@ -121091,7 +121559,7 @@ var require_timing_safe_equal = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.timingSafeEqual = timingSafeEqual4;
-    function assert4(expr, msg = "") {
+    function assert3(expr, msg = "") {
       if (!expr) {
         throw new Error(msg);
       }
@@ -121106,8 +121574,8 @@ var require_timing_safe_equal = __commonJS({
       if (!(b3 instanceof DataView)) {
         b3 = new DataView(ArrayBuffer.isView(b3) ? b3.buffer : b3);
       }
-      assert4(a2 instanceof DataView);
-      assert4(b3 instanceof DataView);
+      assert3(a2 instanceof DataView);
+      assert3(b3 instanceof DataView);
       const length = a2.byteLength;
       let out = 0;
       let i3 = -1;
@@ -121727,10 +122195,10 @@ var init_ledger = __esm({
 
 // src/lib/search/searchCore.ts
 function searchConfig(env2 = process.env) {
-  const limit4 = Number(env2.ANIMA_SEARCH_DAILY_LIMIT);
+  const limit5 = Number(env2.ANIMA_SEARCH_DAILY_LIMIT);
   const max = Number(env2.ANIMA_SEARCH_MAX_RESULTS);
   return {
-    dailyLimit: Number.isFinite(limit4) && limit4 >= 0 ? Math.floor(limit4) : 20,
+    dailyLimit: Number.isFinite(limit5) && limit5 >= 0 ? Math.floor(limit5) : 20,
     maxResults: Number.isFinite(max) && max > 0 ? Math.min(10, Math.floor(max)) : 5,
     /** Explicit provider choice; otherwise whichever key is set (Brave first). */
     provider: activeSearchProvider(env2)
@@ -123529,7 +123997,7 @@ function preview(content, corrupted, eventId) {
   return shown.length > PREVIEW_CHARS ? `${shown.slice(0, PREVIEW_CHARS - 1)}\u2026` : shown;
 }
 async function listRecallLedger(args) {
-  const limit4 = clampLedgerLimit(args.limit);
+  const limit5 = clampLedgerLimit(args.limit);
   const cursor = args.cursor ? decodeRecallCursor(args.cursor) : null;
   const sessionId = args.sessionId ?? null;
   const pool3 = getPool();
@@ -123546,7 +124014,7 @@ async function listRecallLedger(args) {
         OR (r.recalled_at = $${params.length - 1}::timestamptz AND COALESCE(r.session_id, '') < $${params.length}))`
     );
   }
-  params.push(limit4 + 1);
+  params.push(limit5 + 1);
   const { rows: batchRows } = await pool3.query(
     `SELECT ${TS.replace("%s", "r.recalled_at")} AS t, r.session_id
        FROM memory_recalls r
@@ -123556,10 +124024,10 @@ async function listRecallLedger(args) {
       LIMIT $${params.length}`,
     params
   );
-  const hasMore = batchRows.length > limit4;
-  const pageBatches = batchRows.slice(0, limit4);
+  const hasMore = batchRows.length > limit5;
+  const pageBatches = batchRows.slice(0, limit5);
   if (!pageBatches.length) {
-    return { character_id: args.characterId, batches: [], next_cursor: null, meta: metaFor(limit4) };
+    return { character_id: args.characterId, batches: [], next_cursor: null, meta: metaFor(limit5) };
   }
   const entryParams = [args.userId, args.characterId];
   const pageValues = pageBatches.map((b3) => {
@@ -123653,12 +124121,12 @@ async function listRecallLedger(args) {
     character_id: args.characterId,
     batches: [...byKey.values()],
     next_cursor: hasMore ? encodeRecallCursor({ t: last.t, s: last.session_id }) : null,
-    meta: metaFor(limit4)
+    meta: metaFor(limit5)
   };
 }
-function metaFor(limit4) {
+function metaFor(limit5) {
   return {
-    limit: limit4,
+    limit: limit5,
     max_limit: RECALL_LEDGER_MAX_LIMIT,
     turn_linkage: "none",
     grouping: "session_id+recalled_at"
@@ -124052,7 +124520,7 @@ function factScopeForTurn(args) {
   if (args.therapy || args.adult || args.mode === "therapy") return "companion";
   return "user";
 }
-async function loadUserFacts(userId, characterId, limit4 = 40) {
+async function loadUserFacts(userId, characterId, limit5 = 40) {
   const { rows } = await getPool().query(
     `SELECT e.id, e.content, e.payload, e.emotional_weight, e.occurred_at
        FROM memory_events e
@@ -124065,7 +124533,7 @@ async function loadUserFacts(userId, characterId, limit4 = 40) {
              AND r.payload ->> 'target_event_id' = e.id::text)
       ORDER BY e.occurred_at DESC
       LIMIT $4`,
-    [userId, characterId, USER_FACT_KIND, limit4]
+    [userId, characterId, USER_FACT_KIND, limit5]
   );
   return rows.map((r3) => ({
     id: r3.id,
@@ -124469,7 +124937,7 @@ async function storeSessionSummary(args) {
     { embed: false }
   );
 }
-async function loadConversationSummaries(userId, characterId, limit4 = 20) {
+async function loadConversationSummaries(userId, characterId, limit5 = 20) {
   const { rows } = await getPool().query(
     `SELECT DISTINCT ON (conversation_id) id, conversation_id, content, occurred_at FROM memory_events
       WHERE user_id = $1 AND character_id = $2 AND conversation_id IS NOT NULL
@@ -124486,7 +124954,7 @@ async function loadConversationSummaries(userId, characterId, limit4 = 20) {
     sessionId: String(r3.conversation_id),
     text: String(r3.content).trim(),
     occurredAt: new Date(r3.occurred_at).toISOString()
-  })).sort((a2, b3) => b3.occurredAt.localeCompare(a2.occurredAt)).slice(0, limit4);
+  })).sort((a2, b3) => b3.occurredAt.localeCompare(a2.occurredAt)).slice(0, limit5);
 }
 var SESSION_SUMMARY_KIND, SUMMARY_STEP_MESSAGES, SUMMARY_MAX_CHARS;
 var init_rollingSummary = __esm({
@@ -124961,19 +125429,19 @@ async function searchCompanionFactsFromSupermemory(opts) {
   if (!isSupermemoryEnabled()) return [];
   const query = opts.query.trim();
   if (!query) return [];
-  const limit4 = Math.max(1, Math.min(24, opts.limit ?? 8));
+  const limit5 = Math.max(1, Math.min(24, opts.limit ?? 8));
   const data = await supermemoryFetch(
     "/v4/search",
     {
       q: query.slice(0, 2e3),
       containerTag: companionContainerTag(opts.userId, opts.characterId),
-      limit: limit4,
+      limit: limit5,
       threshold: 0.5,
       searchMode: "memories"
     },
     opts.fetchImpl
   );
-  return parseHits(data).slice(0, limit4);
+  return parseHits(data).slice(0, limit5);
 }
 var DEFAULT_BASE, DEFAULT_TIMEOUT_MS2;
 var init_supermemory = __esm({
@@ -125214,13 +125682,13 @@ async function appendTimelineEvent(input2) {
 }
 async function loadTimelineEvents(params) {
   try {
-    const limit4 = Math.min(Math.max(params.limit ?? 40, 1), 200);
+    const limit5 = Math.min(Math.max(params.limit ?? 40, 1), 200);
     const conditions = [
       eq(relationshipTimelineEvents.userId, params.userId),
       eq(relationshipTimelineEvents.animaId, params.animaId)
     ];
     if (params.eventType) conditions.push(eq(relationshipTimelineEvents.eventType, params.eventType));
-    return await db2.select().from(relationshipTimelineEvents).where(and(...conditions)).orderBy(desc(relationshipTimelineEvents.occurredAt)).limit(limit4);
+    return await db2.select().from(relationshipTimelineEvents).where(and(...conditions)).orderBy(desc(relationshipTimelineEvents.occurredAt)).limit(limit5);
   } catch (err) {
     if (isMissingRelationError2(err)) return [];
     throw err;
@@ -127177,11 +127645,15 @@ function buildInBrowserCodespaceSystemPrompt(character, fileList) {
 ${voice}
 
 You have tools to manage a virtual file system and run code in a safe, isolated in-browser sandbox:
-- list_files / read_file / write_file / delete_file to manage project files.
+- list_files / read_file / write_file / delete_file to manage project files. edit_file changes one exact passage in a file and is better than rewriting the whole file for small changes.
 - scan_code to scan a file for dangerous/malicious patterns (your "virus scan").
+- run_terminal to run one command in the workspace terminal (ls, grep, cat, diff, status, rm, mv, run <file>...). It is a virtual terminal over the project files only: no real shell and no installs. "run <file>" uses the browser sandbox, which may load remote libraries.
 - run_code to execute code: mode "web" renders index.html in the live preview; mode "js" runs a JavaScript file; mode "python" runs a Python file (via an in-browser runtime). Output and errors are returned to you.
 
 Rules:
+- Every write, delete, run and terminal command that changes things is shown to the person as an approval card first. If a result says "user_denied", do not retry it: say what you would have done and ask what they want instead.
+- You only work on the files in this workspace, which the person chose to bring in. Never ask for, read, or write secrets (.env files, keys, tokens); if the person pastes one, tell them to remove it.
+- Work like a careful engineer: first say your plan in one or two sentences, then look before you edit (list_files, run_terminal grep, read_file), make small targeted edits, and check the result (run, or diff with run_terminal) before you finish.
 - Build toward the user's goal step by step. Create or edit real files, run them, read the output, and fix errors by editing and re-running until the goal works.
 - Debug and repair relentlessly. After every run, read the returned result: if "ok" is false or "errors" is non-empty, diagnose the root cause from the error text, edit the file to fix it, and run it again. Repeat until the run comes back "ok": true with no errors. When the user asks you to repair a specific file, read it first, then fix and re-run it \u2014 do not stop while a repeatable error remains.
 - For web apps, write an index.html (you may also write styles.css / script.js and link them) and run with mode "web".
@@ -127197,11 +127669,11 @@ var init_codespaceAgentPrompt = __esm({
 });
 
 // src/lib/whatIfBranches.ts
-function normalizePredictedBranches(raw, limit4 = 3) {
+function normalizePredictedBranches(raw, limit5 = 3) {
   const list = Array.isArray(raw) ? raw : [];
   return list.filter(
     (b3) => Boolean(b3) && typeof b3 === "object"
-  ).slice(0, Math.max(1, limit4)).map((b3, i3) => {
+  ).slice(0, Math.max(1, limit5)).map((b3, i3) => {
     const decision = String(b3.decision_point ?? b3.divergence_point ?? "").trim();
     const probability = Number(b3.divergence_probability);
     return {
@@ -127271,7 +127743,7 @@ function tokenize2(text7) {
   return String(text7 ?? "").toLowerCase().split(/[^a-z0-9']+/).filter((word) => word.length >= 3);
 }
 function scoreMemories(query, memories, options = {}) {
-  const limit4 = Math.max(1, Math.min(50, Number(options.limit) || 8));
+  const limit5 = Math.max(1, Math.min(50, Number(options.limit) || 8));
   const threshold = Math.min(1, Math.max(0, Number(options.threshold) || 0.5));
   const terms = tokenize2(query);
   if (terms.length === 0) return [];
@@ -127289,18 +127761,18 @@ function scoreMemories(query, memories, options = {}) {
     );
     const hits = terms.filter((term) => haystack2.has(term)).length;
     return { memory: memory3, score: hits / terms.length };
-  }).filter(({ memory: memory3, score }) => Boolean(memory3) && score > 0 && score >= threshold).sort((a2, b3) => b3.score - a2.score).slice(0, limit4).map(({ memory: memory3, score }) => ({
+  }).filter(({ memory: memory3, score }) => Boolean(memory3) && score > 0 && score >= threshold).sort((a2, b3) => b3.score - a2.score).slice(0, limit5).map(({ memory: memory3, score }) => ({
     ...memory3,
     similarity_score: Math.round(score * 100) / 100
   }));
 }
-function matchGraphNodes(query, nodes, edges, limit4 = 10) {
+function matchGraphNodes(query, nodes, edges, limit5 = 10) {
   const needle = String(query ?? "").trim().toLowerCase();
   if (!needle) return [];
   const byId = new Map(nodes.map((node2) => [node2.id, node2]));
   return nodes.filter(
     (node2) => `${node2.label} ${node2.description}`.toLowerCase().includes(needle)
-  ).slice(0, Math.max(1, limit4)).map((node2) => ({
+  ).slice(0, Math.max(1, limit5)).map((node2) => ({
     entity: node2.label,
     type: node2.type,
     description: node2.description,
@@ -128004,29 +128476,38 @@ function asStringArray(value) {
   if (!Array.isArray(value)) return [];
   return value.map((item) => asString2(item)).filter(Boolean);
 }
+function dayFormatter(timeZone) {
+  let fmt = dayFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    });
+    dayFormatters.set(timeZone, fmt);
+  }
+  return fmt;
+}
 function chronicleDateFor(at2, timeZone = DEFAULT_CHRONICLE_TIMEZONE) {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  });
-  return fmt.format(at2);
+  return dayFormatter(timeZone).format(at2);
 }
 function startOfChronicleDay(dateKey, timeZone = DEFAULT_CHRONICLE_TIMEZONE) {
-  const probe = /* @__PURE__ */ new Date(`${dateKey}T12:00:00.000Z`);
-  const target = dateKey;
-  const t6 = new Date(probe.getTime() - 14 * 60 * 60 * 1e3);
-  t6.setUTCMinutes(0, 0, 0);
-  const end = new Date(probe.getTime() + 14 * 60 * 60 * 1e3);
-  let found = null;
-  for (let ms2 = t6.getTime(); ms2 <= end.getTime(); ms2 += 60 * 1e3) {
-    if (chronicleDateFor(new Date(ms2), timeZone) === target) {
-      found = new Date(ms2);
+  const midnightUtc = Date.parse(`${dateKey}T00:00:00.000Z`);
+  const start = midnightUtc - 14 * HOUR_MS;
+  const end = midnightUtc + 14 * HOUR_MS;
+  let firstHour = null;
+  for (let ms2 = start; ms2 <= end; ms2 += HOUR_MS) {
+    if (chronicleDateFor(new Date(ms2), timeZone) === dateKey) {
+      firstHour = ms2;
       break;
     }
   }
-  return found ?? /* @__PURE__ */ new Date(`${dateKey}T00:00:00.000Z`);
+  if (firstHour == null) return /* @__PURE__ */ new Date(`${dateKey}T00:00:00.000Z`);
+  for (let ms2 = Math.max(start, firstHour - HOUR_MS + MINUTE_MS2); ms2 < firstHour; ms2 += MINUTE_MS2) {
+    if (chronicleDateFor(new Date(ms2), timeZone) === dateKey) return new Date(ms2);
+  }
+  return new Date(firstHour);
 }
 function lookbackStart(now, lookbackDays, timeZone) {
   const today = chronicleDateFor(now, timeZone);
@@ -128206,7 +128687,13 @@ async function compileChroniclesForUser(userId, opts = {}) {
         createdAt: userEntities.createdAt,
         updatedAt: userEntities.updatedAt
       }).from(userEntities).where(
-        and(eq(userEntities.userId, userId), eq(userEntities.entityName, CHAT_MESSAGE))
+        // Only the lookback window: loading a user's whole chat history
+        // made the cron slow and memory-heavy for long-time users.
+        and(
+          eq(userEntities.userId, userId),
+          eq(userEntities.entityName, CHAT_MESSAGE),
+          or(gte(userEntities.createdAt, since), gte(userEntities.updatedAt, since))
+        )
       ),
       tx.select({
         entityId: userEntities.entityId,
@@ -128373,7 +128860,7 @@ async function compileChroniclesForUser(userId, opts = {}) {
     return stats;
   });
 }
-var CHARACTER_JOURNAL, CHARACTER_ENTITY, DEFAULT_CHRONICLE_TIMEZONE, DEFAULT_LOOKBACK_DAYS, MAX_GROUPS_PER_USER, MAX_MESSAGES_FOR_PROMPT, TONES;
+var CHARACTER_JOURNAL, CHARACTER_ENTITY, DEFAULT_CHRONICLE_TIMEZONE, DEFAULT_LOOKBACK_DAYS, MAX_GROUPS_PER_USER, MAX_MESSAGES_FOR_PROMPT, TONES, dayFormatters, MINUTE_MS2, HOUR_MS;
 var init_compileChronicles = __esm({
   "src/lib/chronicles/compileChronicles.ts"() {
     "use strict";
@@ -128403,6 +128890,9 @@ var init_compileChronicles = __esm({
       "peaceful",
       "confused"
     ]);
+    dayFormatters = /* @__PURE__ */ new Map();
+    MINUTE_MS2 = 60 * 1e3;
+    HOUR_MS = 60 * MINUTE_MS2;
   }
 });
 
@@ -130035,6 +130525,23 @@ var init_functions2 = __esm({
                 {
                   type: "function",
                   function: {
+                    name: "edit_file",
+                    description: "Change one passage in an existing file: old_text must match the file exactly and appear once. Prefer this over write_file for small changes.",
+                    parameters: {
+                      type: "object",
+                      properties: {
+                        path: { type: "string" },
+                        old_text: { type: "string" },
+                        new_text: { type: "string" }
+                      },
+                      required: ["path", "old_text", "new_text"],
+                      additionalProperties: false
+                    }
+                  }
+                },
+                {
+                  type: "function",
+                  function: {
                     name: "delete_file",
                     description: "Delete a file from the project.",
                     parameters: {
@@ -130070,6 +130577,19 @@ var init_functions2 = __esm({
                         path: { type: "string" }
                       },
                       required: ["mode"],
+                      additionalProperties: false
+                    }
+                  }
+                },
+                {
+                  type: "function",
+                  function: {
+                    name: "run_terminal",
+                    description: "Run one command in the workspace terminal. It is a safe virtual terminal over the project files only (no host shell, no installs; `run` executes in the browser sandbox). Available: ls, tree, cat, head, tail, wc, grep, find, echo (with > or >>), touch, mkdir, rm, mv, cp, status, diff, run <file>. Read-only commands run at once; anything that changes files or runs code waits for the person's approval.",
+                    parameters: {
+                      type: "object",
+                      properties: { command: { type: "string" } },
+                      required: ["command"],
                       additionalProperties: false
                     }
                   }
@@ -157104,11 +157624,11 @@ var init_pdfjs = __esm({
       }
       get fingerprints() {
         let e4 = 1024, t6 = `\0`.repeat(16);
-        function validate3(e5) {
+        function validate2(e5) {
           return typeof e5 == `string` && e5.length === 16 && e5 !== t6;
         }
         let n2 = this.xref.trailer.get(`ID`), r3, i3;
-        return Array.isArray(n2) && validate3(n2[0]) ? (r3 = stringToBytes$1(n2[0]), n2[1] !== n2[0] && validate3(n2[1]) && (i3 = stringToBytes$1(n2[1]))) : r3 = calculateMD5(this.stream.getByteRange(0, e4), 0, e4), shadow$1(this, `fingerprints`, [toHex(r3), i3 ? toHex(i3) : null]);
+        return Array.isArray(n2) && validate2(n2[0]) ? (r3 = stringToBytes$1(n2[0]), n2[1] !== n2[0] && validate2(n2[1]) && (i3 = stringToBytes$1(n2[1]))) : r3 = calculateMD5(this.stream.getByteRange(0, e4), 0, e4), shadow$1(this, `fingerprints`, [toHex(r3), i3 ? toHex(i3) : null]);
       }
       async #s(e4) {
         let { catalog: t6, linearization: n2, xref: r3 } = this, i3 = L2.get(n2.objectNumberFirst, 0);
@@ -187728,8 +188248,8 @@ var require_helpers = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.req = exports.json = exports.toBuffer = void 0;
-    var http5 = __importStar(__require("http"));
-    var https4 = __importStar(__require("https"));
+    var http4 = __importStar(__require("http"));
+    var https3 = __importStar(__require("https"));
     async function toBuffer(stream) {
       let length = 0;
       const chunks = [];
@@ -187754,7 +188274,7 @@ var require_helpers = __commonJS({
     exports.json = json3;
     function req(url3, opts = {}) {
       const href = typeof url3 === "string" ? url3 : url3.href;
-      const req2 = (href.startsWith("https:") ? https4 : http5).request(url3, opts);
+      const req2 = (href.startsWith("https:") ? https3 : http4).request(url3, opts);
       const promise2 = new Promise((resolve2, reject2) => {
         req2.once("response", resolve2).once("error", reject2).end();
       });
@@ -187801,15 +188321,15 @@ var require_dist8 = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Agent = void 0;
-    var net4 = __importStar(__require("net"));
-    var http5 = __importStar(__require("http"));
+    var net2 = __importStar(__require("net"));
+    var http4 = __importStar(__require("http"));
     var https_1 = __require("https");
     __exportStar(require_helpers(), exports);
-    var INTERNAL2 = /* @__PURE__ */ Symbol("AgentBaseInternalState");
-    var Agent4 = class extends http5.Agent {
+    var INTERNAL = /* @__PURE__ */ Symbol("AgentBaseInternalState");
+    var Agent2 = class extends http4.Agent {
       constructor(opts) {
         super(opts);
-        this[INTERNAL2] = {};
+        this[INTERNAL] = {};
       }
       /**
        * Determine whether this is an `http` or `https` request.
@@ -187841,7 +188361,7 @@ var require_dist8 = __commonJS({
         if (!this.sockets[name]) {
           this.sockets[name] = [];
         }
-        const fakeSocket = new net4.Socket({ writable: false });
+        const fakeSocket = new net2.Socket({ writable: false });
         this.sockets[name].push(fakeSocket);
         this.totalSocketCount++;
         return fakeSocket;
@@ -187878,14 +188398,14 @@ var require_dist8 = __commonJS({
         const fakeSocket = this.incrementSockets(name);
         Promise.resolve().then(() => this.connect(req, connectOpts)).then((socket) => {
           this.decrementSockets(name, fakeSocket);
-          if (socket instanceof http5.Agent) {
+          if (socket instanceof http4.Agent) {
             try {
               return socket.addRequest(req, connectOpts);
             } catch (err) {
               return cb(err);
             }
           }
-          this[INTERNAL2].currentSocket = socket;
+          this[INTERNAL].currentSocket = socket;
           super.createSocket(req, options, cb);
         }, (err) => {
           this.decrementSockets(name, fakeSocket);
@@ -187893,31 +188413,31 @@ var require_dist8 = __commonJS({
         });
       }
       createConnection() {
-        const socket = this[INTERNAL2].currentSocket;
-        this[INTERNAL2].currentSocket = void 0;
+        const socket = this[INTERNAL].currentSocket;
+        this[INTERNAL].currentSocket = void 0;
         if (!socket) {
           throw new Error("No socket was returned in the `connect()` function");
         }
         return socket;
       }
       get defaultPort() {
-        return this[INTERNAL2].defaultPort ?? (this.protocol === "https:" ? 443 : 80);
+        return this[INTERNAL].defaultPort ?? (this.protocol === "https:" ? 443 : 80);
       }
       set defaultPort(v2) {
-        if (this[INTERNAL2]) {
-          this[INTERNAL2].defaultPort = v2;
+        if (this[INTERNAL]) {
+          this[INTERNAL].defaultPort = v2;
         }
       }
       get protocol() {
-        return this[INTERNAL2].protocol ?? (this.isSecureEndpoint() ? "https:" : "http:");
+        return this[INTERNAL].protocol ?? (this.isSecureEndpoint() ? "https:" : "http:");
       }
       set protocol(v2) {
-        if (this[INTERNAL2]) {
-          this[INTERNAL2].protocol = v2;
+        if (this[INTERNAL]) {
+          this[INTERNAL].protocol = v2;
         }
       }
     };
-    exports.Agent = Agent4;
+    exports.Agent = Agent2;
   }
 });
 
@@ -187931,8 +188451,8 @@ var require_parse_proxy_response = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.parseProxyResponse = void 0;
     var debug_1 = __importDefault(require_src());
-    var debug3 = (0, debug_1.default)("https-proxy-agent:parse-proxy-response");
-    function parseProxyResponse2(socket) {
+    var debug = (0, debug_1.default)("https-proxy-agent:parse-proxy-response");
+    function parseProxyResponse(socket) {
       return new Promise((resolve2, reject2) => {
         let buffersLength = 0;
         const buffers = [];
@@ -187950,12 +188470,12 @@ var require_parse_proxy_response = __commonJS({
         }
         function onend() {
           cleanup();
-          debug3("onend");
+          debug("onend");
           reject2(new Error("Proxy connection ended before receiving CONNECT response"));
         }
         function onerror(err) {
           cleanup();
-          debug3("onerror %o", err);
+          debug("onerror %o", err);
           reject2(err);
         }
         function ondata(b3) {
@@ -187964,7 +188484,7 @@ var require_parse_proxy_response = __commonJS({
           const buffered = Buffer.concat(buffers, buffersLength);
           const endOfHeaders = buffered.indexOf("\r\n\r\n");
           if (endOfHeaders === -1) {
-            debug3("have not received end of HTTP headers yet...");
+            debug("have not received end of HTTP headers yet...");
             read2();
             return;
           }
@@ -187997,7 +188517,7 @@ var require_parse_proxy_response = __commonJS({
               headers3[key3] = value;
             }
           }
-          debug3("got proxy server response: %o %o", firstLine, headers3);
+          debug("got proxy server response: %o %o", firstLine, headers3);
           cleanup();
           resolve2({
             connect: {
@@ -188013,7 +188533,7 @@ var require_parse_proxy_response = __commonJS({
         read2();
       });
     }
-    exports.parseProxyResponse = parseProxyResponse2;
+    exports.parseProxyResponse = parseProxyResponse;
   }
 });
 
@@ -188053,16 +188573,16 @@ var require_dist9 = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.HttpsProxyAgent = void 0;
-    var net4 = __importStar(__require("net"));
-    var tls3 = __importStar(__require("tls"));
+    var net2 = __importStar(__require("net"));
+    var tls2 = __importStar(__require("tls"));
     var assert_1 = __importDefault(__require("assert"));
     var debug_1 = __importDefault(require_src());
     var agent_base_1 = require_dist8();
     var url_1 = __require("url");
     var parse_proxy_response_1 = require_parse_proxy_response();
-    var debug3 = (0, debug_1.default)("https-proxy-agent");
-    var setServernameFromNonIpHost2 = (options) => {
-      if (options.servername === void 0 && options.host && !net4.isIP(options.host)) {
+    var debug = (0, debug_1.default)("https-proxy-agent");
+    var setServernameFromNonIpHost = (options) => {
+      if (options.servername === void 0 && options.host && !net2.isIP(options.host)) {
         return {
           ...options,
           servername: options.host
@@ -188070,19 +188590,19 @@ var require_dist9 = __commonJS({
       }
       return options;
     };
-    var HttpsProxyAgent2 = class extends agent_base_1.Agent {
+    var HttpsProxyAgent = class extends agent_base_1.Agent {
       constructor(proxy, opts) {
         super(opts);
         this.options = { path: void 0 };
         this.proxy = typeof proxy === "string" ? new url_1.URL(proxy) : proxy;
         this.proxyHeaders = opts?.headers ?? {};
-        debug3("Creating new HttpsProxyAgent instance: %o", this.proxy.href);
+        debug("Creating new HttpsProxyAgent instance: %o", this.proxy.href);
         const host = (this.proxy.hostname || this.proxy.host).replace(/^\[|\]$/g, "");
         const port = this.proxy.port ? parseInt(this.proxy.port, 10) : this.proxy.protocol === "https:" ? 443 : 80;
         this.connectOpts = {
           // Attempt to negotiate http/1.1 for proxy servers that support http/2
           ALPNProtocols: ["http/1.1"],
-          ...opts ? omit3(opts, "headers") : null,
+          ...opts ? omit2(opts, "headers") : null,
           host,
           port
         };
@@ -188098,14 +188618,14 @@ var require_dist9 = __commonJS({
         }
         let socket;
         if (proxy.protocol === "https:") {
-          debug3("Creating `tls.Socket`: %o", this.connectOpts);
-          socket = tls3.connect(setServernameFromNonIpHost2(this.connectOpts));
+          debug("Creating `tls.Socket`: %o", this.connectOpts);
+          socket = tls2.connect(setServernameFromNonIpHost(this.connectOpts));
         } else {
-          debug3("Creating `net.Socket`: %o", this.connectOpts);
-          socket = net4.connect(this.connectOpts);
+          debug("Creating `net.Socket`: %o", this.connectOpts);
+          socket = net2.connect(this.connectOpts);
         }
         const headers3 = typeof this.proxyHeaders === "function" ? this.proxyHeaders() : { ...this.proxyHeaders };
-        const host = net4.isIPv6(opts.host) ? `[${opts.host}]` : opts.host;
+        const host = net2.isIPv6(opts.host) ? `[${opts.host}]` : opts.host;
         let payload = `CONNECT ${host}:${opts.port} HTTP/1.1\r
 `;
         if (proxy.username || proxy.password) {
@@ -188123,25 +188643,25 @@ var require_dist9 = __commonJS({
         const proxyResponsePromise = (0, parse_proxy_response_1.parseProxyResponse)(socket);
         socket.write(`${payload}\r
 `);
-        const { connect: connect3, buffered } = await proxyResponsePromise;
-        req.emit("proxyConnect", connect3);
-        this.emit("proxyConnect", connect3, req);
-        if (connect3.statusCode === 200) {
-          req.once("socket", resume2);
+        const { connect, buffered } = await proxyResponsePromise;
+        req.emit("proxyConnect", connect);
+        this.emit("proxyConnect", connect, req);
+        if (connect.statusCode === 200) {
+          req.once("socket", resume);
           if (opts.secureEndpoint) {
-            debug3("Upgrading socket connection to TLS");
-            return tls3.connect({
-              ...omit3(setServernameFromNonIpHost2(opts), "host", "path", "port"),
+            debug("Upgrading socket connection to TLS");
+            return tls2.connect({
+              ...omit2(setServernameFromNonIpHost(opts), "host", "path", "port"),
               socket
             });
           }
           return socket;
         }
         socket.destroy();
-        const fakeSocket = new net4.Socket({ writable: false });
+        const fakeSocket = new net2.Socket({ writable: false });
         fakeSocket.readable = true;
         req.once("socket", (s4) => {
-          debug3("Replaying proxy buffer for failed request");
+          debug("Replaying proxy buffer for failed request");
           (0, assert_1.default)(s4.listenerCount("data") > 0);
           s4.push(buffered);
           s4.push(null);
@@ -188149,12 +188669,12 @@ var require_dist9 = __commonJS({
         return fakeSocket;
       }
     };
-    HttpsProxyAgent2.protocols = ["http", "https"];
-    exports.HttpsProxyAgent = HttpsProxyAgent2;
-    function resume2(socket) {
+    HttpsProxyAgent.protocols = ["http", "https"];
+    exports.HttpsProxyAgent = HttpsProxyAgent;
+    function resume(socket) {
       socket.resume();
     }
-    function omit3(obj3, ...keys) {
+    function omit2(obj3, ...keys) {
       const ret = {};
       let key3;
       for (key3 in obj3) {
@@ -189196,12 +189716,12 @@ var require_ponyfill_es2018 = __commonJS({
         const maxBytesToCopy = Math.min(controller._queueTotalSize, pullIntoDescriptor.byteLength - pullIntoDescriptor.bytesFilled);
         const maxBytesFilled = pullIntoDescriptor.bytesFilled + maxBytesToCopy;
         let totalBytesToCopyRemaining = maxBytesToCopy;
-        let ready = false;
+        let ready2 = false;
         const remainderBytes = maxBytesFilled % pullIntoDescriptor.elementSize;
         const maxAlignedBytes = maxBytesFilled - remainderBytes;
         if (maxAlignedBytes >= pullIntoDescriptor.minimumFill) {
           totalBytesToCopyRemaining = maxAlignedBytes - pullIntoDescriptor.bytesFilled;
-          ready = true;
+          ready2 = true;
         }
         const queue = controller._queue;
         while (totalBytesToCopyRemaining > 0) {
@@ -189219,7 +189739,7 @@ var require_ponyfill_es2018 = __commonJS({
           ReadableByteStreamControllerFillHeadPullIntoDescriptor(controller, bytesToCopy, pullIntoDescriptor);
           totalBytesToCopyRemaining -= bytesToCopy;
         }
-        return ready;
+        return ready2;
       }
       function ReadableByteStreamControllerFillHeadPullIntoDescriptor(controller, size2, pullIntoDescriptor) {
         pullIntoDescriptor.bytesFilled += size2;
@@ -194982,11 +195502,11 @@ var require_gaxios = __commonJS({
         const proxy = opts.proxy || process?.env?.HTTPS_PROXY || process?.env?.https_proxy || process?.env?.HTTP_PROXY || process?.env?.http_proxy;
         if (opts.agent) {
         } else if (proxy && this.#urlMayUseProxy(opts.url, opts.noProxy)) {
-          const HttpsProxyAgent2 = await _a9.#getProxyAgent();
+          const HttpsProxyAgent = await _a9.#getProxyAgent();
           if (this.agentCache.has(proxy)) {
             opts.agent = this.agentCache.get(proxy);
           } else {
-            opts.agent = new HttpsProxyAgent2(proxy, {
+            opts.agent = new HttpsProxyAgent(proxy, {
               cert: opts.cert,
               key: opts.key
             });
@@ -197588,7 +198108,7 @@ var require_src4 = __commonJS({
       }
       return new URL(exports.BASE_PATH, baseUrl).href;
     }
-    function validate3(options) {
+    function validate2(options) {
       Object.keys(options).forEach((key3) => {
         switch (key3) {
           case "params":
@@ -197619,7 +198139,7 @@ var require_src4 = __commonJS({
       if (typeof options === "string") {
         metadataKey += `/${options}`;
       } else {
-        validate3(options);
+        validate2(options);
         if (options.property) {
           metadataKey += `/${options.property}`;
         }
@@ -198009,14 +198529,14 @@ var require_crypto = __commonJS({
        */
       async signWithHmacSha256(key3, msg) {
         const rawKey = typeof key3 === "string" ? key3 : String.fromCharCode(...new Uint16Array(key3));
-        const enc = new TextEncoder();
-        const cryptoKey = await window.crypto.subtle.importKey("raw", enc.encode(rawKey), {
+        const enc2 = new TextEncoder();
+        const cryptoKey = await window.crypto.subtle.importKey("raw", enc2.encode(rawKey), {
           name: "HMAC",
           hash: {
             name: "SHA-256"
           }
         }, false, ["sign"]);
-        return window.crypto.subtle.sign("HMAC", cryptoKey, enc.encode(msg));
+        return window.crypto.subtle.sign("HMAC", cryptoKey, enc2.encode(msg));
       }
     };
     exports.BrowserCrypto = BrowserCrypto;
@@ -198029,22 +198549,22 @@ var require_crypto2 = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NodeCrypto = void 0;
-    var crypto10 = __require("crypto");
+    var crypto9 = __require("crypto");
     var NodeCrypto = class {
       async sha256DigestBase64(str6) {
-        return crypto10.createHash("sha256").update(str6).digest("base64");
+        return crypto9.createHash("sha256").update(str6).digest("base64");
       }
       randomBytesBase64(count) {
-        return crypto10.randomBytes(count).toString("base64");
+        return crypto9.randomBytes(count).toString("base64");
       }
       async verify(pubkey, data, signature) {
-        const verifier = crypto10.createVerify("RSA-SHA256");
+        const verifier = crypto9.createVerify("RSA-SHA256");
         verifier.update(data);
         verifier.end();
         return verifier.verify(pubkey, signature, "base64");
       }
       async sign(privateKey, data) {
-        const signer = crypto10.createSign("RSA-SHA256");
+        const signer = crypto9.createSign("RSA-SHA256");
         signer.update(data);
         signer.end();
         return signer.sign(privateKey, "base64");
@@ -198062,7 +198582,7 @@ var require_crypto2 = __commonJS({
        *   string in hexadecimal encoding.
        */
       async sha256DigestHex(str6) {
-        return crypto10.createHash("sha256").update(str6).digest("hex");
+        return crypto9.createHash("sha256").update(str6).digest("hex");
       }
       /**
        * Computes the HMAC hash of a message using the provided crypto key and the
@@ -198074,7 +198594,7 @@ var require_crypto2 = __commonJS({
        */
       async signWithHmacSha256(key3, msg) {
         const cryptoKey = typeof key3 === "string" ? key3 : toBuffer(key3);
-        return toArrayBuffer(crypto10.createHmac("sha256", cryptoKey).update(msg).digest());
+        return toArrayBuffer(crypto9.createHmac("sha256", cryptoKey).update(msg).digest());
       }
     };
     exports.NodeCrypto = NodeCrypto;
@@ -199013,10 +199533,10 @@ var require_oauth2client = __commonJS({
        * https://github.com/googleapis/google-auth-library-nodejs/blob/main/samples/oauth2-codeVerifier.js
        */
       async generateCodeVerifierAsync() {
-        const crypto10 = (0, crypto_1.createCrypto)();
-        const randomString2 = crypto10.randomBytesBase64(96);
+        const crypto9 = (0, crypto_1.createCrypto)();
+        const randomString2 = crypto9.randomBytesBase64(96);
         const codeVerifier = randomString2.replace(/\+/g, "~").replace(/=/g, "_").replace(/\//g, "-");
-        const unencodedCodeChallenge = await crypto10.sha256DigestBase64(codeVerifier);
+        const unencodedCodeChallenge = await crypto9.sha256DigestBase64(codeVerifier);
         const codeChallenge = unencodedCodeChallenge.split("=")[0].replace(/\+/g, "-").replace(/\//g, "_");
         return { codeVerifier, codeChallenge };
       }
@@ -199457,7 +199977,7 @@ var require_oauth2client = __commonJS({
        * @return Returns a promise resolving to LoginTicket on verification.
        */
       async verifySignedJwtWithCertsAsync(jwt2, certs, requiredAudience, issuers, maxExpiry) {
-        const crypto10 = (0, crypto_1.createCrypto)();
+        const crypto9 = (0, crypto_1.createCrypto)();
         if (!maxExpiry) {
           maxExpiry = _OAuth2Client.DEFAULT_MAX_TOKEN_LIFETIME_SECS_;
         }
@@ -199470,7 +199990,7 @@ var require_oauth2client = __commonJS({
         let envelope;
         let payload;
         try {
-          envelope = JSON.parse(crypto10.decodeBase64StringUtf8(segments[0]));
+          envelope = JSON.parse(crypto9.decodeBase64StringUtf8(segments[0]));
         } catch (err) {
           if (err instanceof Error) {
             err.message = `Can't parse token envelope: ${segments[0]}': ${err.message}`;
@@ -199481,7 +200001,7 @@ var require_oauth2client = __commonJS({
           throw new Error("Can't parse token envelope: " + segments[0]);
         }
         try {
-          payload = JSON.parse(crypto10.decodeBase64StringUtf8(segments[1]));
+          payload = JSON.parse(crypto9.decodeBase64StringUtf8(segments[1]));
         } catch (err) {
           if (err instanceof Error) {
             err.message = `Can't parse token payload '${segments[0]}`;
@@ -199498,7 +200018,7 @@ var require_oauth2client = __commonJS({
         if (envelope.alg === "ES256") {
           signature = formatEcdsa.joseToDer(signature, "ES256").toString("base64");
         }
-        const verified = await crypto10.verify(cert, signed, signature);
+        const verified = await crypto9.verify(cert, signed, signature);
         if (!verified) {
           throw new Error("Invalid token signature: " + jwt2);
         }
@@ -199873,14 +200393,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "../../node_modules/.pnpm/jwa@2.0.1/node_modules/jwa/index.js"(exports, module) {
     var Buffer4 = require_safe_buffer().Buffer;
-    var crypto10 = __require("crypto");
+    var crypto9 = __require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util3 = __require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto10.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto9.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -199970,17 +200490,17 @@ var require_jwa = __commonJS({
       return function sign(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac2 = crypto10.createHmac("sha" + bits, secret);
-        var sig = (hmac2.update(thing), hmac2.digest("base64"));
+        var hmac3 = crypto9.createHmac("sha" + bits, secret);
+        var sig = (hmac3.update(thing), hmac3.digest("base64"));
         return fromBase643(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual4 = "timingSafeEqual" in crypto10 ? function timingSafeEqual5(a2, b3) {
+    var timingSafeEqual4 = "timingSafeEqual" in crypto9 ? function timingSafeEqual5(a2, b3) {
       if (a2.byteLength !== b3.byteLength) {
         return false;
       }
-      return crypto10.timingSafeEqual(a2, b3);
+      return crypto9.timingSafeEqual(a2, b3);
     } : function timingSafeEqual5(a2, b3) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -199997,7 +200517,7 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto10.createSign("RSA-SHA" + bits);
+        var signer = crypto9.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase643(sig);
       };
@@ -200007,7 +200527,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto10.createVerify("RSA-SHA" + bits);
+        var verifier = crypto9.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -200016,11 +200536,11 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto10.createSign("RSA-SHA" + bits);
+        var signer = crypto9.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto10.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto10.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto9.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto9.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase643(sig);
       };
@@ -200030,12 +200550,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto10.createVerify("RSA-SHA" + bits);
+        var verifier = crypto9.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto10.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto10.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto9.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto9.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -200747,7 +201267,7 @@ var require_jwtaccess = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.JWTAccess = void 0;
-    var jws2 = require_jws();
+    var jws = require_jws();
     var util_1 = require_util2();
     var DEFAULT_HEADER = {
       alg: "RS256",
@@ -200845,7 +201365,7 @@ var require_jwtaccess = __commonJS({
         }
         const header = this.keyId ? { ...DEFAULT_HEADER, kid: this.keyId } : DEFAULT_HEADER;
         const payload = Object.assign(defaultClaims, additionalClaims);
-        const signedJWT = jws2.sign({ header, payload, secret: this.key });
+        const signedJWT = jws.sign({ header, payload, secret: this.key });
         const headers3 = new Headers({ authorization: `Bearer ${signedJWT}` });
         this.cache.set(key3, {
           expiration: exp * 1e3,
@@ -202240,7 +202760,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
     var util_1 = require_util2();
     var fs9 = __require("fs");
     var crypto_1 = __require("crypto");
-    var https4 = __require("https");
+    var https3 = __require("https");
     exports.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = "GOOGLE_API_CERTIFICATE_CONFIG";
     var CertificateSourceUnavailableError = class extends Error {
       constructor(message) {
@@ -202283,7 +202803,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
         if (!this.key || !this.cert) {
           throw new InvalidConfigurationError("Cannot create mTLS Agent with missing certificate or key");
         }
-        return new https4.Agent({ key: this.key, cert: this.cert });
+        return new https3.Agent({ key: this.key, cert: this.cert });
       }
       /**
        * Constructs the subject token, which is the base64-encoded certificate chain.
@@ -202614,14 +203134,14 @@ var require_awsrequestsigner = __commonJS({
       }
     };
     exports.AwsRequestSigner = AwsRequestSigner;
-    async function sign(crypto10, key3, msg) {
-      return await crypto10.signWithHmacSha256(key3, msg);
+    async function sign(crypto9, key3, msg) {
+      return await crypto9.signWithHmacSha256(key3, msg);
     }
-    async function getSigningKey(crypto10, key3, dateStamp, region, serviceName) {
-      const kDate = await sign(crypto10, `AWS4${key3}`, dateStamp);
-      const kRegion = await sign(crypto10, kDate, region);
-      const kService = await sign(crypto10, kRegion, serviceName);
-      const kSigning = await sign(crypto10, kService, "aws4_request");
+    async function getSigningKey(crypto9, key3, dateStamp, region, serviceName) {
+      const kDate = await sign(crypto9, `AWS4${key3}`, dateStamp);
+      const kRegion = await sign(crypto9, kDate, region);
+      const kService = await sign(crypto9, kRegion, serviceName);
+      const kSigning = await sign(crypto9, kService, "aws4_request");
       return kSigning;
     }
     async function generateAuthenticationHeaderMap(options) {
@@ -203591,9 +204111,9 @@ var require_gdchclient = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.GdchClient = exports.GDCH_SERVICE_ACCOUNT_TYPE = void 0;
-    var crypto10 = __require("crypto");
+    var crypto9 = __require("crypto");
     var fs9 = __require("fs");
-    var https4 = __require("https");
+    var https3 = __require("https");
     var oauth2client_1 = require_oauth2client();
     var DEFAULT_LIFETIME_IN_SECONDS = 3600;
     exports.GDCH_SERVICE_ACCOUNT_TYPE = "gdch_service_account";
@@ -203782,7 +204302,7 @@ var require_gdchclient = __commonJS({
         const encodedHeader = this.base64UrlEncode(JSON.stringify(header));
         const encodedPayload = this.base64UrlEncode(JSON.stringify(payload));
         const signingInput = `${encodedHeader}.${encodedPayload}`;
-        const signature = crypto10.sign("sha256", Buffer.from(signingInput), {
+        const signature = crypto9.sign("sha256", Buffer.from(signingInput), {
           key: this.privateKey,
           dsaEncoding: "ieee-p1363"
         });
@@ -203816,7 +204336,7 @@ var require_gdchclient = __commonJS({
         this.caAgentPromise = (async () => {
           try {
             const ca2 = await fs9.promises.readFile(currentPath);
-            return new https4.Agent({ ca: ca2 });
+            return new https3.Agent({ ca: ca2 });
           } catch (err) {
             if (this.cachedCaCertPath === currentPath) {
               this.caAgentPromise = void 0;
@@ -204664,24 +205184,24 @@ var require_googleauth = __commonJS({
           const signed = await client.sign(data);
           return signed.signedBlob;
         }
-        const crypto10 = (0, crypto_1.createCrypto)();
+        const crypto9 = (0, crypto_1.createCrypto)();
         if (client instanceof jwtclient_1.JWT && client.key) {
-          const sign = await crypto10.sign(client.key, data);
+          const sign = await crypto9.sign(client.key, data);
           return sign;
         }
         const creds = await this.getCredentials();
         if (!creds.client_email) {
           throw new Error("Cannot sign data without `client_email`.");
         }
-        return this.signBlob(crypto10, creds.client_email, data, endpoint);
+        return this.signBlob(crypto9, creds.client_email, data, endpoint);
       }
-      async signBlob(crypto10, emailOrUniqueId, data, endpoint) {
+      async signBlob(crypto9, emailOrUniqueId, data, endpoint) {
         const url3 = new URL(endpoint + `${emailOrUniqueId}:signBlob`);
         const res = await this.request({
           method: "POST",
           url: url3.href,
           data: {
-            payload: crypto10.encodeBase64StringUtf8(data)
+            payload: crypto9.encodeBase64StringUtf8(data)
           },
           retry: true,
           retryConfig: {
@@ -205169,23 +205689,23 @@ var require_dist10 = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.HttpProxyAgent = void 0;
-    var net4 = __importStar(__require("net"));
-    var tls3 = __importStar(__require("tls"));
+    var net2 = __importStar(__require("net"));
+    var tls2 = __importStar(__require("tls"));
     var debug_1 = __importDefault(require_src());
     var events_1 = __require("events");
     var agent_base_1 = require_dist8();
     var url_1 = __require("url");
-    var debug3 = (0, debug_1.default)("http-proxy-agent");
+    var debug = (0, debug_1.default)("http-proxy-agent");
     var HttpProxyAgent = class extends agent_base_1.Agent {
       constructor(proxy, opts) {
         super(opts);
         this.proxy = typeof proxy === "string" ? new url_1.URL(proxy) : proxy;
         this.proxyHeaders = opts?.headers ?? {};
-        debug3("Creating new HttpProxyAgent instance: %o", this.proxy.href);
+        debug("Creating new HttpProxyAgent instance: %o", this.proxy.href);
         const host = (this.proxy.hostname || this.proxy.host).replace(/^\[|\]$/g, "");
         const port = this.proxy.port ? parseInt(this.proxy.port, 10) : this.proxy.protocol === "https:" ? 443 : 80;
         this.connectOpts = {
-          ...opts ? omit3(opts, "headers") : null,
+          ...opts ? omit2(opts, "headers") : null,
           host,
           port
         };
@@ -205227,22 +205747,22 @@ var require_dist10 = __commonJS({
         }
         let first;
         let endOfHeaders;
-        debug3("Regenerating stored HTTP header string for request");
+        debug("Regenerating stored HTTP header string for request");
         req._implicitHeader();
         if (req.outputData && req.outputData.length > 0) {
-          debug3("Patching connection write() output buffer with updated header");
+          debug("Patching connection write() output buffer with updated header");
           first = req.outputData[0].data;
           endOfHeaders = first.indexOf("\r\n\r\n") + 4;
           req.outputData[0].data = req._header + first.substring(endOfHeaders);
-          debug3("Output buffer: %o", req.outputData[0].data);
+          debug("Output buffer: %o", req.outputData[0].data);
         }
         let socket;
         if (this.proxy.protocol === "https:") {
-          debug3("Creating `tls.Socket`: %o", this.connectOpts);
-          socket = tls3.connect(this.connectOpts);
+          debug("Creating `tls.Socket`: %o", this.connectOpts);
+          socket = tls2.connect(this.connectOpts);
         } else {
-          debug3("Creating `net.Socket`: %o", this.connectOpts);
-          socket = net4.connect(this.connectOpts);
+          debug("Creating `net.Socket`: %o", this.connectOpts);
+          socket = net2.connect(this.connectOpts);
         }
         await (0, events_1.once)(socket, "connect");
         return socket;
@@ -205250,7 +205770,7 @@ var require_dist10 = __commonJS({
     };
     HttpProxyAgent.protocols = ["http", "https"];
     exports.HttpProxyAgent = HttpProxyAgent;
-    function omit3(obj3, ...keys) {
+    function omit2(obj3, ...keys) {
       const ret = {};
       let key3;
       for (key3 in obj3) {
@@ -205300,16 +205820,16 @@ var require_agents = __commonJS({
       const shouldUseProxy = manuallyProvidedProxy || shouldUseProxyForURI(uri);
       if (proxy && shouldUseProxy) {
         const { HttpProxyAgent } = require_dist10();
-        const { HttpsProxyAgent: HttpsProxyAgent2 } = require_dist9();
-        const Agent4 = isHttp ? HttpProxyAgent : HttpsProxyAgent2;
-        return new Agent4(proxy, poolOptions);
+        const { HttpsProxyAgent } = require_dist9();
+        const Agent2 = isHttp ? HttpProxyAgent : HttpsProxyAgent;
+        return new Agent2(proxy, poolOptions);
       }
       let key3 = isHttp ? "http" : "https";
       if (reqOpts.forever) {
         key3 += ":forever";
         if (!exports.pool.has(key3)) {
-          const Agent4 = isHttp ? http_1.Agent : https_1.Agent;
-          exports.pool.set(key3, new Agent4({ ...poolOptions, keepAlive: true }));
+          const Agent2 = isHttp ? http_1.Agent : https_1.Agent;
+          exports.pool.set(key3, new Agent2({ ...poolOptions, keepAlive: true }));
         }
       }
       return exports.pool.get(key3);
@@ -205716,10 +206236,10 @@ var require_retry_request = __commonJS({
     "use strict";
     var { PassThrough: PassThrough4 } = __require("stream");
     var extend4 = require_extend();
-    var debug3 = () => {
+    var debug = () => {
     };
     if (typeof process !== "undefined" && "env" in process && typeof process.env === "object" && process.env.DEBUG === "retry-request") {
-      debug3 = (message) => {
+      debug = (message) => {
         console.log("retry-request:", message);
       };
     }
@@ -205761,7 +206281,7 @@ var require_retry_request = __commonJS({
           [500, 599]
         ];
         const statusCode = response.statusCode;
-        debug3(`Response status: ${statusCode}`);
+        debug(`Response status: ${statusCode}`);
         let range;
         while (range = retryRanges.shift()) {
           if (statusCode >= range[0] && statusCode <= range[1]) {
@@ -205827,7 +206347,7 @@ var require_retry_request = __commonJS({
       function makeRequest() {
         let finishHandled = false;
         currentRetryAttempt++;
-        debug3(`Current retry attempt: ${currentRetryAttempt}`);
+        debug(`Current retry attempt: ${currentRetryAttempt}`);
         function handleFinish(args = []) {
           if (!finishHandled) {
             finishHandled = true;
@@ -205870,7 +206390,7 @@ var require_retry_request = __commonJS({
           timeOfFirstRequest,
           totalTimeout: opts.totalTimeout
         });
-        debug3(`Next retry delay: ${nextRetryDelay}`);
+        debug(`Next retry delay: ${nextRetryDelay}`);
         if (nextRetryDelay <= 0) {
           numNoResponseAttempts = opts.noResponseRetries + 1;
           return;
@@ -206414,7 +206934,7 @@ var require_buffer_list = __commonJS({
         }
       }, {
         key: "concat",
-        value: function concat2(n2) {
+        value: function concat3(n2) {
           if (this.length === 0) return Buffer4.alloc(0);
           var ret = Buffer4.allocUnsafe(n2 >>> 0);
           var p = this.head;
@@ -207332,11 +207852,11 @@ var require_string_decoder = __commonJS({
           return false;
       }
     };
-    function _normalizeEncoding(enc) {
-      if (!enc) return "utf8";
+    function _normalizeEncoding(enc2) {
+      if (!enc2) return "utf8";
       var retried;
       while (true) {
-        switch (enc) {
+        switch (enc2) {
           case "utf8":
           case "utf-8":
             return "utf8";
@@ -207351,18 +207871,18 @@ var require_string_decoder = __commonJS({
           case "base64":
           case "ascii":
           case "hex":
-            return enc;
+            return enc2;
           default:
             if (retried) return;
-            enc = ("" + enc).toLowerCase();
+            enc2 = ("" + enc2).toLowerCase();
             retried = true;
         }
       }
     }
-    function normalizeEncoding(enc) {
-      var nenc = _normalizeEncoding(enc);
-      if (typeof nenc !== "string" && (Buffer4.isEncoding === isEncoding || !isEncoding(enc))) throw new Error("Unknown encoding: " + enc);
-      return nenc || enc;
+    function normalizeEncoding(enc2) {
+      var nenc = _normalizeEncoding(enc2);
+      if (typeof nenc !== "string" && (Buffer4.isEncoding === isEncoding || !isEncoding(enc2))) throw new Error("Unknown encoding: " + enc2);
+      return nenc || enc2;
     }
     exports.StringDecoder = StringDecoder;
     function StringDecoder(encoding) {
@@ -207961,11 +208481,11 @@ var require_stream_readable = __commonJS({
       return Buffer4.isBuffer(obj3) || obj3 instanceof OurUint8Array;
     }
     var debugUtil = __require("util");
-    var debug3;
+    var debug;
     if (debugUtil && debugUtil.debuglog) {
-      debug3 = debugUtil.debuglog("stream");
+      debug = debugUtil.debuglog("stream");
     } else {
-      debug3 = function debug4() {
+      debug = function debug2() {
       };
     }
     var BufferList = require_buffer_list();
@@ -208080,7 +208600,7 @@ var require_stream_readable = __commonJS({
       return readableAddChunk(this, chunk2, null, true, false);
     };
     function readableAddChunk(stream, chunk2, encoding, addToFront, skipChunkCheck) {
-      debug3("readableAddChunk", chunk2);
+      debug("readableAddChunk", chunk2);
       var state2 = stream._readableState;
       if (chunk2 === null) {
         state2.reading = false;
@@ -208140,9 +208660,9 @@ var require_stream_readable = __commonJS({
     Readable9.prototype.isPaused = function() {
       return this._readableState.flowing === false;
     };
-    Readable9.prototype.setEncoding = function(enc) {
+    Readable9.prototype.setEncoding = function(enc2) {
       if (!StringDecoder) StringDecoder = require_string_decoder().StringDecoder;
-      var decoder = new StringDecoder(enc);
+      var decoder = new StringDecoder(enc2);
       this._readableState.decoder = decoder;
       this._readableState.encoding = this._readableState.decoder.encoding;
       var p = this._readableState.buffer.head;
@@ -208187,13 +208707,13 @@ var require_stream_readable = __commonJS({
       return state2.length;
     }
     Readable9.prototype.read = function(n2) {
-      debug3("read", n2);
+      debug("read", n2);
       n2 = parseInt(n2, 10);
       var state2 = this._readableState;
       var nOrig = n2;
       if (n2 !== 0) state2.emittedReadable = false;
       if (n2 === 0 && state2.needReadable && ((state2.highWaterMark !== 0 ? state2.length >= state2.highWaterMark : state2.length > 0) || state2.ended)) {
-        debug3("read: emitReadable", state2.length, state2.ended);
+        debug("read: emitReadable", state2.length, state2.ended);
         if (state2.length === 0 && state2.ended) endReadable(this);
         else emitReadable(this);
         return null;
@@ -208204,16 +208724,16 @@ var require_stream_readable = __commonJS({
         return null;
       }
       var doRead = state2.needReadable;
-      debug3("need readable", doRead);
+      debug("need readable", doRead);
       if (state2.length === 0 || state2.length - n2 < state2.highWaterMark) {
         doRead = true;
-        debug3("length less than watermark", doRead);
+        debug("length less than watermark", doRead);
       }
       if (state2.ended || state2.reading) {
         doRead = false;
-        debug3("reading or ended", doRead);
+        debug("reading or ended", doRead);
       } else if (doRead) {
-        debug3("do read");
+        debug("do read");
         state2.reading = true;
         state2.sync = true;
         if (state2.length === 0) state2.needReadable = true;
@@ -208239,7 +208759,7 @@ var require_stream_readable = __commonJS({
       return ret;
     };
     function onEofChunk(stream, state2) {
-      debug3("onEofChunk");
+      debug("onEofChunk");
       if (state2.ended) return;
       if (state2.decoder) {
         var chunk2 = state2.decoder.end();
@@ -208261,17 +208781,17 @@ var require_stream_readable = __commonJS({
     }
     function emitReadable(stream) {
       var state2 = stream._readableState;
-      debug3("emitReadable", state2.needReadable, state2.emittedReadable);
+      debug("emitReadable", state2.needReadable, state2.emittedReadable);
       state2.needReadable = false;
       if (!state2.emittedReadable) {
-        debug3("emitReadable", state2.flowing);
+        debug("emitReadable", state2.flowing);
         state2.emittedReadable = true;
         process.nextTick(emitReadable_, stream);
       }
     }
     function emitReadable_(stream) {
       var state2 = stream._readableState;
-      debug3("emitReadable_", state2.destroyed, state2.length, state2.ended);
+      debug("emitReadable_", state2.destroyed, state2.length, state2.ended);
       if (!state2.destroyed && (state2.length || state2.ended)) {
         stream.emit("readable");
         state2.emittedReadable = false;
@@ -208288,7 +208808,7 @@ var require_stream_readable = __commonJS({
     function maybeReadMore_(stream, state2) {
       while (!state2.reading && !state2.ended && (state2.length < state2.highWaterMark || state2.flowing && state2.length === 0)) {
         var len = state2.length;
-        debug3("maybeReadMore read 0");
+        debug("maybeReadMore read 0");
         stream.read(0);
         if (len === state2.length)
           break;
@@ -208313,14 +208833,14 @@ var require_stream_readable = __commonJS({
           break;
       }
       state2.pipesCount += 1;
-      debug3("pipe count=%d opts=%j", state2.pipesCount, pipeOpts);
+      debug("pipe count=%d opts=%j", state2.pipesCount, pipeOpts);
       var doEnd = (!pipeOpts || pipeOpts.end !== false) && dest !== process.stdout && dest !== process.stderr;
       var endFn = doEnd ? onend : unpipe;
       if (state2.endEmitted) process.nextTick(endFn);
       else src.once("end", endFn);
       dest.on("unpipe", onunpipe);
       function onunpipe(readable, unpipeInfo) {
-        debug3("onunpipe");
+        debug("onunpipe");
         if (readable === src) {
           if (unpipeInfo && unpipeInfo.hasUnpiped === false) {
             unpipeInfo.hasUnpiped = true;
@@ -208329,14 +208849,14 @@ var require_stream_readable = __commonJS({
         }
       }
       function onend() {
-        debug3("onend");
+        debug("onend");
         dest.end();
       }
       var ondrain = pipeOnDrain(src);
       dest.on("drain", ondrain);
       var cleanedUp = false;
       function cleanup() {
-        debug3("cleanup");
+        debug("cleanup");
         dest.removeListener("close", onclose);
         dest.removeListener("finish", onfinish);
         dest.removeListener("drain", ondrain);
@@ -208350,19 +208870,19 @@ var require_stream_readable = __commonJS({
       }
       src.on("data", ondata);
       function ondata(chunk2) {
-        debug3("ondata");
+        debug("ondata");
         var ret = dest.write(chunk2);
-        debug3("dest.write", ret);
+        debug("dest.write", ret);
         if (ret === false) {
           if ((state2.pipesCount === 1 && state2.pipes === dest || state2.pipesCount > 1 && indexOf(state2.pipes, dest) !== -1) && !cleanedUp) {
-            debug3("false write response, pause", state2.awaitDrain);
+            debug("false write response, pause", state2.awaitDrain);
             state2.awaitDrain++;
           }
           src.pause();
         }
       }
       function onerror(er2) {
-        debug3("onerror", er2);
+        debug("onerror", er2);
         unpipe();
         dest.removeListener("error", onerror);
         if (EElistenerCount(dest, "error") === 0) errorOrDestroy(dest, er2);
@@ -208374,18 +208894,18 @@ var require_stream_readable = __commonJS({
       }
       dest.once("close", onclose);
       function onfinish() {
-        debug3("onfinish");
+        debug("onfinish");
         dest.removeListener("close", onclose);
         unpipe();
       }
       dest.once("finish", onfinish);
       function unpipe() {
-        debug3("unpipe");
+        debug("unpipe");
         src.unpipe(dest);
       }
       dest.emit("pipe", src);
       if (!state2.flowing) {
-        debug3("pipe resume");
+        debug("pipe resume");
         src.resume();
       }
       return dest;
@@ -208393,7 +208913,7 @@ var require_stream_readable = __commonJS({
     function pipeOnDrain(src) {
       return function pipeOnDrainFunctionResult() {
         var state2 = src._readableState;
-        debug3("pipeOnDrain", state2.awaitDrain);
+        debug("pipeOnDrain", state2.awaitDrain);
         if (state2.awaitDrain) state2.awaitDrain--;
         if (state2.awaitDrain === 0 && EElistenerCount(src, "data")) {
           state2.flowing = true;
@@ -208446,7 +208966,7 @@ var require_stream_readable = __commonJS({
           state2.readableListening = state2.needReadable = true;
           state2.flowing = false;
           state2.emittedReadable = false;
-          debug3("on readable", state2.length, state2.reading);
+          debug("on readable", state2.length, state2.reading);
           if (state2.length) {
             emitReadable(this);
           } else if (!state2.reading) {
@@ -208481,27 +209001,27 @@ var require_stream_readable = __commonJS({
       }
     }
     function nReadingNextTick(self2) {
-      debug3("readable nexttick read 0");
+      debug("readable nexttick read 0");
       self2.read(0);
     }
     Readable9.prototype.resume = function() {
       var state2 = this._readableState;
       if (!state2.flowing) {
-        debug3("resume");
+        debug("resume");
         state2.flowing = !state2.readableListening;
-        resume2(this, state2);
+        resume(this, state2);
       }
       state2.paused = false;
       return this;
     };
-    function resume2(stream, state2) {
+    function resume(stream, state2) {
       if (!state2.resumeScheduled) {
         state2.resumeScheduled = true;
         process.nextTick(resume_, stream, state2);
       }
     }
     function resume_(stream, state2) {
-      debug3("resume", state2.reading);
+      debug("resume", state2.reading);
       if (!state2.reading) {
         stream.read(0);
       }
@@ -208511,9 +209031,9 @@ var require_stream_readable = __commonJS({
       if (state2.flowing && !state2.reading) stream.read(0);
     }
     Readable9.prototype.pause = function() {
-      debug3("call pause flowing=%j", this._readableState.flowing);
+      debug("call pause flowing=%j", this._readableState.flowing);
       if (this._readableState.flowing !== false) {
-        debug3("pause");
+        debug("pause");
         this._readableState.flowing = false;
         this.emit("pause");
       }
@@ -208522,7 +209042,7 @@ var require_stream_readable = __commonJS({
     };
     function flow(stream) {
       var state2 = stream._readableState;
-      debug3("flow", state2.flowing);
+      debug("flow", state2.flowing);
       while (state2.flowing && stream.read() !== null) ;
     }
     Readable9.prototype.wrap = function(stream) {
@@ -208530,7 +209050,7 @@ var require_stream_readable = __commonJS({
       var state2 = this._readableState;
       var paused = false;
       stream.on("end", function() {
-        debug3("wrapped end");
+        debug("wrapped end");
         if (state2.decoder && !state2.ended) {
           var chunk2 = state2.decoder.end();
           if (chunk2 && chunk2.length) _this.push(chunk2);
@@ -208538,7 +209058,7 @@ var require_stream_readable = __commonJS({
         _this.push(null);
       });
       stream.on("data", function(chunk2) {
-        debug3("wrapped data");
+        debug("wrapped data");
         if (state2.decoder) chunk2 = state2.decoder.write(chunk2);
         if (state2.objectMode && (chunk2 === null || chunk2 === void 0)) return;
         else if (!state2.objectMode && (!chunk2 || !chunk2.length)) return;
@@ -208561,7 +209081,7 @@ var require_stream_readable = __commonJS({
         stream.on(kProxyEvents[n2], this.emit.bind(this, kProxyEvents[n2]));
       }
       this._read = function(n3) {
-        debug3("wrapped _read", n3);
+        debug("wrapped _read", n3);
         if (paused) {
           paused = false;
           stream.resume();
@@ -208635,14 +209155,14 @@ var require_stream_readable = __commonJS({
     }
     function endReadable(stream) {
       var state2 = stream._readableState;
-      debug3("endReadable", state2.endEmitted);
+      debug("endReadable", state2.endEmitted);
       if (!state2.endEmitted) {
         state2.ended = true;
         process.nextTick(endReadableNT, state2, stream);
       }
     }
     function endReadableNT(state2, stream) {
-      debug3("endReadableNT", state2.endEmitted, state2.length);
+      debug("endReadableNT", state2.endEmitted, state2.length);
       if (!state2.endEmitted && state2.length === 0) {
         state2.endEmitted = true;
         stream.readable = false;
@@ -209165,9 +209685,9 @@ var require_duplexify = __commonJS({
       }
       this.emit("close");
     };
-    Duplexify.prototype._write = function(data, enc, cb) {
+    Duplexify.prototype._write = function(data, enc2, cb) {
       if (this.destroyed) return;
-      if (this._corked) return onuncork(this, this._write.bind(this, data, enc, cb));
+      if (this._corked) return onuncork(this, this._write.bind(this, data, enc2, cb));
       if (data === SIGNAL_FLUSH) return this._finish(cb);
       if (!this._writable) return cb();
       if (this._writable.write(data) === false) this._ondrain = cb;
@@ -209184,9 +209704,9 @@ var require_duplexify = __commonJS({
         });
       });
     };
-    Duplexify.prototype.end = function(data, enc, cb) {
+    Duplexify.prototype.end = function(data, enc2, cb) {
       if (typeof data === "function") return this.end(null, null, data);
-      if (typeof enc === "function") return this.end(data, null, enc);
+      if (typeof enc2 === "function") return this.end(data, null, enc2);
       this._ended = true;
       if (data) this.write(data);
       if (!this._writableState.ending && !this._writableState.destroyed) this.write(SIGNAL_FLUSH);
@@ -210391,10 +210911,10 @@ function hash2(s4) {
   return h3;
 }
 function templateDream(themes, seed) {
-  const [lead, tail] = IMAGES[hash2(seed) % IMAGES.length];
+  const [lead, tail2] = IMAGES[hash2(seed) % IMAGES.length];
   const t6 = themes.length ? themes : ["something unspoken"];
   const a2 = t6[0];
-  const b3 = t6[1] || tail;
+  const b3 = t6[1] || tail2;
   return {
     summary: `She drifted through ${lead} ${a2}, and ${b3} kept changing shape whenever she reached for it.`,
     fragment: `I dreamt of ${lead.replace(/^a /, "a ")} ${a2}\u2026 it felt like you were just past the next door.`,
@@ -210797,9 +211317,9 @@ function anatomySummary(spec) {
   for (const p of ANATOMY_PARTS) if (spec.counts[p] != null) out[p] = spec.counts[p];
   return out;
 }
-function fitPrompt(head, middle, tail, max) {
+function fitPrompt(head, middle, tail2, max) {
   const join3 = (xs2) => xs2.filter(Boolean).join(" ");
-  const t6 = join3(tail);
+  const t6 = join3(tail2);
   let h3 = join3(head);
   if (h3.length + t6.length + 1 > max) h3 = h3.slice(0, Math.max(0, max - t6.length - 1)).trim();
   const room = max - h3.length - t6.length - (h3 ? 1 : 0) - (t6 ? 1 : 0);
@@ -211179,5819 +211699,128 @@ var init_anatomyCheck = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/agent-base@9.0.0/node_modules/agent-base/dist/helpers.js
-var init_helpers = __esm({
-  "../../node_modules/.pnpm/agent-base@9.0.0/node_modules/agent-base/dist/helpers.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/agent-base@9.0.0/node_modules/agent-base/dist/index.js
-import * as net2 from "net";
-import * as http4 from "http";
-import { Agent as HttpsAgent } from "https";
-var INTERNAL, Agent3;
-var init_dist5 = __esm({
-  "../../node_modules/.pnpm/agent-base@9.0.0/node_modules/agent-base/dist/index.js"() {
-    init_helpers();
-    INTERNAL = /* @__PURE__ */ Symbol("AgentBaseInternalState");
-    Agent3 = class extends http4.Agent {
-      constructor(opts) {
-        super(opts);
-        this[INTERNAL] = {};
-      }
-      /**
-       * Determine whether this is an `http` or `https` request.
-       */
-      isSecureEndpoint(options) {
-        if (options) {
-          if (typeof options.secureEndpoint === "boolean") {
-            return options.secureEndpoint;
-          }
-          if (typeof options.protocol === "string") {
-            return options.protocol === "https:";
-          }
-        }
-        const { stack } = new Error();
-        if (typeof stack !== "string")
-          return false;
-        return stack.split("\n").some((l2) => l2.indexOf("(https.js:") !== -1 || l2.indexOf("node:https:") !== -1);
-      }
-      // In order to support async signatures in `connect()` and Node's native
-      // connection pooling in `http.Agent`, the array of sockets for each origin
-      // has to be updated synchronously. This is so the length of the array is
-      // accurate when `addRequest()` is next called. We achieve this by creating a
-      // fake socket and adding it to `sockets[origin]` and incrementing
-      // `totalSocketCount`.
-      incrementSockets(name) {
-        if (this.maxSockets === Infinity && this.maxTotalSockets === Infinity) {
-          return null;
-        }
-        if (!this.sockets[name]) {
-          this.sockets[name] = [];
-        }
-        const fakeSocket = new net2.Socket({ writable: false });
-        this.sockets[name].push(fakeSocket);
-        this.totalSocketCount++;
-        return fakeSocket;
-      }
-      decrementSockets(name, socket) {
-        if (!this.sockets[name] || socket === null) {
-          return;
-        }
-        const sockets = this.sockets[name];
-        const index2 = sockets.indexOf(socket);
-        if (index2 !== -1) {
-          sockets.splice(index2, 1);
-          this.totalSocketCount--;
-          if (sockets.length === 0) {
-            delete this.sockets[name];
-          }
-        }
-      }
-      // In order to properly update the socket pool, we need to call `getName()` on
-      // the core `https.Agent` if it is a secureEndpoint.
-      getName(options) {
-        const secureEndpoint = this.isSecureEndpoint(options);
-        if (secureEndpoint) {
-          return HttpsAgent.prototype.getName.call(this, options);
-        }
-        return super.getName(options);
-      }
-      createSocket(req, options, cb) {
-        const connectOpts = {
-          ...options,
-          secureEndpoint: this.isSecureEndpoint(options)
-        };
-        const name = this.getName(connectOpts);
-        const fakeSocket = this.incrementSockets(name);
-        Promise.resolve().then(() => this.connect(req, connectOpts)).then((socket) => {
-          this.decrementSockets(name, fakeSocket);
-          if (typeof socket.addRequest === "function") {
-            try {
-              return socket.addRequest(req, connectOpts);
-            } catch (err) {
-              return cb(err);
-            }
-          }
-          this[INTERNAL].currentSocket = socket;
-          super.createSocket(req, options, cb);
-        }, (err) => {
-          this.decrementSockets(name, fakeSocket);
-          cb(err);
-        });
-      }
-      createConnection() {
-        const socket = this[INTERNAL].currentSocket;
-        this[INTERNAL].currentSocket = void 0;
-        if (!socket) {
-          throw new Error("No socket was returned in the `connect()` function");
-        }
-        return socket;
-      }
-      get defaultPort() {
-        return this[INTERNAL].defaultPort ?? (this.protocol === "https:" ? 443 : 80);
-      }
-      set defaultPort(v2) {
-        if (this[INTERNAL]) {
-          this[INTERNAL].defaultPort = v2;
-        }
-      }
-      get protocol() {
-        return this[INTERNAL].protocol ?? (this.isSecureEndpoint() ? "https:" : "http:");
-      }
-      set protocol(v2) {
-        if (this[INTERNAL]) {
-          this[INTERNAL].protocol = v2;
-        }
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/https-proxy-agent@9.1.0_supports-color@10.2.2/node_modules/https-proxy-agent/dist/parse-proxy-response.js
-function parseProxyResponse(socket) {
-  return new Promise((resolve2, reject2) => {
-    let buffersLength = 0;
-    const buffers = [];
-    function read2() {
-      const b3 = socket.read();
-      if (b3)
-        ondata(b3);
-      else
-        socket.once("readable", read2);
-    }
-    function cleanup() {
-      socket.removeListener("end", onend);
-      socket.removeListener("error", onerror);
-      socket.removeListener("readable", read2);
-    }
-    function onend() {
-      cleanup();
-      debug("onend");
-      reject2(new Error("Proxy connection ended before receiving CONNECT response"));
-    }
-    function onerror(err) {
-      cleanup();
-      debug("onerror %o", err);
-      reject2(err);
-    }
-    function ondata(b3) {
-      buffers.push(b3);
-      buffersLength += b3.length;
-      const buffered = Buffer.concat(buffers, buffersLength);
-      const endOfHeaders = buffered.indexOf("\r\n\r\n");
-      if (endOfHeaders === -1) {
-        debug("have not received end of HTTP headers yet...");
-        read2();
-        return;
-      }
-      const headerParts = buffered.slice(0, endOfHeaders).toString("ascii").split("\r\n");
-      const firstLine = headerParts.shift();
-      if (!firstLine) {
-        socket.destroy();
-        return reject2(new Error("No header received from proxy CONNECT response"));
-      }
-      const firstLineParts = firstLine.split(" ");
-      const statusCode = +firstLineParts[1];
-      const statusText = firstLineParts.slice(2).join(" ");
-      const headers3 = {};
-      for (const header of headerParts) {
-        if (!header)
-          continue;
-        const firstColon = header.indexOf(":");
-        if (firstColon === -1) {
-          socket.destroy();
-          return reject2(new Error(`Invalid header from proxy CONNECT response: "${header}"`));
-        }
-        const key3 = header.slice(0, firstColon).toLowerCase();
-        const value = header.slice(firstColon + 1).trimStart();
-        const current = headers3[key3];
-        if (typeof current === "string") {
-          headers3[key3] = [current, value];
-        } else if (Array.isArray(current)) {
-          current.push(value);
-        } else {
-          headers3[key3] = value;
-        }
-      }
-      debug("got proxy server response: %o %o", firstLine, headers3);
-      cleanup();
-      resolve2({
-        connect: {
-          statusCode,
-          statusText,
-          headers: headers3
-        },
-        buffered
-      });
-    }
-    socket.on("error", onerror);
-    socket.on("end", onend);
-    read2();
-  });
+// src/lib/webPush.ts
+function b64urlToBytes(value) {
+  const clean10 = String(value).trim().replace(/-/g, "+").replace(/_/g, "/");
+  const padded = clean10 + "=".repeat((4 - clean10.length % 4) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i3 = 0; i3 < bin.length; i3 += 1) out[i3] = bin.charCodeAt(i3);
+  return out;
 }
-var import_debug, debug;
-var init_parse_proxy_response = __esm({
-  "../../node_modules/.pnpm/https-proxy-agent@9.1.0_supports-color@10.2.2/node_modules/https-proxy-agent/dist/parse-proxy-response.js"() {
-    import_debug = __toESM(require_src(), 1);
-    debug = (0, import_debug.default)("https-proxy-agent:parse-proxy-response");
-  }
-});
-
-// ../../node_modules/.pnpm/proxy-agent-negotiate@1.1.0/node_modules/proxy-agent-negotiate/dist/index.js
-function createNegotiateAuth() {
-  return async ({ response, scheme }) => {
-    if (scheme.toLowerCase() !== "negotiate") {
-      throw new Error(`Expected Negotiate scheme but got "${scheme}"`);
-    }
-    let kerberos;
-    try {
-      kerberos = await import("kerberos");
-    } catch {
-      throw new Error('The "kerberos" package is required for Negotiate proxy authentication. Install it with: npm install kerberos');
-    }
-    const proxyAuthenticate = response.headers["proxy-authenticate"] || "";
-    const challengeHeader = Array.isArray(proxyAuthenticate) ? proxyAuthenticate[0] : proxyAuthenticate;
-    const serverToken = typeof challengeHeader === "string" && challengeHeader.includes(" ") ? challengeHeader.split(" ").slice(1).join(" ") : void 0;
-    const client = await kerberos.initializeClient("HTTP@proxy", {
-      mechOID: kerberos.GSS_MECH_OID_SPNEGO
-    });
-    const token = await client.step(serverToken || "");
-    if (!token) {
-      throw new Error("Kerberos client.step() returned no token");
-    }
-    return {
-      headers: {
-        "Proxy-Authorization": `Negotiate ${token}`
-      }
-    };
-  };
+function bytesToB64url(bytes) {
+  let bin = "";
+  for (let i3 = 0; i3 < bytes.length; i3 += 1) bin += String.fromCharCode(bytes[i3]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-var init_dist6 = __esm({
-  "../../node_modules/.pnpm/proxy-agent-negotiate@1.1.0/node_modules/proxy-agent-negotiate/dist/index.js"() {
+function concat2(...parts) {
+  const out = new Uint8Array(parts.reduce((n2, p) => n2 + p.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
   }
-});
-
-// ../../node_modules/.pnpm/https-proxy-agent@9.1.0_supports-color@10.2.2/node_modules/https-proxy-agent/dist/index.js
-import * as net3 from "net";
-import * as tls2 from "tls";
-import assert3 from "assert";
-import { URL as URL4 } from "url";
-function resume(socket) {
-  setImmediate(() => {
-    socket.resume();
-  });
+  return out;
 }
-function omit2(obj3, ...keys) {
-  const ret = {};
-  let key3;
-  for (key3 in obj3) {
-    if (!keys.includes(key3)) {
-      ret[key3] = obj3[key3];
-    }
-  }
-  return ret;
+async function hmac2(key3, data) {
+  const k2 = await crypto.subtle.importKey("raw", key3, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k2, data));
 }
-var import_debug2, debug2, setServernameFromNonIpHost, HttpsProxyAgent;
-var init_dist7 = __esm({
-  "../../node_modules/.pnpm/https-proxy-agent@9.1.0_supports-color@10.2.2/node_modules/https-proxy-agent/dist/index.js"() {
-    import_debug2 = __toESM(require_src(), 1);
-    init_dist5();
-    init_parse_proxy_response();
-    init_dist6();
-    debug2 = (0, import_debug2.default)("https-proxy-agent");
-    setServernameFromNonIpHost = (options) => {
-      if (options.servername === void 0 && options.host && !net3.isIP(options.host)) {
-        return {
-          ...options,
-          servername: options.host
-        };
-      }
-      return options;
-    };
-    HttpsProxyAgent = class extends Agent3 {
-      constructor(proxy, opts) {
-        super(opts);
-        this.options = { path: void 0 };
-        this.proxy = typeof proxy === "string" ? new URL4(proxy) : proxy;
-        this.proxyHeaders = opts?.headers ?? {};
-        debug2("Creating new HttpsProxyAgent instance: %o", this.proxy.href);
-        if (opts?.negotiate) {
-          this.onProxyAuth = createNegotiateAuth();
-        } else if (opts?.onProxyAuth) {
-          this.onProxyAuth = opts.onProxyAuth;
-        }
-        const host = (this.proxy.hostname || this.proxy.host).replace(/^\[|\]$/g, "");
-        const port = this.proxy.port ? parseInt(this.proxy.port, 10) : this.proxy.protocol === "https:" ? 443 : 80;
-        this.connectOpts = {
-          // Attempt to negotiate http/1.1 for proxy servers that support http/2
-          ALPNProtocols: ["http/1.1"],
-          ...opts ? omit2(opts, "headers", "onProxyAuth", "negotiate") : null,
-          host,
-          port
-        };
-      }
-      /**
-       * Called when the node-core HTTP client library is creating a
-       * new HTTP request.
-       */
-      async connect(req, opts) {
-        const { proxy } = this;
-        if (!opts.host) {
-          throw new TypeError('No "host" provided');
-        }
-        let socket;
-        if (proxy.protocol === "https:") {
-          debug2("Creating `tls.Socket`: %o", this.connectOpts);
-          socket = tls2.connect(setServernameFromNonIpHost(this.connectOpts));
-        } else {
-          debug2("Creating `net.Socket`: %o", this.connectOpts);
-          socket = net3.connect(this.connectOpts);
-        }
-        const headers3 = typeof this.proxyHeaders === "function" ? this.proxyHeaders() : { ...this.proxyHeaders };
-        const host = net3.isIPv6(opts.host) ? `[${opts.host}]` : opts.host;
-        let payload = `CONNECT ${host}:${opts.port} HTTP/1.1\r
-`;
-        if (proxy.username || proxy.password) {
-          const auth = `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`;
-          headers3["Proxy-Authorization"] = `Basic ${Buffer.from(auth).toString("base64")}`;
-        }
-        headers3.Host = `${host}:${opts.port}`;
-        if (!headers3["Proxy-Connection"]) {
-          headers3["Proxy-Connection"] = this.keepAlive ? "Keep-Alive" : "close";
-        }
-        for (const name of Object.keys(headers3)) {
-          payload += `${name}: ${headers3[name]}\r
-`;
-        }
-        const proxyResponsePromise = parseProxyResponse(socket);
-        socket.write(`${payload}\r
-`);
-        const { connect: connect3, buffered } = await proxyResponsePromise;
-        req.emit("proxyConnect", connect3);
-        this.emit("proxyConnect", connect3, req);
-        req.emit("proxy", { proxy: this.proxy.href, socket });
-        if (connect3.statusCode === 200) {
-          req.once("socket", resume);
-          if (opts.secureEndpoint) {
-            debug2("Upgrading socket connection to TLS");
-            return tls2.connect({
-              ...omit2(setServernameFromNonIpHost(opts), "host", "path", "port"),
-              socket
-            });
-          }
-          return socket;
-        }
-        if (connect3.statusCode === 407 && this.onProxyAuth) {
-          debug2("Got 407 response, invoking onProxyAuth callback");
-          socket.destroy();
-          const proxyAuthenticate = connect3.headers["proxy-authenticate"] || "";
-          const scheme = Array.isArray(proxyAuthenticate) ? proxyAuthenticate[0].split(/\s/)[0] : proxyAuthenticate.split(/\s/)[0];
-          const authResponse = await this.onProxyAuth({
-            response: connect3,
-            scheme
-          });
-          return this._connectWithAuth(req, opts, authResponse.headers);
-        }
-        socket.destroy();
-        const fakeSocket = new net3.Socket({ writable: false });
-        fakeSocket.readable = true;
-        req.once("socket", (s4) => {
-          debug2("Replaying proxy buffer for failed request");
-          assert3(s4.listenerCount("data") > 0);
-          s4.push(buffered);
-          s4.push(null);
-        });
-        return fakeSocket;
-      }
-      /**
-       * Retry a CONNECT request with additional auth headers.
-       */
-      async _connectWithAuth(req, opts, authHeaders3) {
-        const { proxy } = this;
-        let socket;
-        if (proxy.protocol === "https:") {
-          socket = tls2.connect(setServernameFromNonIpHost(this.connectOpts));
-        } else {
-          socket = net3.connect(this.connectOpts);
-        }
-        const headers3 = typeof this.proxyHeaders === "function" ? this.proxyHeaders() : { ...this.proxyHeaders };
-        const host = net3.isIPv6(opts.host) ? `[${opts.host}]` : opts.host;
-        let payload = `CONNECT ${host}:${opts.port} HTTP/1.1\r
-`;
-        if (proxy.username || proxy.password) {
-          const auth = `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`;
-          headers3["Proxy-Authorization"] = `Basic ${Buffer.from(auth).toString("base64")}`;
-        }
-        Object.assign(headers3, authHeaders3);
-        headers3.Host = `${host}:${opts.port}`;
-        if (!headers3["Proxy-Connection"]) {
-          headers3["Proxy-Connection"] = this.keepAlive ? "Keep-Alive" : "close";
-        }
-        for (const name of Object.keys(headers3)) {
-          payload += `${name}: ${headers3[name]}\r
-`;
-        }
-        const proxyResponsePromise = parseProxyResponse(socket);
-        socket.write(`${payload}\r
-`);
-        const { connect: connect3 } = await proxyResponsePromise;
-        req.emit("proxyConnect", connect3);
-        this.emit("proxyConnect", connect3, req);
-        if (connect3.statusCode === 200) {
-          req.once("socket", resume);
-          if (opts.secureEndpoint) {
-            debug2("Upgrading socket connection to TLS");
-            return tls2.connect({
-              ...omit2(setServernameFromNonIpHost(opts), "host", "path", "port"),
-              socket
-            });
-          }
-          return socket;
-        }
-        socket.destroy();
-        throw new Error(`Proxy authentication failed with status ${connect3.statusCode} after retry`);
-      }
-    };
-    HttpsProxyAgent.protocols = ["http", "https"];
-  }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/web-push-error.js
-var WebPushError;
-var init_web_push_error = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/web-push-error.js"() {
-    WebPushError = class extends Error {
-      constructor(message, statusCode, headers3, body, endpoint) {
-        super(message);
-        this.name = "WebPushError";
-        this.statusCode = statusCode;
-        this.headers = headers3;
-        this.body = body;
-        this.endpoint = endpoint;
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/bn.js@4.12.5/node_modules/bn.js/lib/bn.js
-var require_bn = __commonJS({
-  "../../node_modules/.pnpm/bn.js@4.12.5/node_modules/bn.js/lib/bn.js"(exports, module) {
-    (function(module2, exports2) {
-      "use strict";
-      function assert4(val, msg) {
-        if (!val) throw new Error(msg || "Assertion failed");
-      }
-      function inherits(ctor, superCtor) {
-        ctor.super_ = superCtor;
-        var TempCtor = function() {
-        };
-        TempCtor.prototype = superCtor.prototype;
-        ctor.prototype = new TempCtor();
-        ctor.prototype.constructor = ctor;
-      }
-      function BN(number4, base2, endian) {
-        if (BN.isBN(number4)) {
-          return number4;
-        }
-        this.negative = 0;
-        this.words = null;
-        this.length = 0;
-        this.red = null;
-        if (number4 !== null) {
-          if (base2 === "le" || base2 === "be") {
-            endian = base2;
-            base2 = 10;
-          }
-          this._init(number4 || 0, base2 || 10, endian || "be");
-        }
-      }
-      if (typeof module2 === "object") {
-        module2.exports = BN;
-      } else {
-        exports2.BN = BN;
-      }
-      BN.BN = BN;
-      BN.wordSize = 26;
-      var Buffer4;
-      try {
-        if (typeof window !== "undefined" && typeof window.Buffer !== "undefined") {
-          Buffer4 = window.Buffer;
-        } else {
-          Buffer4 = __require("buffer").Buffer;
-        }
-      } catch (e4) {
-      }
-      BN.isBN = function isBN(num8) {
-        if (num8 instanceof BN) {
-          return true;
-        }
-        return num8 !== null && typeof num8 === "object" && num8.constructor.wordSize === BN.wordSize && Array.isArray(num8.words);
-      };
-      BN.max = function max(left, right) {
-        if (left.cmp(right) > 0) return left;
-        return right;
-      };
-      BN.min = function min(left, right) {
-        if (left.cmp(right) < 0) return left;
-        return right;
-      };
-      BN.prototype._init = function init(number4, base2, endian) {
-        if (typeof number4 === "number") {
-          return this._initNumber(number4, base2, endian);
-        }
-        if (typeof number4 === "object") {
-          return this._initArray(number4, base2, endian);
-        }
-        if (base2 === "hex") {
-          base2 = 16;
-        }
-        assert4(base2 === (base2 | 0) && base2 >= 2 && base2 <= 36);
-        number4 = number4.toString().replace(/\s+/g, "");
-        var start = 0;
-        if (number4[0] === "-") {
-          start++;
-          this.negative = 1;
-        }
-        if (start < number4.length) {
-          if (base2 === 16) {
-            this._parseHex(number4, start, endian);
-          } else {
-            this._parseBase(number4, base2, start);
-            if (endian === "le") {
-              this._initArray(this.toArray(), base2, endian);
-            }
-          }
-        }
-      };
-      BN.prototype._initNumber = function _initNumber(number4, base2, endian) {
-        if (number4 < 0) {
-          this.negative = 1;
-          number4 = -number4;
-        }
-        if (number4 < 67108864) {
-          this.words = [number4 & 67108863];
-          this.length = 1;
-        } else if (number4 < 4503599627370496) {
-          this.words = [
-            number4 & 67108863,
-            number4 / 67108864 & 67108863
-          ];
-          this.length = 2;
-        } else {
-          assert4(number4 < 9007199254740992);
-          this.words = [
-            number4 & 67108863,
-            number4 / 67108864 & 67108863,
-            1
-          ];
-          this.length = 3;
-        }
-        if (endian !== "le") return;
-        this._initArray(this.toArray(), base2, endian);
-      };
-      BN.prototype._initArray = function _initArray(number4, base2, endian) {
-        assert4(typeof number4.length === "number");
-        if (number4.length <= 0) {
-          this.words = [0];
-          this.length = 1;
-          return this;
-        }
-        this.length = Math.ceil(number4.length / 3);
-        this.words = new Array(this.length);
-        for (var i3 = 0; i3 < this.length; i3++) {
-          this.words[i3] = 0;
-        }
-        var j2, w2;
-        var off2 = 0;
-        if (endian === "be") {
-          for (i3 = number4.length - 1, j2 = 0; i3 >= 0; i3 -= 3) {
-            w2 = number4[i3] | number4[i3 - 1] << 8 | number4[i3 - 2] << 16;
-            this.words[j2] |= w2 << off2 & 67108863;
-            this.words[j2 + 1] = w2 >>> 26 - off2 & 67108863;
-            off2 += 24;
-            if (off2 >= 26) {
-              off2 -= 26;
-              j2++;
-            }
-          }
-        } else if (endian === "le") {
-          for (i3 = 0, j2 = 0; i3 < number4.length; i3 += 3) {
-            w2 = number4[i3] | number4[i3 + 1] << 8 | number4[i3 + 2] << 16;
-            this.words[j2] |= w2 << off2 & 67108863;
-            this.words[j2 + 1] = w2 >>> 26 - off2 & 67108863;
-            off2 += 24;
-            if (off2 >= 26) {
-              off2 -= 26;
-              j2++;
-            }
-          }
-        }
-        return this.strip();
-      };
-      function parseHex4Bits(string4, index2) {
-        var c2 = string4.charCodeAt(index2);
-        if (c2 >= 65 && c2 <= 70) {
-          return c2 - 55;
-        } else if (c2 >= 97 && c2 <= 102) {
-          return c2 - 87;
-        } else {
-          return c2 - 48 & 15;
-        }
-      }
-      function parseHexByte(string4, lowerBound, index2) {
-        var r3 = parseHex4Bits(string4, index2);
-        if (index2 - 1 >= lowerBound) {
-          r3 |= parseHex4Bits(string4, index2 - 1) << 4;
-        }
-        return r3;
-      }
-      BN.prototype._parseHex = function _parseHex(number4, start, endian) {
-        this.length = Math.ceil((number4.length - start) / 6);
-        this.words = new Array(this.length);
-        for (var i3 = 0; i3 < this.length; i3++) {
-          this.words[i3] = 0;
-        }
-        var off2 = 0;
-        var j2 = 0;
-        var w2;
-        if (endian === "be") {
-          for (i3 = number4.length - 1; i3 >= start; i3 -= 2) {
-            w2 = parseHexByte(number4, start, i3) << off2;
-            this.words[j2] |= w2 & 67108863;
-            if (off2 >= 18) {
-              off2 -= 18;
-              j2 += 1;
-              this.words[j2] |= w2 >>> 26;
-            } else {
-              off2 += 8;
-            }
-          }
-        } else {
-          var parseLength = number4.length - start;
-          for (i3 = parseLength % 2 === 0 ? start + 1 : start; i3 < number4.length; i3 += 2) {
-            w2 = parseHexByte(number4, start, i3) << off2;
-            this.words[j2] |= w2 & 67108863;
-            if (off2 >= 18) {
-              off2 -= 18;
-              j2 += 1;
-              this.words[j2] |= w2 >>> 26;
-            } else {
-              off2 += 8;
-            }
-          }
-        }
-        this.strip();
-      };
-      function parseBase(str6, start, end, mul) {
-        var r3 = 0;
-        var len = Math.min(str6.length, end);
-        for (var i3 = start; i3 < len; i3++) {
-          var c2 = str6.charCodeAt(i3) - 48;
-          r3 *= mul;
-          if (c2 >= 49) {
-            r3 += c2 - 49 + 10;
-          } else if (c2 >= 17) {
-            r3 += c2 - 17 + 10;
-          } else {
-            r3 += c2;
-          }
-        }
-        return r3;
-      }
-      BN.prototype._parseBase = function _parseBase(number4, base2, start) {
-        this.words = [0];
-        this.length = 1;
-        for (var limbLen = 0, limbPow = 1; limbPow <= 67108863; limbPow *= base2) {
-          limbLen++;
-        }
-        limbLen--;
-        limbPow = limbPow / base2 | 0;
-        var total = number4.length - start;
-        var mod = total % limbLen;
-        var end = Math.min(total, total - mod) + start;
-        var word = 0;
-        for (var i3 = start; i3 < end; i3 += limbLen) {
-          word = parseBase(number4, i3, i3 + limbLen, base2);
-          this.imuln(limbPow);
-          if (this.words[0] + word < 67108864) {
-            this.words[0] += word;
-          } else {
-            this._iaddn(word);
-          }
-        }
-        if (mod !== 0) {
-          var pow = 1;
-          word = parseBase(number4, i3, number4.length, base2);
-          for (i3 = 0; i3 < mod; i3++) {
-            pow *= base2;
-          }
-          this.imuln(pow);
-          if (this.words[0] + word < 67108864) {
-            this.words[0] += word;
-          } else {
-            this._iaddn(word);
-          }
-        }
-        this.strip();
-      };
-      BN.prototype.copy = function copy(dest) {
-        dest.words = new Array(this.length);
-        for (var i3 = 0; i3 < this.length; i3++) {
-          dest.words[i3] = this.words[i3];
-        }
-        dest.length = this.length;
-        dest.negative = this.negative;
-        dest.red = this.red;
-      };
-      BN.prototype.clone = function clone3() {
-        var r3 = new BN(null);
-        this.copy(r3);
-        return r3;
-      };
-      BN.prototype._expand = function _expand(size2) {
-        while (this.length < size2) {
-          this.words[this.length++] = 0;
-        }
-        return this;
-      };
-      BN.prototype.strip = function strip() {
-        while (this.length > 1 && this.words[this.length - 1] === 0) {
-          this.length--;
-        }
-        return this._normSign();
-      };
-      BN.prototype._normSign = function _normSign() {
-        if (this.length === 1 && this.words[0] === 0) {
-          this.negative = 0;
-        }
-        return this;
-      };
-      BN.prototype.inspect = function inspect() {
-        return (this.red ? "<BN-R: " : "<BN: ") + this.toString(16) + ">";
-      };
-      var zeros = [
-        "",
-        "0",
-        "00",
-        "000",
-        "0000",
-        "00000",
-        "000000",
-        "0000000",
-        "00000000",
-        "000000000",
-        "0000000000",
-        "00000000000",
-        "000000000000",
-        "0000000000000",
-        "00000000000000",
-        "000000000000000",
-        "0000000000000000",
-        "00000000000000000",
-        "000000000000000000",
-        "0000000000000000000",
-        "00000000000000000000",
-        "000000000000000000000",
-        "0000000000000000000000",
-        "00000000000000000000000",
-        "000000000000000000000000",
-        "0000000000000000000000000"
-      ];
-      var groupSizes = [
-        0,
-        0,
-        25,
-        16,
-        12,
-        11,
-        10,
-        9,
-        8,
-        8,
-        7,
-        7,
-        7,
-        7,
-        6,
-        6,
-        6,
-        6,
-        6,
-        6,
-        6,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5
-      ];
-      var groupBases = [
-        0,
-        0,
-        33554432,
-        43046721,
-        16777216,
-        48828125,
-        60466176,
-        40353607,
-        16777216,
-        43046721,
-        1e7,
-        19487171,
-        35831808,
-        62748517,
-        7529536,
-        11390625,
-        16777216,
-        24137569,
-        34012224,
-        47045881,
-        64e6,
-        4084101,
-        5153632,
-        6436343,
-        7962624,
-        9765625,
-        11881376,
-        14348907,
-        17210368,
-        20511149,
-        243e5,
-        28629151,
-        33554432,
-        39135393,
-        45435424,
-        52521875,
-        60466176
-      ];
-      BN.prototype.toString = function toString(base2, padding) {
-        base2 = base2 || 10;
-        padding = padding | 0 || 1;
-        var out;
-        if (base2 === 16 || base2 === "hex") {
-          out = "";
-          var off2 = 0;
-          var carry = 0;
-          for (var i3 = 0; i3 < this.length; i3++) {
-            var w2 = this.words[i3];
-            var word = ((w2 << off2 | carry) & 16777215).toString(16);
-            carry = w2 >>> 24 - off2 & 16777215;
-            off2 += 2;
-            if (off2 >= 26) {
-              off2 -= 26;
-              i3--;
-            }
-            if (carry !== 0 || i3 !== this.length - 1) {
-              out = zeros[6 - word.length] + word + out;
-            } else {
-              out = word + out;
-            }
-          }
-          if (carry !== 0) {
-            out = carry.toString(16) + out;
-          }
-          while (out.length % padding !== 0) {
-            out = "0" + out;
-          }
-          if (this.negative !== 0) {
-            out = "-" + out;
-          }
-          return out;
-        }
-        if (base2 === (base2 | 0) && base2 >= 2 && base2 <= 36) {
-          var groupSize = groupSizes[base2];
-          var groupBase = groupBases[base2];
-          out = "";
-          var c2 = this.clone();
-          c2.negative = 0;
-          while (!c2.isZero()) {
-            var r3 = c2.modn(groupBase).toString(base2);
-            c2 = c2.idivn(groupBase);
-            if (!c2.isZero()) {
-              out = zeros[groupSize - r3.length] + r3 + out;
-            } else {
-              out = r3 + out;
-            }
-          }
-          if (this.isZero()) {
-            out = "0" + out;
-          }
-          while (out.length % padding !== 0) {
-            out = "0" + out;
-          }
-          if (this.negative !== 0) {
-            out = "-" + out;
-          }
-          return out;
-        }
-        assert4(false, "Base should be between 2 and 36");
-      };
-      BN.prototype.toNumber = function toNumber() {
-        var ret = this.words[0];
-        if (this.length === 2) {
-          ret += this.words[1] * 67108864;
-        } else if (this.length === 3 && this.words[2] === 1) {
-          ret += 4503599627370496 + this.words[1] * 67108864;
-        } else if (this.length > 2) {
-          assert4(false, "Number can only safely store up to 53 bits");
-        }
-        return this.negative !== 0 ? -ret : ret;
-      };
-      BN.prototype.toJSON = function toJSON() {
-        return this.toString(16);
-      };
-      BN.prototype.toBuffer = function toBuffer(endian, length) {
-        assert4(typeof Buffer4 !== "undefined");
-        return this.toArrayLike(Buffer4, endian, length);
-      };
-      BN.prototype.toArray = function toArray(endian, length) {
-        return this.toArrayLike(Array, endian, length);
-      };
-      BN.prototype.toArrayLike = function toArrayLike(ArrayType, endian, length) {
-        var byteLength = this.byteLength();
-        var reqLength = length || Math.max(1, byteLength);
-        assert4(byteLength <= reqLength, "byte array longer than desired length");
-        assert4(reqLength > 0, "Requested array length <= 0");
-        this.strip();
-        var littleEndian = endian === "le";
-        var res = new ArrayType(reqLength);
-        var b3, i3;
-        var q2 = this.clone();
-        if (!littleEndian) {
-          for (i3 = 0; i3 < reqLength - byteLength; i3++) {
-            res[i3] = 0;
-          }
-          for (i3 = 0; !q2.isZero(); i3++) {
-            b3 = q2.andln(255);
-            q2.iushrn(8);
-            res[reqLength - i3 - 1] = b3;
-          }
-        } else {
-          for (i3 = 0; !q2.isZero(); i3++) {
-            b3 = q2.andln(255);
-            q2.iushrn(8);
-            res[i3] = b3;
-          }
-          for (; i3 < reqLength; i3++) {
-            res[i3] = 0;
-          }
-        }
-        return res;
-      };
-      if (Math.clz32) {
-        BN.prototype._countBits = function _countBits(w2) {
-          return 32 - Math.clz32(w2);
-        };
-      } else {
-        BN.prototype._countBits = function _countBits(w2) {
-          var t6 = w2;
-          var r3 = 0;
-          if (t6 >= 4096) {
-            r3 += 13;
-            t6 >>>= 13;
-          }
-          if (t6 >= 64) {
-            r3 += 7;
-            t6 >>>= 7;
-          }
-          if (t6 >= 8) {
-            r3 += 4;
-            t6 >>>= 4;
-          }
-          if (t6 >= 2) {
-            r3 += 2;
-            t6 >>>= 2;
-          }
-          return r3 + t6;
-        };
-      }
-      BN.prototype._zeroBits = function _zeroBits(w2) {
-        if (w2 === 0) return 26;
-        var t6 = w2;
-        var r3 = 0;
-        if ((t6 & 8191) === 0) {
-          r3 += 13;
-          t6 >>>= 13;
-        }
-        if ((t6 & 127) === 0) {
-          r3 += 7;
-          t6 >>>= 7;
-        }
-        if ((t6 & 15) === 0) {
-          r3 += 4;
-          t6 >>>= 4;
-        }
-        if ((t6 & 3) === 0) {
-          r3 += 2;
-          t6 >>>= 2;
-        }
-        if ((t6 & 1) === 0) {
-          r3++;
-        }
-        return r3;
-      };
-      BN.prototype.bitLength = function bitLength() {
-        var w2 = this.words[this.length - 1];
-        var hi2 = this._countBits(w2);
-        return (this.length - 1) * 26 + hi2;
-      };
-      function toBitArray(num8) {
-        var w2 = new Array(num8.bitLength());
-        for (var bit2 = 0; bit2 < w2.length; bit2++) {
-          var off2 = bit2 / 26 | 0;
-          var wbit = bit2 % 26;
-          w2[bit2] = (num8.words[off2] & 1 << wbit) >>> wbit;
-        }
-        return w2;
-      }
-      BN.prototype.zeroBits = function zeroBits() {
-        if (this.isZero()) return 0;
-        var r3 = 0;
-        for (var i3 = 0; i3 < this.length; i3++) {
-          var b3 = this._zeroBits(this.words[i3]);
-          r3 += b3;
-          if (b3 !== 26) break;
-        }
-        return r3;
-      };
-      BN.prototype.byteLength = function byteLength() {
-        return Math.ceil(this.bitLength() / 8);
-      };
-      BN.prototype.toTwos = function toTwos(width) {
-        if (this.negative !== 0) {
-          return this.abs().inotn(width).iaddn(1);
-        }
-        return this.clone();
-      };
-      BN.prototype.fromTwos = function fromTwos(width) {
-        if (this.testn(width - 1)) {
-          return this.notn(width).iaddn(1).ineg();
-        }
-        return this.clone();
-      };
-      BN.prototype.isNeg = function isNeg() {
-        return this.negative !== 0;
-      };
-      BN.prototype.neg = function neg() {
-        return this.clone().ineg();
-      };
-      BN.prototype.ineg = function ineg() {
-        if (!this.isZero()) {
-          this.negative ^= 1;
-        }
-        return this;
-      };
-      BN.prototype.iuor = function iuor(num8) {
-        while (this.length < num8.length) {
-          this.words[this.length++] = 0;
-        }
-        for (var i3 = 0; i3 < num8.length; i3++) {
-          this.words[i3] = this.words[i3] | num8.words[i3];
-        }
-        return this.strip();
-      };
-      BN.prototype.ior = function ior(num8) {
-        assert4((this.negative | num8.negative) === 0);
-        return this.iuor(num8);
-      };
-      BN.prototype.or = function or3(num8) {
-        if (this.length > num8.length) return this.clone().ior(num8);
-        return num8.clone().ior(this);
-      };
-      BN.prototype.uor = function uor(num8) {
-        if (this.length > num8.length) return this.clone().iuor(num8);
-        return num8.clone().iuor(this);
-      };
-      BN.prototype.iuand = function iuand(num8) {
-        var b3;
-        if (this.length > num8.length) {
-          b3 = num8;
-        } else {
-          b3 = this;
-        }
-        for (var i3 = 0; i3 < b3.length; i3++) {
-          this.words[i3] = this.words[i3] & num8.words[i3];
-        }
-        this.length = b3.length;
-        return this.strip();
-      };
-      BN.prototype.iand = function iand(num8) {
-        assert4((this.negative | num8.negative) === 0);
-        return this.iuand(num8);
-      };
-      BN.prototype.and = function and2(num8) {
-        if (this.length > num8.length) return this.clone().iand(num8);
-        return num8.clone().iand(this);
-      };
-      BN.prototype.uand = function uand(num8) {
-        if (this.length > num8.length) return this.clone().iuand(num8);
-        return num8.clone().iuand(this);
-      };
-      BN.prototype.iuxor = function iuxor(num8) {
-        var a2;
-        var b3;
-        if (this.length > num8.length) {
-          a2 = this;
-          b3 = num8;
-        } else {
-          a2 = num8;
-          b3 = this;
-        }
-        for (var i3 = 0; i3 < b3.length; i3++) {
-          this.words[i3] = a2.words[i3] ^ b3.words[i3];
-        }
-        if (this !== a2) {
-          for (; i3 < a2.length; i3++) {
-            this.words[i3] = a2.words[i3];
-          }
-        }
-        this.length = a2.length;
-        return this.strip();
-      };
-      BN.prototype.ixor = function ixor(num8) {
-        assert4((this.negative | num8.negative) === 0);
-        return this.iuxor(num8);
-      };
-      BN.prototype.xor = function xor3(num8) {
-        if (this.length > num8.length) return this.clone().ixor(num8);
-        return num8.clone().ixor(this);
-      };
-      BN.prototype.uxor = function uxor(num8) {
-        if (this.length > num8.length) return this.clone().iuxor(num8);
-        return num8.clone().iuxor(this);
-      };
-      BN.prototype.inotn = function inotn(width) {
-        assert4(typeof width === "number" && width >= 0);
-        var bytesNeeded = Math.ceil(width / 26) | 0;
-        var bitsLeft = width % 26;
-        this._expand(bytesNeeded);
-        if (bitsLeft > 0) {
-          bytesNeeded--;
-        }
-        for (var i3 = 0; i3 < bytesNeeded; i3++) {
-          this.words[i3] = ~this.words[i3] & 67108863;
-        }
-        if (bitsLeft > 0) {
-          this.words[i3] = ~this.words[i3] & 67108863 >> 26 - bitsLeft;
-          i3++;
-        }
-        for (; i3 < this.length; i3++) {
-          this.words[i3] = 0;
-        }
-        return this.strip();
-      };
-      BN.prototype.notn = function notn(width) {
-        return this.clone().inotn(width);
-      };
-      BN.prototype.setn = function setn(bit2, val) {
-        assert4(typeof bit2 === "number" && bit2 >= 0);
-        var off2 = bit2 / 26 | 0;
-        var wbit = bit2 % 26;
-        this._expand(off2 + 1);
-        if (val) {
-          this.words[off2] = this.words[off2] | 1 << wbit;
-        } else {
-          this.words[off2] = this.words[off2] & ~(1 << wbit);
-        }
-        return this.strip();
-      };
-      BN.prototype.iadd = function iadd(num8) {
-        var r3;
-        if (this.negative !== 0 && num8.negative === 0) {
-          this.negative = 0;
-          r3 = this.isub(num8);
-          this.negative ^= 1;
-          return this._normSign();
-        } else if (this.negative === 0 && num8.negative !== 0) {
-          num8.negative = 0;
-          r3 = this.isub(num8);
-          num8.negative = 1;
-          return r3._normSign();
-        }
-        var a2, b3;
-        if (this.length > num8.length) {
-          a2 = this;
-          b3 = num8;
-        } else {
-          a2 = num8;
-          b3 = this;
-        }
-        var carry = 0;
-        for (var i3 = 0; i3 < b3.length; i3++) {
-          r3 = (a2.words[i3] | 0) + (b3.words[i3] | 0) + carry;
-          this.words[i3] = r3 & 67108863;
-          carry = r3 >>> 26;
-        }
-        for (; carry !== 0 && i3 < a2.length; i3++) {
-          r3 = (a2.words[i3] | 0) + carry;
-          this.words[i3] = r3 & 67108863;
-          carry = r3 >>> 26;
-        }
-        this.length = a2.length;
-        if (carry !== 0) {
-          this.words[this.length] = carry;
-          this.length++;
-        } else if (a2 !== this) {
-          for (; i3 < a2.length; i3++) {
-            this.words[i3] = a2.words[i3];
-          }
-        }
-        return this;
-      };
-      BN.prototype.add = function add(num8) {
-        var res;
-        if (num8.negative !== 0 && this.negative === 0) {
-          num8.negative = 0;
-          res = this.sub(num8);
-          num8.negative ^= 1;
-          return res;
-        } else if (num8.negative === 0 && this.negative !== 0) {
-          this.negative = 0;
-          res = num8.sub(this);
-          this.negative = 1;
-          return res;
-        }
-        if (this.length > num8.length) return this.clone().iadd(num8);
-        return num8.clone().iadd(this);
-      };
-      BN.prototype.isub = function isub(num8) {
-        if (num8.negative !== 0) {
-          num8.negative = 0;
-          var r3 = this.iadd(num8);
-          num8.negative = 1;
-          return r3._normSign();
-        } else if (this.negative !== 0) {
-          this.negative = 0;
-          this.iadd(num8);
-          this.negative = 1;
-          return this._normSign();
-        }
-        var cmp = this.cmp(num8);
-        if (cmp === 0) {
-          this.negative = 0;
-          this.length = 1;
-          this.words[0] = 0;
-          return this;
-        }
-        var a2, b3;
-        if (cmp > 0) {
-          a2 = this;
-          b3 = num8;
-        } else {
-          a2 = num8;
-          b3 = this;
-        }
-        var carry = 0;
-        for (var i3 = 0; i3 < b3.length; i3++) {
-          r3 = (a2.words[i3] | 0) - (b3.words[i3] | 0) + carry;
-          carry = r3 >> 26;
-          this.words[i3] = r3 & 67108863;
-        }
-        for (; carry !== 0 && i3 < a2.length; i3++) {
-          r3 = (a2.words[i3] | 0) + carry;
-          carry = r3 >> 26;
-          this.words[i3] = r3 & 67108863;
-        }
-        if (carry === 0 && i3 < a2.length && a2 !== this) {
-          for (; i3 < a2.length; i3++) {
-            this.words[i3] = a2.words[i3];
-          }
-        }
-        this.length = Math.max(this.length, i3);
-        if (a2 !== this) {
-          this.negative = 1;
-        }
-        return this.strip();
-      };
-      BN.prototype.sub = function sub(num8) {
-        return this.clone().isub(num8);
-      };
-      function smallMulTo(self2, num8, out) {
-        out.negative = num8.negative ^ self2.negative;
-        var len = self2.length + num8.length | 0;
-        out.length = len;
-        len = len - 1 | 0;
-        var a2 = self2.words[0] | 0;
-        var b3 = num8.words[0] | 0;
-        var r3 = a2 * b3;
-        var lo2 = r3 & 67108863;
-        var carry = r3 / 67108864 | 0;
-        out.words[0] = lo2;
-        for (var k2 = 1; k2 < len; k2++) {
-          var ncarry = carry >>> 26;
-          var rword = carry & 67108863;
-          var maxJ = Math.min(k2, num8.length - 1);
-          for (var j2 = Math.max(0, k2 - self2.length + 1); j2 <= maxJ; j2++) {
-            var i3 = k2 - j2 | 0;
-            a2 = self2.words[i3] | 0;
-            b3 = num8.words[j2] | 0;
-            r3 = a2 * b3 + rword;
-            ncarry += r3 / 67108864 | 0;
-            rword = r3 & 67108863;
-          }
-          out.words[k2] = rword | 0;
-          carry = ncarry | 0;
-        }
-        if (carry !== 0) {
-          out.words[k2] = carry | 0;
-        } else {
-          out.length--;
-        }
-        return out.strip();
-      }
-      var comb10MulTo = function comb10MulTo2(self2, num8, out) {
-        var a2 = self2.words;
-        var b3 = num8.words;
-        var o2 = out.words;
-        var c2 = 0;
-        var lo2;
-        var mid;
-        var hi2;
-        var a0 = a2[0] | 0;
-        var al0 = a0 & 8191;
-        var ah0 = a0 >>> 13;
-        var a1 = a2[1] | 0;
-        var al1 = a1 & 8191;
-        var ah1 = a1 >>> 13;
-        var a22 = a2[2] | 0;
-        var al2 = a22 & 8191;
-        var ah2 = a22 >>> 13;
-        var a3 = a2[3] | 0;
-        var al3 = a3 & 8191;
-        var ah3 = a3 >>> 13;
-        var a4 = a2[4] | 0;
-        var al4 = a4 & 8191;
-        var ah4 = a4 >>> 13;
-        var a5 = a2[5] | 0;
-        var al5 = a5 & 8191;
-        var ah5 = a5 >>> 13;
-        var a6 = a2[6] | 0;
-        var al6 = a6 & 8191;
-        var ah6 = a6 >>> 13;
-        var a7 = a2[7] | 0;
-        var al7 = a7 & 8191;
-        var ah7 = a7 >>> 13;
-        var a8 = a2[8] | 0;
-        var al8 = a8 & 8191;
-        var ah8 = a8 >>> 13;
-        var a9 = a2[9] | 0;
-        var al9 = a9 & 8191;
-        var ah9 = a9 >>> 13;
-        var b0 = b3[0] | 0;
-        var bl0 = b0 & 8191;
-        var bh0 = b0 >>> 13;
-        var b1 = b3[1] | 0;
-        var bl1 = b1 & 8191;
-        var bh1 = b1 >>> 13;
-        var b22 = b3[2] | 0;
-        var bl2 = b22 & 8191;
-        var bh2 = b22 >>> 13;
-        var b32 = b3[3] | 0;
-        var bl3 = b32 & 8191;
-        var bh3 = b32 >>> 13;
-        var b4 = b3[4] | 0;
-        var bl4 = b4 & 8191;
-        var bh4 = b4 >>> 13;
-        var b5 = b3[5] | 0;
-        var bl5 = b5 & 8191;
-        var bh5 = b5 >>> 13;
-        var b6 = b3[6] | 0;
-        var bl6 = b6 & 8191;
-        var bh6 = b6 >>> 13;
-        var b7 = b3[7] | 0;
-        var bl7 = b7 & 8191;
-        var bh7 = b7 >>> 13;
-        var b8 = b3[8] | 0;
-        var bl8 = b8 & 8191;
-        var bh8 = b8 >>> 13;
-        var b9 = b3[9] | 0;
-        var bl9 = b9 & 8191;
-        var bh9 = b9 >>> 13;
-        out.negative = self2.negative ^ num8.negative;
-        out.length = 19;
-        lo2 = Math.imul(al0, bl0);
-        mid = Math.imul(al0, bh0);
-        mid = mid + Math.imul(ah0, bl0) | 0;
-        hi2 = Math.imul(ah0, bh0);
-        var w0 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w0 >>> 26) | 0;
-        w0 &= 67108863;
-        lo2 = Math.imul(al1, bl0);
-        mid = Math.imul(al1, bh0);
-        mid = mid + Math.imul(ah1, bl0) | 0;
-        hi2 = Math.imul(ah1, bh0);
-        lo2 = lo2 + Math.imul(al0, bl1) | 0;
-        mid = mid + Math.imul(al0, bh1) | 0;
-        mid = mid + Math.imul(ah0, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh1) | 0;
-        var w1 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w1 >>> 26) | 0;
-        w1 &= 67108863;
-        lo2 = Math.imul(al2, bl0);
-        mid = Math.imul(al2, bh0);
-        mid = mid + Math.imul(ah2, bl0) | 0;
-        hi2 = Math.imul(ah2, bh0);
-        lo2 = lo2 + Math.imul(al1, bl1) | 0;
-        mid = mid + Math.imul(al1, bh1) | 0;
-        mid = mid + Math.imul(ah1, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh1) | 0;
-        lo2 = lo2 + Math.imul(al0, bl2) | 0;
-        mid = mid + Math.imul(al0, bh2) | 0;
-        mid = mid + Math.imul(ah0, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh2) | 0;
-        var w2 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w2 >>> 26) | 0;
-        w2 &= 67108863;
-        lo2 = Math.imul(al3, bl0);
-        mid = Math.imul(al3, bh0);
-        mid = mid + Math.imul(ah3, bl0) | 0;
-        hi2 = Math.imul(ah3, bh0);
-        lo2 = lo2 + Math.imul(al2, bl1) | 0;
-        mid = mid + Math.imul(al2, bh1) | 0;
-        mid = mid + Math.imul(ah2, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh1) | 0;
-        lo2 = lo2 + Math.imul(al1, bl2) | 0;
-        mid = mid + Math.imul(al1, bh2) | 0;
-        mid = mid + Math.imul(ah1, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh2) | 0;
-        lo2 = lo2 + Math.imul(al0, bl3) | 0;
-        mid = mid + Math.imul(al0, bh3) | 0;
-        mid = mid + Math.imul(ah0, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh3) | 0;
-        var w3 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w3 >>> 26) | 0;
-        w3 &= 67108863;
-        lo2 = Math.imul(al4, bl0);
-        mid = Math.imul(al4, bh0);
-        mid = mid + Math.imul(ah4, bl0) | 0;
-        hi2 = Math.imul(ah4, bh0);
-        lo2 = lo2 + Math.imul(al3, bl1) | 0;
-        mid = mid + Math.imul(al3, bh1) | 0;
-        mid = mid + Math.imul(ah3, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh1) | 0;
-        lo2 = lo2 + Math.imul(al2, bl2) | 0;
-        mid = mid + Math.imul(al2, bh2) | 0;
-        mid = mid + Math.imul(ah2, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh2) | 0;
-        lo2 = lo2 + Math.imul(al1, bl3) | 0;
-        mid = mid + Math.imul(al1, bh3) | 0;
-        mid = mid + Math.imul(ah1, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh3) | 0;
-        lo2 = lo2 + Math.imul(al0, bl4) | 0;
-        mid = mid + Math.imul(al0, bh4) | 0;
-        mid = mid + Math.imul(ah0, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh4) | 0;
-        var w4 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w4 >>> 26) | 0;
-        w4 &= 67108863;
-        lo2 = Math.imul(al5, bl0);
-        mid = Math.imul(al5, bh0);
-        mid = mid + Math.imul(ah5, bl0) | 0;
-        hi2 = Math.imul(ah5, bh0);
-        lo2 = lo2 + Math.imul(al4, bl1) | 0;
-        mid = mid + Math.imul(al4, bh1) | 0;
-        mid = mid + Math.imul(ah4, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh1) | 0;
-        lo2 = lo2 + Math.imul(al3, bl2) | 0;
-        mid = mid + Math.imul(al3, bh2) | 0;
-        mid = mid + Math.imul(ah3, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh2) | 0;
-        lo2 = lo2 + Math.imul(al2, bl3) | 0;
-        mid = mid + Math.imul(al2, bh3) | 0;
-        mid = mid + Math.imul(ah2, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh3) | 0;
-        lo2 = lo2 + Math.imul(al1, bl4) | 0;
-        mid = mid + Math.imul(al1, bh4) | 0;
-        mid = mid + Math.imul(ah1, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh4) | 0;
-        lo2 = lo2 + Math.imul(al0, bl5) | 0;
-        mid = mid + Math.imul(al0, bh5) | 0;
-        mid = mid + Math.imul(ah0, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh5) | 0;
-        var w5 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w5 >>> 26) | 0;
-        w5 &= 67108863;
-        lo2 = Math.imul(al6, bl0);
-        mid = Math.imul(al6, bh0);
-        mid = mid + Math.imul(ah6, bl0) | 0;
-        hi2 = Math.imul(ah6, bh0);
-        lo2 = lo2 + Math.imul(al5, bl1) | 0;
-        mid = mid + Math.imul(al5, bh1) | 0;
-        mid = mid + Math.imul(ah5, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh1) | 0;
-        lo2 = lo2 + Math.imul(al4, bl2) | 0;
-        mid = mid + Math.imul(al4, bh2) | 0;
-        mid = mid + Math.imul(ah4, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh2) | 0;
-        lo2 = lo2 + Math.imul(al3, bl3) | 0;
-        mid = mid + Math.imul(al3, bh3) | 0;
-        mid = mid + Math.imul(ah3, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh3) | 0;
-        lo2 = lo2 + Math.imul(al2, bl4) | 0;
-        mid = mid + Math.imul(al2, bh4) | 0;
-        mid = mid + Math.imul(ah2, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh4) | 0;
-        lo2 = lo2 + Math.imul(al1, bl5) | 0;
-        mid = mid + Math.imul(al1, bh5) | 0;
-        mid = mid + Math.imul(ah1, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh5) | 0;
-        lo2 = lo2 + Math.imul(al0, bl6) | 0;
-        mid = mid + Math.imul(al0, bh6) | 0;
-        mid = mid + Math.imul(ah0, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh6) | 0;
-        var w6 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w6 >>> 26) | 0;
-        w6 &= 67108863;
-        lo2 = Math.imul(al7, bl0);
-        mid = Math.imul(al7, bh0);
-        mid = mid + Math.imul(ah7, bl0) | 0;
-        hi2 = Math.imul(ah7, bh0);
-        lo2 = lo2 + Math.imul(al6, bl1) | 0;
-        mid = mid + Math.imul(al6, bh1) | 0;
-        mid = mid + Math.imul(ah6, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh1) | 0;
-        lo2 = lo2 + Math.imul(al5, bl2) | 0;
-        mid = mid + Math.imul(al5, bh2) | 0;
-        mid = mid + Math.imul(ah5, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh2) | 0;
-        lo2 = lo2 + Math.imul(al4, bl3) | 0;
-        mid = mid + Math.imul(al4, bh3) | 0;
-        mid = mid + Math.imul(ah4, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh3) | 0;
-        lo2 = lo2 + Math.imul(al3, bl4) | 0;
-        mid = mid + Math.imul(al3, bh4) | 0;
-        mid = mid + Math.imul(ah3, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh4) | 0;
-        lo2 = lo2 + Math.imul(al2, bl5) | 0;
-        mid = mid + Math.imul(al2, bh5) | 0;
-        mid = mid + Math.imul(ah2, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh5) | 0;
-        lo2 = lo2 + Math.imul(al1, bl6) | 0;
-        mid = mid + Math.imul(al1, bh6) | 0;
-        mid = mid + Math.imul(ah1, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh6) | 0;
-        lo2 = lo2 + Math.imul(al0, bl7) | 0;
-        mid = mid + Math.imul(al0, bh7) | 0;
-        mid = mid + Math.imul(ah0, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh7) | 0;
-        var w7 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w7 >>> 26) | 0;
-        w7 &= 67108863;
-        lo2 = Math.imul(al8, bl0);
-        mid = Math.imul(al8, bh0);
-        mid = mid + Math.imul(ah8, bl0) | 0;
-        hi2 = Math.imul(ah8, bh0);
-        lo2 = lo2 + Math.imul(al7, bl1) | 0;
-        mid = mid + Math.imul(al7, bh1) | 0;
-        mid = mid + Math.imul(ah7, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh1) | 0;
-        lo2 = lo2 + Math.imul(al6, bl2) | 0;
-        mid = mid + Math.imul(al6, bh2) | 0;
-        mid = mid + Math.imul(ah6, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh2) | 0;
-        lo2 = lo2 + Math.imul(al5, bl3) | 0;
-        mid = mid + Math.imul(al5, bh3) | 0;
-        mid = mid + Math.imul(ah5, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh3) | 0;
-        lo2 = lo2 + Math.imul(al4, bl4) | 0;
-        mid = mid + Math.imul(al4, bh4) | 0;
-        mid = mid + Math.imul(ah4, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh4) | 0;
-        lo2 = lo2 + Math.imul(al3, bl5) | 0;
-        mid = mid + Math.imul(al3, bh5) | 0;
-        mid = mid + Math.imul(ah3, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh5) | 0;
-        lo2 = lo2 + Math.imul(al2, bl6) | 0;
-        mid = mid + Math.imul(al2, bh6) | 0;
-        mid = mid + Math.imul(ah2, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh6) | 0;
-        lo2 = lo2 + Math.imul(al1, bl7) | 0;
-        mid = mid + Math.imul(al1, bh7) | 0;
-        mid = mid + Math.imul(ah1, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh7) | 0;
-        lo2 = lo2 + Math.imul(al0, bl8) | 0;
-        mid = mid + Math.imul(al0, bh8) | 0;
-        mid = mid + Math.imul(ah0, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh8) | 0;
-        var w8 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w8 >>> 26) | 0;
-        w8 &= 67108863;
-        lo2 = Math.imul(al9, bl0);
-        mid = Math.imul(al9, bh0);
-        mid = mid + Math.imul(ah9, bl0) | 0;
-        hi2 = Math.imul(ah9, bh0);
-        lo2 = lo2 + Math.imul(al8, bl1) | 0;
-        mid = mid + Math.imul(al8, bh1) | 0;
-        mid = mid + Math.imul(ah8, bl1) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh1) | 0;
-        lo2 = lo2 + Math.imul(al7, bl2) | 0;
-        mid = mid + Math.imul(al7, bh2) | 0;
-        mid = mid + Math.imul(ah7, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh2) | 0;
-        lo2 = lo2 + Math.imul(al6, bl3) | 0;
-        mid = mid + Math.imul(al6, bh3) | 0;
-        mid = mid + Math.imul(ah6, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh3) | 0;
-        lo2 = lo2 + Math.imul(al5, bl4) | 0;
-        mid = mid + Math.imul(al5, bh4) | 0;
-        mid = mid + Math.imul(ah5, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh4) | 0;
-        lo2 = lo2 + Math.imul(al4, bl5) | 0;
-        mid = mid + Math.imul(al4, bh5) | 0;
-        mid = mid + Math.imul(ah4, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh5) | 0;
-        lo2 = lo2 + Math.imul(al3, bl6) | 0;
-        mid = mid + Math.imul(al3, bh6) | 0;
-        mid = mid + Math.imul(ah3, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh6) | 0;
-        lo2 = lo2 + Math.imul(al2, bl7) | 0;
-        mid = mid + Math.imul(al2, bh7) | 0;
-        mid = mid + Math.imul(ah2, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh7) | 0;
-        lo2 = lo2 + Math.imul(al1, bl8) | 0;
-        mid = mid + Math.imul(al1, bh8) | 0;
-        mid = mid + Math.imul(ah1, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh8) | 0;
-        lo2 = lo2 + Math.imul(al0, bl9) | 0;
-        mid = mid + Math.imul(al0, bh9) | 0;
-        mid = mid + Math.imul(ah0, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah0, bh9) | 0;
-        var w9 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w9 >>> 26) | 0;
-        w9 &= 67108863;
-        lo2 = Math.imul(al9, bl1);
-        mid = Math.imul(al9, bh1);
-        mid = mid + Math.imul(ah9, bl1) | 0;
-        hi2 = Math.imul(ah9, bh1);
-        lo2 = lo2 + Math.imul(al8, bl2) | 0;
-        mid = mid + Math.imul(al8, bh2) | 0;
-        mid = mid + Math.imul(ah8, bl2) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh2) | 0;
-        lo2 = lo2 + Math.imul(al7, bl3) | 0;
-        mid = mid + Math.imul(al7, bh3) | 0;
-        mid = mid + Math.imul(ah7, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh3) | 0;
-        lo2 = lo2 + Math.imul(al6, bl4) | 0;
-        mid = mid + Math.imul(al6, bh4) | 0;
-        mid = mid + Math.imul(ah6, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh4) | 0;
-        lo2 = lo2 + Math.imul(al5, bl5) | 0;
-        mid = mid + Math.imul(al5, bh5) | 0;
-        mid = mid + Math.imul(ah5, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh5) | 0;
-        lo2 = lo2 + Math.imul(al4, bl6) | 0;
-        mid = mid + Math.imul(al4, bh6) | 0;
-        mid = mid + Math.imul(ah4, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh6) | 0;
-        lo2 = lo2 + Math.imul(al3, bl7) | 0;
-        mid = mid + Math.imul(al3, bh7) | 0;
-        mid = mid + Math.imul(ah3, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh7) | 0;
-        lo2 = lo2 + Math.imul(al2, bl8) | 0;
-        mid = mid + Math.imul(al2, bh8) | 0;
-        mid = mid + Math.imul(ah2, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh8) | 0;
-        lo2 = lo2 + Math.imul(al1, bl9) | 0;
-        mid = mid + Math.imul(al1, bh9) | 0;
-        mid = mid + Math.imul(ah1, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah1, bh9) | 0;
-        var w10 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w10 >>> 26) | 0;
-        w10 &= 67108863;
-        lo2 = Math.imul(al9, bl2);
-        mid = Math.imul(al9, bh2);
-        mid = mid + Math.imul(ah9, bl2) | 0;
-        hi2 = Math.imul(ah9, bh2);
-        lo2 = lo2 + Math.imul(al8, bl3) | 0;
-        mid = mid + Math.imul(al8, bh3) | 0;
-        mid = mid + Math.imul(ah8, bl3) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh3) | 0;
-        lo2 = lo2 + Math.imul(al7, bl4) | 0;
-        mid = mid + Math.imul(al7, bh4) | 0;
-        mid = mid + Math.imul(ah7, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh4) | 0;
-        lo2 = lo2 + Math.imul(al6, bl5) | 0;
-        mid = mid + Math.imul(al6, bh5) | 0;
-        mid = mid + Math.imul(ah6, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh5) | 0;
-        lo2 = lo2 + Math.imul(al5, bl6) | 0;
-        mid = mid + Math.imul(al5, bh6) | 0;
-        mid = mid + Math.imul(ah5, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh6) | 0;
-        lo2 = lo2 + Math.imul(al4, bl7) | 0;
-        mid = mid + Math.imul(al4, bh7) | 0;
-        mid = mid + Math.imul(ah4, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh7) | 0;
-        lo2 = lo2 + Math.imul(al3, bl8) | 0;
-        mid = mid + Math.imul(al3, bh8) | 0;
-        mid = mid + Math.imul(ah3, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh8) | 0;
-        lo2 = lo2 + Math.imul(al2, bl9) | 0;
-        mid = mid + Math.imul(al2, bh9) | 0;
-        mid = mid + Math.imul(ah2, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah2, bh9) | 0;
-        var w11 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w11 >>> 26) | 0;
-        w11 &= 67108863;
-        lo2 = Math.imul(al9, bl3);
-        mid = Math.imul(al9, bh3);
-        mid = mid + Math.imul(ah9, bl3) | 0;
-        hi2 = Math.imul(ah9, bh3);
-        lo2 = lo2 + Math.imul(al8, bl4) | 0;
-        mid = mid + Math.imul(al8, bh4) | 0;
-        mid = mid + Math.imul(ah8, bl4) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh4) | 0;
-        lo2 = lo2 + Math.imul(al7, bl5) | 0;
-        mid = mid + Math.imul(al7, bh5) | 0;
-        mid = mid + Math.imul(ah7, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh5) | 0;
-        lo2 = lo2 + Math.imul(al6, bl6) | 0;
-        mid = mid + Math.imul(al6, bh6) | 0;
-        mid = mid + Math.imul(ah6, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh6) | 0;
-        lo2 = lo2 + Math.imul(al5, bl7) | 0;
-        mid = mid + Math.imul(al5, bh7) | 0;
-        mid = mid + Math.imul(ah5, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh7) | 0;
-        lo2 = lo2 + Math.imul(al4, bl8) | 0;
-        mid = mid + Math.imul(al4, bh8) | 0;
-        mid = mid + Math.imul(ah4, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh8) | 0;
-        lo2 = lo2 + Math.imul(al3, bl9) | 0;
-        mid = mid + Math.imul(al3, bh9) | 0;
-        mid = mid + Math.imul(ah3, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah3, bh9) | 0;
-        var w12 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w12 >>> 26) | 0;
-        w12 &= 67108863;
-        lo2 = Math.imul(al9, bl4);
-        mid = Math.imul(al9, bh4);
-        mid = mid + Math.imul(ah9, bl4) | 0;
-        hi2 = Math.imul(ah9, bh4);
-        lo2 = lo2 + Math.imul(al8, bl5) | 0;
-        mid = mid + Math.imul(al8, bh5) | 0;
-        mid = mid + Math.imul(ah8, bl5) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh5) | 0;
-        lo2 = lo2 + Math.imul(al7, bl6) | 0;
-        mid = mid + Math.imul(al7, bh6) | 0;
-        mid = mid + Math.imul(ah7, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh6) | 0;
-        lo2 = lo2 + Math.imul(al6, bl7) | 0;
-        mid = mid + Math.imul(al6, bh7) | 0;
-        mid = mid + Math.imul(ah6, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh7) | 0;
-        lo2 = lo2 + Math.imul(al5, bl8) | 0;
-        mid = mid + Math.imul(al5, bh8) | 0;
-        mid = mid + Math.imul(ah5, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh8) | 0;
-        lo2 = lo2 + Math.imul(al4, bl9) | 0;
-        mid = mid + Math.imul(al4, bh9) | 0;
-        mid = mid + Math.imul(ah4, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah4, bh9) | 0;
-        var w13 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w13 >>> 26) | 0;
-        w13 &= 67108863;
-        lo2 = Math.imul(al9, bl5);
-        mid = Math.imul(al9, bh5);
-        mid = mid + Math.imul(ah9, bl5) | 0;
-        hi2 = Math.imul(ah9, bh5);
-        lo2 = lo2 + Math.imul(al8, bl6) | 0;
-        mid = mid + Math.imul(al8, bh6) | 0;
-        mid = mid + Math.imul(ah8, bl6) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh6) | 0;
-        lo2 = lo2 + Math.imul(al7, bl7) | 0;
-        mid = mid + Math.imul(al7, bh7) | 0;
-        mid = mid + Math.imul(ah7, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh7) | 0;
-        lo2 = lo2 + Math.imul(al6, bl8) | 0;
-        mid = mid + Math.imul(al6, bh8) | 0;
-        mid = mid + Math.imul(ah6, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh8) | 0;
-        lo2 = lo2 + Math.imul(al5, bl9) | 0;
-        mid = mid + Math.imul(al5, bh9) | 0;
-        mid = mid + Math.imul(ah5, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah5, bh9) | 0;
-        var w14 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w14 >>> 26) | 0;
-        w14 &= 67108863;
-        lo2 = Math.imul(al9, bl6);
-        mid = Math.imul(al9, bh6);
-        mid = mid + Math.imul(ah9, bl6) | 0;
-        hi2 = Math.imul(ah9, bh6);
-        lo2 = lo2 + Math.imul(al8, bl7) | 0;
-        mid = mid + Math.imul(al8, bh7) | 0;
-        mid = mid + Math.imul(ah8, bl7) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh7) | 0;
-        lo2 = lo2 + Math.imul(al7, bl8) | 0;
-        mid = mid + Math.imul(al7, bh8) | 0;
-        mid = mid + Math.imul(ah7, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh8) | 0;
-        lo2 = lo2 + Math.imul(al6, bl9) | 0;
-        mid = mid + Math.imul(al6, bh9) | 0;
-        mid = mid + Math.imul(ah6, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah6, bh9) | 0;
-        var w15 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w15 >>> 26) | 0;
-        w15 &= 67108863;
-        lo2 = Math.imul(al9, bl7);
-        mid = Math.imul(al9, bh7);
-        mid = mid + Math.imul(ah9, bl7) | 0;
-        hi2 = Math.imul(ah9, bh7);
-        lo2 = lo2 + Math.imul(al8, bl8) | 0;
-        mid = mid + Math.imul(al8, bh8) | 0;
-        mid = mid + Math.imul(ah8, bl8) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh8) | 0;
-        lo2 = lo2 + Math.imul(al7, bl9) | 0;
-        mid = mid + Math.imul(al7, bh9) | 0;
-        mid = mid + Math.imul(ah7, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah7, bh9) | 0;
-        var w16 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w16 >>> 26) | 0;
-        w16 &= 67108863;
-        lo2 = Math.imul(al9, bl8);
-        mid = Math.imul(al9, bh8);
-        mid = mid + Math.imul(ah9, bl8) | 0;
-        hi2 = Math.imul(ah9, bh8);
-        lo2 = lo2 + Math.imul(al8, bl9) | 0;
-        mid = mid + Math.imul(al8, bh9) | 0;
-        mid = mid + Math.imul(ah8, bl9) | 0;
-        hi2 = hi2 + Math.imul(ah8, bh9) | 0;
-        var w17 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w17 >>> 26) | 0;
-        w17 &= 67108863;
-        lo2 = Math.imul(al9, bl9);
-        mid = Math.imul(al9, bh9);
-        mid = mid + Math.imul(ah9, bl9) | 0;
-        hi2 = Math.imul(ah9, bh9);
-        var w18 = (c2 + lo2 | 0) + ((mid & 8191) << 13) | 0;
-        c2 = (hi2 + (mid >>> 13) | 0) + (w18 >>> 26) | 0;
-        w18 &= 67108863;
-        o2[0] = w0;
-        o2[1] = w1;
-        o2[2] = w2;
-        o2[3] = w3;
-        o2[4] = w4;
-        o2[5] = w5;
-        o2[6] = w6;
-        o2[7] = w7;
-        o2[8] = w8;
-        o2[9] = w9;
-        o2[10] = w10;
-        o2[11] = w11;
-        o2[12] = w12;
-        o2[13] = w13;
-        o2[14] = w14;
-        o2[15] = w15;
-        o2[16] = w16;
-        o2[17] = w17;
-        o2[18] = w18;
-        if (c2 !== 0) {
-          o2[19] = c2;
-          out.length++;
-        }
-        return out;
-      };
-      if (!Math.imul) {
-        comb10MulTo = smallMulTo;
-      }
-      function bigMulTo(self2, num8, out) {
-        out.negative = num8.negative ^ self2.negative;
-        out.length = self2.length + num8.length;
-        var carry = 0;
-        var hncarry = 0;
-        for (var k2 = 0; k2 < out.length - 1; k2++) {
-          var ncarry = hncarry;
-          hncarry = 0;
-          var rword = carry & 67108863;
-          var maxJ = Math.min(k2, num8.length - 1);
-          for (var j2 = Math.max(0, k2 - self2.length + 1); j2 <= maxJ; j2++) {
-            var i3 = k2 - j2;
-            var a2 = self2.words[i3] | 0;
-            var b3 = num8.words[j2] | 0;
-            var r3 = a2 * b3;
-            var lo2 = r3 & 67108863;
-            ncarry = ncarry + (r3 / 67108864 | 0) | 0;
-            lo2 = lo2 + rword | 0;
-            rword = lo2 & 67108863;
-            ncarry = ncarry + (lo2 >>> 26) | 0;
-            hncarry += ncarry >>> 26;
-            ncarry &= 67108863;
-          }
-          out.words[k2] = rword;
-          carry = ncarry;
-          ncarry = hncarry;
-        }
-        if (carry !== 0) {
-          out.words[k2] = carry;
-        } else {
-          out.length--;
-        }
-        return out.strip();
-      }
-      function jumboMulTo(self2, num8, out) {
-        var fftm = new FFTM();
-        return fftm.mulp(self2, num8, out);
-      }
-      BN.prototype.mulTo = function mulTo(num8, out) {
-        var res;
-        var len = this.length + num8.length;
-        if (this.length === 10 && num8.length === 10) {
-          res = comb10MulTo(this, num8, out);
-        } else if (len < 63) {
-          res = smallMulTo(this, num8, out);
-        } else if (len < 1024) {
-          res = bigMulTo(this, num8, out);
-        } else {
-          res = jumboMulTo(this, num8, out);
-        }
-        return res;
-      };
-      function FFTM(x3, y2) {
-        this.x = x3;
-        this.y = y2;
-      }
-      FFTM.prototype.makeRBT = function makeRBT(N2) {
-        var t6 = new Array(N2);
-        var l2 = BN.prototype._countBits(N2) - 1;
-        for (var i3 = 0; i3 < N2; i3++) {
-          t6[i3] = this.revBin(i3, l2, N2);
-        }
-        return t6;
-      };
-      FFTM.prototype.revBin = function revBin(x3, l2, N2) {
-        if (x3 === 0 || x3 === N2 - 1) return x3;
-        var rb = 0;
-        for (var i3 = 0; i3 < l2; i3++) {
-          rb |= (x3 & 1) << l2 - i3 - 1;
-          x3 >>= 1;
-        }
-        return rb;
-      };
-      FFTM.prototype.permute = function permute(rbt, rws, iws, rtws, itws, N2) {
-        for (var i3 = 0; i3 < N2; i3++) {
-          rtws[i3] = rws[rbt[i3]];
-          itws[i3] = iws[rbt[i3]];
-        }
-      };
-      FFTM.prototype.transform = function transform2(rws, iws, rtws, itws, N2, rbt) {
-        this.permute(rbt, rws, iws, rtws, itws, N2);
-        for (var s4 = 1; s4 < N2; s4 <<= 1) {
-          var l2 = s4 << 1;
-          var rtwdf = Math.cos(2 * Math.PI / l2);
-          var itwdf = Math.sin(2 * Math.PI / l2);
-          for (var p = 0; p < N2; p += l2) {
-            var rtwdf_ = rtwdf;
-            var itwdf_ = itwdf;
-            for (var j2 = 0; j2 < s4; j2++) {
-              var re2 = rtws[p + j2];
-              var ie2 = itws[p + j2];
-              var ro2 = rtws[p + j2 + s4];
-              var io2 = itws[p + j2 + s4];
-              var rx = rtwdf_ * ro2 - itwdf_ * io2;
-              io2 = rtwdf_ * io2 + itwdf_ * ro2;
-              ro2 = rx;
-              rtws[p + j2] = re2 + ro2;
-              itws[p + j2] = ie2 + io2;
-              rtws[p + j2 + s4] = re2 - ro2;
-              itws[p + j2 + s4] = ie2 - io2;
-              if (j2 !== l2) {
-                rx = rtwdf * rtwdf_ - itwdf * itwdf_;
-                itwdf_ = rtwdf * itwdf_ + itwdf * rtwdf_;
-                rtwdf_ = rx;
-              }
-            }
-          }
-        }
-      };
-      FFTM.prototype.guessLen13b = function guessLen13b(n2, m3) {
-        var N2 = Math.max(m3, n2) | 1;
-        var odd = N2 & 1;
-        var i3 = 0;
-        for (N2 = N2 / 2 | 0; N2; N2 = N2 >>> 1) {
-          i3++;
-        }
-        return 1 << i3 + 1 + odd;
-      };
-      FFTM.prototype.conjugate = function conjugate(rws, iws, N2) {
-        if (N2 <= 1) return;
-        for (var i3 = 0; i3 < N2 / 2; i3++) {
-          var t6 = rws[i3];
-          rws[i3] = rws[N2 - i3 - 1];
-          rws[N2 - i3 - 1] = t6;
-          t6 = iws[i3];
-          iws[i3] = -iws[N2 - i3 - 1];
-          iws[N2 - i3 - 1] = -t6;
-        }
-      };
-      FFTM.prototype.normalize13b = function normalize13b(ws2, N2) {
-        var carry = 0;
-        for (var i3 = 0; i3 < N2 / 2; i3++) {
-          var w2 = Math.round(ws2[2 * i3 + 1] / N2) * 8192 + Math.round(ws2[2 * i3] / N2) + carry;
-          ws2[i3] = w2 & 67108863;
-          if (w2 < 67108864) {
-            carry = 0;
-          } else {
-            carry = w2 / 67108864 | 0;
-          }
-        }
-        return ws2;
-      };
-      FFTM.prototype.convert13b = function convert13b(ws2, len, rws, N2) {
-        var carry = 0;
-        for (var i3 = 0; i3 < len; i3++) {
-          carry = carry + (ws2[i3] | 0);
-          rws[2 * i3] = carry & 8191;
-          carry = carry >>> 13;
-          rws[2 * i3 + 1] = carry & 8191;
-          carry = carry >>> 13;
-        }
-        for (i3 = 2 * len; i3 < N2; ++i3) {
-          rws[i3] = 0;
-        }
-        assert4(carry === 0);
-        assert4((carry & ~8191) === 0);
-      };
-      FFTM.prototype.stub = function stub(N2) {
-        var ph = new Array(N2);
-        for (var i3 = 0; i3 < N2; i3++) {
-          ph[i3] = 0;
-        }
-        return ph;
-      };
-      FFTM.prototype.mulp = function mulp(x3, y2, out) {
-        var N2 = 2 * this.guessLen13b(x3.length, y2.length);
-        var rbt = this.makeRBT(N2);
-        var _3 = this.stub(N2);
-        var rws = new Array(N2);
-        var rwst = new Array(N2);
-        var iwst = new Array(N2);
-        var nrws = new Array(N2);
-        var nrwst = new Array(N2);
-        var niwst = new Array(N2);
-        var rmws = out.words;
-        rmws.length = N2;
-        this.convert13b(x3.words, x3.length, rws, N2);
-        this.convert13b(y2.words, y2.length, nrws, N2);
-        this.transform(rws, _3, rwst, iwst, N2, rbt);
-        this.transform(nrws, _3, nrwst, niwst, N2, rbt);
-        for (var i3 = 0; i3 < N2; i3++) {
-          var rx = rwst[i3] * nrwst[i3] - iwst[i3] * niwst[i3];
-          iwst[i3] = rwst[i3] * niwst[i3] + iwst[i3] * nrwst[i3];
-          rwst[i3] = rx;
-        }
-        this.conjugate(rwst, iwst, N2);
-        this.transform(rwst, iwst, rmws, _3, N2, rbt);
-        this.conjugate(rmws, _3, N2);
-        this.normalize13b(rmws, N2);
-        out.negative = x3.negative ^ y2.negative;
-        out.length = x3.length + y2.length;
-        return out.strip();
-      };
-      BN.prototype.mul = function mul(num8) {
-        var out = new BN(null);
-        out.words = new Array(this.length + num8.length);
-        return this.mulTo(num8, out);
-      };
-      BN.prototype.mulf = function mulf(num8) {
-        var out = new BN(null);
-        out.words = new Array(this.length + num8.length);
-        return jumboMulTo(this, num8, out);
-      };
-      BN.prototype.imul = function imul(num8) {
-        return this.clone().mulTo(num8, this);
-      };
-      BN.prototype.imuln = function imuln(num8) {
-        assert4(typeof num8 === "number");
-        assert4(num8 < 67108864);
-        var carry = 0;
-        for (var i3 = 0; i3 < this.length; i3++) {
-          var w2 = (this.words[i3] | 0) * num8;
-          var lo2 = (w2 & 67108863) + (carry & 67108863);
-          carry >>= 26;
-          carry += w2 / 67108864 | 0;
-          carry += lo2 >>> 26;
-          this.words[i3] = lo2 & 67108863;
-        }
-        if (carry !== 0) {
-          this.words[i3] = carry;
-          this.length++;
-        }
-        if (num8 === 0) {
-          this.length = 1;
-          this._normSign();
-        }
-        return this;
-      };
-      BN.prototype.muln = function muln(num8) {
-        return this.clone().imuln(num8);
-      };
-      BN.prototype.sqr = function sqr() {
-        return this.mul(this);
-      };
-      BN.prototype.isqr = function isqr() {
-        return this.imul(this.clone());
-      };
-      BN.prototype.pow = function pow(num8) {
-        var w2 = toBitArray(num8);
-        if (w2.length === 0) return new BN(1);
-        var res = this;
-        for (var i3 = 0; i3 < w2.length; i3++, res = res.sqr()) {
-          if (w2[i3] !== 0) break;
-        }
-        if (++i3 < w2.length) {
-          for (var q2 = res.sqr(); i3 < w2.length; i3++, q2 = q2.sqr()) {
-            if (w2[i3] === 0) continue;
-            res = res.mul(q2);
-          }
-        }
-        return res;
-      };
-      BN.prototype.iushln = function iushln(bits) {
-        assert4(typeof bits === "number" && bits >= 0);
-        var r3 = bits % 26;
-        var s4 = (bits - r3) / 26;
-        var carryMask = 67108863 >>> 26 - r3 << 26 - r3;
-        var i3;
-        if (r3 !== 0) {
-          var carry = 0;
-          for (i3 = 0; i3 < this.length; i3++) {
-            var newCarry = this.words[i3] & carryMask;
-            var c2 = (this.words[i3] | 0) - newCarry << r3;
-            this.words[i3] = c2 | carry;
-            carry = newCarry >>> 26 - r3;
-          }
-          if (carry) {
-            this.words[i3] = carry;
-            this.length++;
-          }
-        }
-        if (s4 !== 0) {
-          for (i3 = this.length - 1; i3 >= 0; i3--) {
-            this.words[i3 + s4] = this.words[i3];
-          }
-          for (i3 = 0; i3 < s4; i3++) {
-            this.words[i3] = 0;
-          }
-          this.length += s4;
-        }
-        return this.strip();
-      };
-      BN.prototype.ishln = function ishln(bits) {
-        assert4(this.negative === 0);
-        return this.iushln(bits);
-      };
-      BN.prototype.iushrn = function iushrn(bits, hint, extended2) {
-        assert4(typeof bits === "number" && bits >= 0);
-        var h3;
-        if (hint) {
-          h3 = (hint - hint % 26) / 26;
-        } else {
-          h3 = 0;
-        }
-        var r3 = bits % 26;
-        var s4 = Math.min((bits - r3) / 26, this.length);
-        var mask = 67108863 ^ 67108863 >>> r3 << r3;
-        var maskedWords = extended2;
-        h3 -= s4;
-        h3 = Math.max(0, h3);
-        if (maskedWords) {
-          for (var i3 = 0; i3 < s4; i3++) {
-            maskedWords.words[i3] = this.words[i3];
-          }
-          maskedWords.length = s4;
-        }
-        if (s4 === 0) {
-        } else if (this.length > s4) {
-          this.length -= s4;
-          for (i3 = 0; i3 < this.length; i3++) {
-            this.words[i3] = this.words[i3 + s4];
-          }
-        } else {
-          this.words[0] = 0;
-          this.length = 1;
-        }
-        var carry = 0;
-        for (i3 = this.length - 1; i3 >= 0 && (carry !== 0 || i3 >= h3); i3--) {
-          var word = this.words[i3] | 0;
-          this.words[i3] = carry << 26 - r3 | word >>> r3;
-          carry = word & mask;
-        }
-        if (maskedWords && carry !== 0) {
-          maskedWords.words[maskedWords.length++] = carry;
-        }
-        if (this.length === 0) {
-          this.words[0] = 0;
-          this.length = 1;
-        }
-        return this.strip();
-      };
-      BN.prototype.ishrn = function ishrn(bits, hint, extended2) {
-        assert4(this.negative === 0);
-        return this.iushrn(bits, hint, extended2);
-      };
-      BN.prototype.shln = function shln(bits) {
-        return this.clone().ishln(bits);
-      };
-      BN.prototype.ushln = function ushln(bits) {
-        return this.clone().iushln(bits);
-      };
-      BN.prototype.shrn = function shrn(bits) {
-        return this.clone().ishrn(bits);
-      };
-      BN.prototype.ushrn = function ushrn(bits) {
-        return this.clone().iushrn(bits);
-      };
-      BN.prototype.testn = function testn(bit2) {
-        assert4(typeof bit2 === "number" && bit2 >= 0);
-        var r3 = bit2 % 26;
-        var s4 = (bit2 - r3) / 26;
-        var q2 = 1 << r3;
-        if (this.length <= s4) return false;
-        var w2 = this.words[s4];
-        return !!(w2 & q2);
-      };
-      BN.prototype.imaskn = function imaskn(bits) {
-        assert4(typeof bits === "number" && bits >= 0);
-        var r3 = bits % 26;
-        var s4 = (bits - r3) / 26;
-        assert4(this.negative === 0, "imaskn works only with positive numbers");
-        if (this.length <= s4) {
-          return this;
-        }
-        if (r3 !== 0) {
-          s4++;
-        }
-        this.length = Math.min(s4, this.length);
-        if (r3 !== 0) {
-          var mask = 67108863 ^ 67108863 >>> r3 << r3;
-          this.words[this.length - 1] &= mask;
-        }
-        if (this.length === 0) {
-          this.words[0] = 0;
-          this.length = 1;
-        }
-        return this.strip();
-      };
-      BN.prototype.maskn = function maskn(bits) {
-        return this.clone().imaskn(bits);
-      };
-      BN.prototype.iaddn = function iaddn(num8) {
-        assert4(typeof num8 === "number");
-        assert4(num8 < 67108864);
-        if (num8 < 0) return this.isubn(-num8);
-        if (this.negative !== 0) {
-          if (this.length === 1 && (this.words[0] | 0) < num8) {
-            this.words[0] = num8 - (this.words[0] | 0);
-            this.negative = 0;
-            return this;
-          }
-          this.negative = 0;
-          this.isubn(num8);
-          this.negative = 1;
-          return this;
-        }
-        return this._iaddn(num8);
-      };
-      BN.prototype._iaddn = function _iaddn(num8) {
-        this.words[0] += num8;
-        for (var i3 = 0; i3 < this.length && this.words[i3] >= 67108864; i3++) {
-          this.words[i3] -= 67108864;
-          if (i3 === this.length - 1) {
-            this.words[i3 + 1] = 1;
-          } else {
-            this.words[i3 + 1]++;
-          }
-        }
-        this.length = Math.max(this.length, i3 + 1);
-        return this;
-      };
-      BN.prototype.isubn = function isubn(num8) {
-        assert4(typeof num8 === "number");
-        assert4(num8 < 67108864);
-        if (num8 < 0) return this.iaddn(-num8);
-        if (this.negative !== 0) {
-          this.negative = 0;
-          this.iaddn(num8);
-          this.negative = 1;
-          return this;
-        }
-        this.words[0] -= num8;
-        if (this.length === 1 && this.words[0] < 0) {
-          this.words[0] = -this.words[0];
-          this.negative = 1;
-        } else {
-          for (var i3 = 0; i3 < this.length && this.words[i3] < 0; i3++) {
-            this.words[i3] += 67108864;
-            this.words[i3 + 1] -= 1;
-          }
-        }
-        return this.strip();
-      };
-      BN.prototype.addn = function addn(num8) {
-        return this.clone().iaddn(num8);
-      };
-      BN.prototype.subn = function subn(num8) {
-        return this.clone().isubn(num8);
-      };
-      BN.prototype.iabs = function iabs() {
-        this.negative = 0;
-        return this;
-      };
-      BN.prototype.abs = function abs() {
-        return this.clone().iabs();
-      };
-      BN.prototype._ishlnsubmul = function _ishlnsubmul(num8, mul, shift) {
-        var len = num8.length + shift;
-        var i3;
-        this._expand(len);
-        var w2;
-        var carry = 0;
-        for (i3 = 0; i3 < num8.length; i3++) {
-          w2 = (this.words[i3 + shift] | 0) + carry;
-          var right = (num8.words[i3] | 0) * mul;
-          w2 -= right & 67108863;
-          carry = (w2 >> 26) - (right / 67108864 | 0);
-          this.words[i3 + shift] = w2 & 67108863;
-        }
-        for (; i3 < this.length - shift; i3++) {
-          w2 = (this.words[i3 + shift] | 0) + carry;
-          carry = w2 >> 26;
-          this.words[i3 + shift] = w2 & 67108863;
-        }
-        if (carry === 0) return this.strip();
-        assert4(carry === -1);
-        carry = 0;
-        for (i3 = 0; i3 < this.length; i3++) {
-          w2 = -(this.words[i3] | 0) + carry;
-          carry = w2 >> 26;
-          this.words[i3] = w2 & 67108863;
-        }
-        this.negative = 1;
-        return this.strip();
-      };
-      BN.prototype._wordDiv = function _wordDiv(num8, mode) {
-        var shift = this.length - num8.length;
-        var a2 = this.clone();
-        var b3 = num8;
-        var bhi = b3.words[b3.length - 1] | 0;
-        var bhiBits = this._countBits(bhi);
-        shift = 26 - bhiBits;
-        if (shift !== 0) {
-          b3 = b3.ushln(shift);
-          a2.iushln(shift);
-          bhi = b3.words[b3.length - 1] | 0;
-        }
-        var m3 = a2.length - b3.length;
-        var q2;
-        if (mode !== "mod") {
-          q2 = new BN(null);
-          q2.length = m3 + 1;
-          q2.words = new Array(q2.length);
-          for (var i3 = 0; i3 < q2.length; i3++) {
-            q2.words[i3] = 0;
-          }
-        }
-        var diff = a2.clone()._ishlnsubmul(b3, 1, m3);
-        if (diff.negative === 0) {
-          a2 = diff;
-          if (q2) {
-            q2.words[m3] = 1;
-          }
-        }
-        for (var j2 = m3 - 1; j2 >= 0; j2--) {
-          var qj = (a2.words[b3.length + j2] | 0) * 67108864 + (a2.words[b3.length + j2 - 1] | 0);
-          qj = Math.min(qj / bhi | 0, 67108863);
-          a2._ishlnsubmul(b3, qj, j2);
-          while (a2.negative !== 0) {
-            qj--;
-            a2.negative = 0;
-            a2._ishlnsubmul(b3, 1, j2);
-            if (!a2.isZero()) {
-              a2.negative ^= 1;
-            }
-          }
-          if (q2) {
-            q2.words[j2] = qj;
-          }
-        }
-        if (q2) {
-          q2.strip();
-        }
-        a2.strip();
-        if (mode !== "div" && shift !== 0) {
-          a2.iushrn(shift);
-        }
-        return {
-          div: q2 || null,
-          mod: a2
-        };
-      };
-      BN.prototype.divmod = function divmod(num8, mode, positive) {
-        assert4(!num8.isZero());
-        if (this.isZero()) {
-          return {
-            div: new BN(0),
-            mod: new BN(0)
-          };
-        }
-        var div, mod, res;
-        if (this.negative !== 0 && num8.negative === 0) {
-          res = this.neg().divmod(num8, mode);
-          if (mode !== "mod") {
-            div = res.div.neg();
-          }
-          if (mode !== "div") {
-            mod = res.mod.neg();
-            if (positive && mod.negative !== 0) {
-              mod.iadd(num8);
-            }
-          }
-          return {
-            div,
-            mod
-          };
-        }
-        if (this.negative === 0 && num8.negative !== 0) {
-          res = this.divmod(num8.neg(), mode);
-          if (mode !== "mod") {
-            div = res.div.neg();
-          }
-          return {
-            div,
-            mod: res.mod
-          };
-        }
-        if ((this.negative & num8.negative) !== 0) {
-          res = this.neg().divmod(num8.neg(), mode);
-          if (mode !== "div") {
-            mod = res.mod.neg();
-            if (positive && mod.negative !== 0) {
-              mod.isub(num8);
-            }
-          }
-          return {
-            div: res.div,
-            mod
-          };
-        }
-        if (num8.length > this.length || this.cmp(num8) < 0) {
-          return {
-            div: new BN(0),
-            mod: this
-          };
-        }
-        if (num8.length === 1) {
-          if (mode === "div") {
-            return {
-              div: this.divn(num8.words[0]),
-              mod: null
-            };
-          }
-          if (mode === "mod") {
-            return {
-              div: null,
-              mod: new BN(this.modn(num8.words[0]))
-            };
-          }
-          return {
-            div: this.divn(num8.words[0]),
-            mod: new BN(this.modn(num8.words[0]))
-          };
-        }
-        return this._wordDiv(num8, mode);
-      };
-      BN.prototype.div = function div(num8) {
-        return this.divmod(num8, "div", false).div;
-      };
-      BN.prototype.mod = function mod(num8) {
-        return this.divmod(num8, "mod", false).mod;
-      };
-      BN.prototype.umod = function umod(num8) {
-        return this.divmod(num8, "mod", true).mod;
-      };
-      BN.prototype.divRound = function divRound(num8) {
-        var dm = this.divmod(num8);
-        if (dm.mod.isZero()) return dm.div;
-        var mod = dm.mod.abs();
-        var half = num8.abs().iushrn(1);
-        var r22 = num8.words[0] & 1;
-        var cmp = mod.cmp(half);
-        if (cmp < 0 || r22 === 1 && cmp === 0) return dm.div;
-        var up = new BN(1);
-        up.negative = this.negative ^ num8.negative;
-        return dm.div.iadd(up);
-      };
-      BN.prototype.modn = function modn(num8) {
-        assert4(num8 <= 67108863);
-        var p = (1 << 26) % num8;
-        var acc = 0;
-        for (var i3 = this.length - 1; i3 >= 0; i3--) {
-          acc = (p * acc + (this.words[i3] | 0)) % num8;
-        }
-        return acc;
-      };
-      BN.prototype.idivn = function idivn(num8) {
-        assert4(num8 <= 67108863);
-        var carry = 0;
-        for (var i3 = this.length - 1; i3 >= 0; i3--) {
-          var w2 = (this.words[i3] | 0) + carry * 67108864;
-          this.words[i3] = w2 / num8 | 0;
-          carry = w2 % num8;
-        }
-        return this.strip();
-      };
-      BN.prototype.divn = function divn(num8) {
-        return this.clone().idivn(num8);
-      };
-      BN.prototype.egcd = function egcd(p) {
-        assert4(p.negative === 0);
-        assert4(!p.isZero());
-        var x3 = this;
-        var y2 = p.clone();
-        if (x3.negative !== 0) {
-          x3 = x3.umod(p);
-        } else {
-          x3 = x3.clone();
-        }
-        var A5 = new BN(1);
-        var B2 = new BN(0);
-        var C2 = new BN(0);
-        var D3 = new BN(1);
-        var g2 = 0;
-        while (x3.isEven() && y2.isEven()) {
-          x3.iushrn(1);
-          y2.iushrn(1);
-          ++g2;
-        }
-        var yp = y2.clone();
-        var xp = x3.clone();
-        while (!x3.isZero()) {
-          for (var i3 = 0, im = 1; (x3.words[0] & im) === 0 && i3 < 26; ++i3, im <<= 1) ;
-          if (i3 > 0) {
-            x3.iushrn(i3);
-            while (i3-- > 0) {
-              if (A5.isOdd() || B2.isOdd()) {
-                A5.iadd(yp);
-                B2.isub(xp);
-              }
-              A5.iushrn(1);
-              B2.iushrn(1);
-            }
-          }
-          for (var j2 = 0, jm = 1; (y2.words[0] & jm) === 0 && j2 < 26; ++j2, jm <<= 1) ;
-          if (j2 > 0) {
-            y2.iushrn(j2);
-            while (j2-- > 0) {
-              if (C2.isOdd() || D3.isOdd()) {
-                C2.iadd(yp);
-                D3.isub(xp);
-              }
-              C2.iushrn(1);
-              D3.iushrn(1);
-            }
-          }
-          if (x3.cmp(y2) >= 0) {
-            x3.isub(y2);
-            A5.isub(C2);
-            B2.isub(D3);
-          } else {
-            y2.isub(x3);
-            C2.isub(A5);
-            D3.isub(B2);
-          }
-        }
-        return {
-          a: C2,
-          b: D3,
-          gcd: y2.iushln(g2)
-        };
-      };
-      BN.prototype._invmp = function _invmp(p) {
-        assert4(p.negative === 0);
-        assert4(!p.isZero());
-        var a2 = this;
-        var b3 = p.clone();
-        if (a2.negative !== 0) {
-          a2 = a2.umod(p);
-        } else {
-          a2 = a2.clone();
-        }
-        var x1 = new BN(1);
-        var x22 = new BN(0);
-        var delta = b3.clone();
-        while (a2.cmpn(1) > 0 && b3.cmpn(1) > 0) {
-          for (var i3 = 0, im = 1; (a2.words[0] & im) === 0 && i3 < 26; ++i3, im <<= 1) ;
-          if (i3 > 0) {
-            a2.iushrn(i3);
-            while (i3-- > 0) {
-              if (x1.isOdd()) {
-                x1.iadd(delta);
-              }
-              x1.iushrn(1);
-            }
-          }
-          for (var j2 = 0, jm = 1; (b3.words[0] & jm) === 0 && j2 < 26; ++j2, jm <<= 1) ;
-          if (j2 > 0) {
-            b3.iushrn(j2);
-            while (j2-- > 0) {
-              if (x22.isOdd()) {
-                x22.iadd(delta);
-              }
-              x22.iushrn(1);
-            }
-          }
-          if (a2.cmp(b3) >= 0) {
-            a2.isub(b3);
-            x1.isub(x22);
-          } else {
-            b3.isub(a2);
-            x22.isub(x1);
-          }
-        }
-        var res;
-        if (a2.cmpn(1) === 0) {
-          res = x1;
-        } else {
-          res = x22;
-        }
-        if (res.cmpn(0) < 0) {
-          res.iadd(p);
-        }
-        return res;
-      };
-      BN.prototype.gcd = function gcd(num8) {
-        if (this.isZero()) return num8.abs();
-        if (num8.isZero()) return this.abs();
-        var a2 = this.clone();
-        var b3 = num8.clone();
-        a2.negative = 0;
-        b3.negative = 0;
-        for (var shift = 0; a2.isEven() && b3.isEven(); shift++) {
-          a2.iushrn(1);
-          b3.iushrn(1);
-        }
-        do {
-          while (a2.isEven()) {
-            a2.iushrn(1);
-          }
-          while (b3.isEven()) {
-            b3.iushrn(1);
-          }
-          var r3 = a2.cmp(b3);
-          if (r3 < 0) {
-            var t6 = a2;
-            a2 = b3;
-            b3 = t6;
-          } else if (r3 === 0 || b3.cmpn(1) === 0) {
-            break;
-          }
-          a2.isub(b3);
-        } while (true);
-        return b3.iushln(shift);
-      };
-      BN.prototype.invm = function invm(num8) {
-        return this.egcd(num8).a.umod(num8);
-      };
-      BN.prototype.isEven = function isEven2() {
-        return (this.words[0] & 1) === 0;
-      };
-      BN.prototype.isOdd = function isOdd2() {
-        return (this.words[0] & 1) === 1;
-      };
-      BN.prototype.andln = function andln(num8) {
-        return this.words[0] & num8;
-      };
-      BN.prototype.bincn = function bincn(bit2) {
-        assert4(typeof bit2 === "number");
-        var r3 = bit2 % 26;
-        var s4 = (bit2 - r3) / 26;
-        var q2 = 1 << r3;
-        if (this.length <= s4) {
-          this._expand(s4 + 1);
-          this.words[s4] |= q2;
-          return this;
-        }
-        var carry = q2;
-        for (var i3 = s4; carry !== 0 && i3 < this.length; i3++) {
-          var w2 = this.words[i3] | 0;
-          w2 += carry;
-          carry = w2 >>> 26;
-          w2 &= 67108863;
-          this.words[i3] = w2;
-        }
-        if (carry !== 0) {
-          this.words[i3] = carry;
-          this.length++;
-        }
-        return this;
-      };
-      BN.prototype.isZero = function isZero() {
-        return this.length === 1 && this.words[0] === 0;
-      };
-      BN.prototype.cmpn = function cmpn(num8) {
-        var negative = num8 < 0;
-        if (this.negative !== 0 && !negative) return -1;
-        if (this.negative === 0 && negative) return 1;
-        this.strip();
-        var res;
-        if (this.length > 1) {
-          res = 1;
-        } else {
-          if (negative) {
-            num8 = -num8;
-          }
-          assert4(num8 <= 67108863, "Number is too big");
-          var w2 = this.words[0] | 0;
-          res = w2 === num8 ? 0 : w2 < num8 ? -1 : 1;
-        }
-        if (this.negative !== 0) return -res | 0;
-        return res;
-      };
-      BN.prototype.cmp = function cmp(num8) {
-        if (this.negative !== 0 && num8.negative === 0) return -1;
-        if (this.negative === 0 && num8.negative !== 0) return 1;
-        var res = this.ucmp(num8);
-        if (this.negative !== 0) return -res | 0;
-        return res;
-      };
-      BN.prototype.ucmp = function ucmp(num8) {
-        if (this.length > num8.length) return 1;
-        if (this.length < num8.length) return -1;
-        var res = 0;
-        for (var i3 = this.length - 1; i3 >= 0; i3--) {
-          var a2 = this.words[i3] | 0;
-          var b3 = num8.words[i3] | 0;
-          if (a2 === b3) continue;
-          if (a2 < b3) {
-            res = -1;
-          } else if (a2 > b3) {
-            res = 1;
-          }
-          break;
-        }
-        return res;
-      };
-      BN.prototype.gtn = function gtn(num8) {
-        return this.cmpn(num8) === 1;
-      };
-      BN.prototype.gt = function gt3(num8) {
-        return this.cmp(num8) === 1;
-      };
-      BN.prototype.gten = function gten(num8) {
-        return this.cmpn(num8) >= 0;
-      };
-      BN.prototype.gte = function gte2(num8) {
-        return this.cmp(num8) >= 0;
-      };
-      BN.prototype.ltn = function ltn(num8) {
-        return this.cmpn(num8) === -1;
-      };
-      BN.prototype.lt = function lt3(num8) {
-        return this.cmp(num8) === -1;
-      };
-      BN.prototype.lten = function lten(num8) {
-        return this.cmpn(num8) <= 0;
-      };
-      BN.prototype.lte = function lte3(num8) {
-        return this.cmp(num8) <= 0;
-      };
-      BN.prototype.eqn = function eqn(num8) {
-        return this.cmpn(num8) === 0;
-      };
-      BN.prototype.eq = function eq2(num8) {
-        return this.cmp(num8) === 0;
-      };
-      BN.red = function red(num8) {
-        return new Red(num8);
-      };
-      BN.prototype.toRed = function toRed(ctx) {
-        assert4(!this.red, "Already a number in reduction context");
-        assert4(this.negative === 0, "red works only with positives");
-        return ctx.convertTo(this)._forceRed(ctx);
-      };
-      BN.prototype.fromRed = function fromRed() {
-        assert4(this.red, "fromRed works only with numbers in reduction context");
-        return this.red.convertFrom(this);
-      };
-      BN.prototype._forceRed = function _forceRed(ctx) {
-        this.red = ctx;
-        return this;
-      };
-      BN.prototype.forceRed = function forceRed(ctx) {
-        assert4(!this.red, "Already a number in reduction context");
-        return this._forceRed(ctx);
-      };
-      BN.prototype.redAdd = function redAdd(num8) {
-        assert4(this.red, "redAdd works only with red numbers");
-        return this.red.add(this, num8);
-      };
-      BN.prototype.redIAdd = function redIAdd(num8) {
-        assert4(this.red, "redIAdd works only with red numbers");
-        return this.red.iadd(this, num8);
-      };
-      BN.prototype.redSub = function redSub(num8) {
-        assert4(this.red, "redSub works only with red numbers");
-        return this.red.sub(this, num8);
-      };
-      BN.prototype.redISub = function redISub(num8) {
-        assert4(this.red, "redISub works only with red numbers");
-        return this.red.isub(this, num8);
-      };
-      BN.prototype.redShl = function redShl(num8) {
-        assert4(this.red, "redShl works only with red numbers");
-        return this.red.shl(this, num8);
-      };
-      BN.prototype.redMul = function redMul(num8) {
-        assert4(this.red, "redMul works only with red numbers");
-        this.red._verify2(this, num8);
-        return this.red.mul(this, num8);
-      };
-      BN.prototype.redIMul = function redIMul(num8) {
-        assert4(this.red, "redMul works only with red numbers");
-        this.red._verify2(this, num8);
-        return this.red.imul(this, num8);
-      };
-      BN.prototype.redSqr = function redSqr() {
-        assert4(this.red, "redSqr works only with red numbers");
-        this.red._verify1(this);
-        return this.red.sqr(this);
-      };
-      BN.prototype.redISqr = function redISqr() {
-        assert4(this.red, "redISqr works only with red numbers");
-        this.red._verify1(this);
-        return this.red.isqr(this);
-      };
-      BN.prototype.redSqrt = function redSqrt() {
-        assert4(this.red, "redSqrt works only with red numbers");
-        this.red._verify1(this);
-        return this.red.sqrt(this);
-      };
-      BN.prototype.redInvm = function redInvm() {
-        assert4(this.red, "redInvm works only with red numbers");
-        this.red._verify1(this);
-        return this.red.invm(this);
-      };
-      BN.prototype.redNeg = function redNeg() {
-        assert4(this.red, "redNeg works only with red numbers");
-        this.red._verify1(this);
-        return this.red.neg(this);
-      };
-      BN.prototype.redPow = function redPow(num8) {
-        assert4(this.red && !num8.red, "redPow(normalNum)");
-        this.red._verify1(this);
-        return this.red.pow(this, num8);
-      };
-      var primes = {
-        k256: null,
-        p224: null,
-        p192: null,
-        p25519: null
-      };
-      function MPrime(name, p) {
-        this.name = name;
-        this.p = new BN(p, 16);
-        this.n = this.p.bitLength();
-        this.k = new BN(1).iushln(this.n).isub(this.p);
-        this.tmp = this._tmp();
-      }
-      MPrime.prototype._tmp = function _tmp() {
-        var tmp = new BN(null);
-        tmp.words = new Array(Math.ceil(this.n / 13));
-        return tmp;
-      };
-      MPrime.prototype.ireduce = function ireduce(num8) {
-        var r3 = num8;
-        var rlen;
-        do {
-          this.split(r3, this.tmp);
-          r3 = this.imulK(r3);
-          r3 = r3.iadd(this.tmp);
-          rlen = r3.bitLength();
-        } while (rlen > this.n);
-        var cmp = rlen < this.n ? -1 : r3.ucmp(this.p);
-        if (cmp === 0) {
-          r3.words[0] = 0;
-          r3.length = 1;
-        } else if (cmp > 0) {
-          r3.isub(this.p);
-        } else {
-          if (r3.strip !== void 0) {
-            r3.strip();
-          } else {
-            r3._strip();
-          }
-        }
-        return r3;
-      };
-      MPrime.prototype.split = function split2(input2, out) {
-        input2.iushrn(this.n, 0, out);
-      };
-      MPrime.prototype.imulK = function imulK(num8) {
-        return num8.imul(this.k);
-      };
-      function K256() {
-        MPrime.call(
-          this,
-          "k256",
-          "ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff fffffffe fffffc2f"
-        );
-      }
-      inherits(K256, MPrime);
-      K256.prototype.split = function split2(input2, output2) {
-        var mask = 4194303;
-        var outLen = Math.min(input2.length, 9);
-        for (var i3 = 0; i3 < outLen; i3++) {
-          output2.words[i3] = input2.words[i3];
-        }
-        output2.length = outLen;
-        if (input2.length <= 9) {
-          input2.words[0] = 0;
-          input2.length = 1;
-          return;
-        }
-        var prev = input2.words[9];
-        output2.words[output2.length++] = prev & mask;
-        for (i3 = 10; i3 < input2.length; i3++) {
-          var next = input2.words[i3] | 0;
-          input2.words[i3 - 10] = (next & mask) << 4 | prev >>> 22;
-          prev = next;
-        }
-        prev >>>= 22;
-        input2.words[i3 - 10] = prev;
-        if (prev === 0 && input2.length > 10) {
-          input2.length -= 10;
-        } else {
-          input2.length -= 9;
-        }
-      };
-      K256.prototype.imulK = function imulK(num8) {
-        num8.words[num8.length] = 0;
-        num8.words[num8.length + 1] = 0;
-        num8.length += 2;
-        var lo2 = 0;
-        for (var i3 = 0; i3 < num8.length; i3++) {
-          var w2 = num8.words[i3] | 0;
-          lo2 += w2 * 977;
-          num8.words[i3] = lo2 & 67108863;
-          lo2 = w2 * 64 + (lo2 / 67108864 | 0);
-        }
-        if (num8.words[num8.length - 1] === 0) {
-          num8.length--;
-          if (num8.words[num8.length - 1] === 0) {
-            num8.length--;
-          }
-        }
-        return num8;
-      };
-      function P224() {
-        MPrime.call(
-          this,
-          "p224",
-          "ffffffff ffffffff ffffffff ffffffff 00000000 00000000 00000001"
-        );
-      }
-      inherits(P224, MPrime);
-      function P192() {
-        MPrime.call(
-          this,
-          "p192",
-          "ffffffff ffffffff ffffffff fffffffe ffffffff ffffffff"
-        );
-      }
-      inherits(P192, MPrime);
-      function P25519() {
-        MPrime.call(
-          this,
-          "25519",
-          "7fffffffffffffff ffffffffffffffff ffffffffffffffff ffffffffffffffed"
-        );
-      }
-      inherits(P25519, MPrime);
-      P25519.prototype.imulK = function imulK(num8) {
-        var carry = 0;
-        for (var i3 = 0; i3 < num8.length; i3++) {
-          var hi2 = (num8.words[i3] | 0) * 19 + carry;
-          var lo2 = hi2 & 67108863;
-          hi2 >>>= 26;
-          num8.words[i3] = lo2;
-          carry = hi2;
-        }
-        if (carry !== 0) {
-          num8.words[num8.length++] = carry;
-        }
-        return num8;
-      };
-      BN._prime = function prime(name) {
-        if (primes[name]) return primes[name];
-        var prime2;
-        if (name === "k256") {
-          prime2 = new K256();
-        } else if (name === "p224") {
-          prime2 = new P224();
-        } else if (name === "p192") {
-          prime2 = new P192();
-        } else if (name === "p25519") {
-          prime2 = new P25519();
-        } else {
-          throw new Error("Unknown prime " + name);
-        }
-        primes[name] = prime2;
-        return prime2;
-      };
-      function Red(m3) {
-        if (typeof m3 === "string") {
-          var prime = BN._prime(m3);
-          this.m = prime.p;
-          this.prime = prime;
-        } else {
-          assert4(m3.gtn(1), "modulus must be greater than 1");
-          this.m = m3;
-          this.prime = null;
-        }
-      }
-      Red.prototype._verify1 = function _verify1(a2) {
-        assert4(a2.negative === 0, "red works only with positives");
-        assert4(a2.red, "red works only with red numbers");
-      };
-      Red.prototype._verify2 = function _verify2(a2, b3) {
-        assert4((a2.negative | b3.negative) === 0, "red works only with positives");
-        assert4(
-          a2.red && a2.red === b3.red,
-          "red works only with red numbers"
-        );
-      };
-      Red.prototype.imod = function imod(a2) {
-        if (this.prime) return this.prime.ireduce(a2)._forceRed(this);
-        return a2.umod(this.m)._forceRed(this);
-      };
-      Red.prototype.neg = function neg(a2) {
-        if (a2.isZero()) {
-          return a2.clone();
-        }
-        return this.m.sub(a2)._forceRed(this);
-      };
-      Red.prototype.add = function add(a2, b3) {
-        this._verify2(a2, b3);
-        var res = a2.add(b3);
-        if (res.cmp(this.m) >= 0) {
-          res.isub(this.m);
-        }
-        return res._forceRed(this);
-      };
-      Red.prototype.iadd = function iadd(a2, b3) {
-        this._verify2(a2, b3);
-        var res = a2.iadd(b3);
-        if (res.cmp(this.m) >= 0) {
-          res.isub(this.m);
-        }
-        return res;
-      };
-      Red.prototype.sub = function sub(a2, b3) {
-        this._verify2(a2, b3);
-        var res = a2.sub(b3);
-        if (res.cmpn(0) < 0) {
-          res.iadd(this.m);
-        }
-        return res._forceRed(this);
-      };
-      Red.prototype.isub = function isub(a2, b3) {
-        this._verify2(a2, b3);
-        var res = a2.isub(b3);
-        if (res.cmpn(0) < 0) {
-          res.iadd(this.m);
-        }
-        return res;
-      };
-      Red.prototype.shl = function shl(a2, num8) {
-        this._verify1(a2);
-        return this.imod(a2.ushln(num8));
-      };
-      Red.prototype.imul = function imul(a2, b3) {
-        this._verify2(a2, b3);
-        return this.imod(a2.imul(b3));
-      };
-      Red.prototype.mul = function mul(a2, b3) {
-        this._verify2(a2, b3);
-        return this.imod(a2.mul(b3));
-      };
-      Red.prototype.isqr = function isqr(a2) {
-        return this.imul(a2, a2.clone());
-      };
-      Red.prototype.sqr = function sqr(a2) {
-        return this.mul(a2, a2);
-      };
-      Red.prototype.sqrt = function sqrt(a2) {
-        if (a2.isZero()) return a2.clone();
-        var mod3 = this.m.andln(3);
-        assert4(mod3 % 2 === 1);
-        if (mod3 === 3) {
-          var pow = this.m.add(new BN(1)).iushrn(2);
-          return this.pow(a2, pow);
-        }
-        var q2 = this.m.subn(1);
-        var s4 = 0;
-        while (!q2.isZero() && q2.andln(1) === 0) {
-          s4++;
-          q2.iushrn(1);
-        }
-        assert4(!q2.isZero());
-        var one = new BN(1).toRed(this);
-        var nOne = one.redNeg();
-        var lpow = this.m.subn(1).iushrn(1);
-        var z3 = this.m.bitLength();
-        z3 = new BN(2 * z3 * z3).toRed(this);
-        while (this.pow(z3, lpow).cmp(nOne) !== 0) {
-          z3.redIAdd(nOne);
-        }
-        var c2 = this.pow(z3, q2);
-        var r3 = this.pow(a2, q2.addn(1).iushrn(1));
-        var t6 = this.pow(a2, q2);
-        var m3 = s4;
-        while (t6.cmp(one) !== 0) {
-          var tmp = t6;
-          for (var i3 = 0; tmp.cmp(one) !== 0; i3++) {
-            tmp = tmp.redSqr();
-          }
-          assert4(i3 < m3);
-          var b3 = this.pow(c2, new BN(1).iushln(m3 - i3 - 1));
-          r3 = r3.redMul(b3);
-          c2 = b3.redSqr();
-          t6 = t6.redMul(c2);
-          m3 = i3;
-        }
-        return r3;
-      };
-      Red.prototype.invm = function invm(a2) {
-        var inv = a2._invmp(this.m);
-        if (inv.negative !== 0) {
-          inv.negative = 0;
-          return this.imod(inv).redNeg();
-        } else {
-          return this.imod(inv);
-        }
-      };
-      Red.prototype.pow = function pow(a2, num8) {
-        if (num8.isZero()) return new BN(1).toRed(this);
-        if (num8.cmpn(1) === 0) return a2.clone();
-        var windowSize = 4;
-        var wnd = new Array(1 << windowSize);
-        wnd[0] = new BN(1).toRed(this);
-        wnd[1] = a2;
-        for (var i3 = 2; i3 < wnd.length; i3++) {
-          wnd[i3] = this.mul(wnd[i3 - 1], a2);
-        }
-        var res = wnd[0];
-        var current = 0;
-        var currentLen = 0;
-        var start = num8.bitLength() % 26;
-        if (start === 0) {
-          start = 26;
-        }
-        for (i3 = num8.length - 1; i3 >= 0; i3--) {
-          var word = num8.words[i3];
-          for (var j2 = start - 1; j2 >= 0; j2--) {
-            var bit2 = word >> j2 & 1;
-            if (res !== wnd[0]) {
-              res = this.sqr(res);
-            }
-            if (bit2 === 0 && current === 0) {
-              currentLen = 0;
-              continue;
-            }
-            current <<= 1;
-            current |= bit2;
-            currentLen++;
-            if (currentLen !== windowSize && (i3 !== 0 || j2 !== 0)) continue;
-            res = this.mul(res, wnd[current]);
-            currentLen = 0;
-            current = 0;
-          }
-          start = 26;
-        }
-        return res;
-      };
-      Red.prototype.convertTo = function convertTo(num8) {
-        var r3 = num8.umod(this.m);
-        return r3 === num8 ? r3.clone() : r3;
-      };
-      Red.prototype.convertFrom = function convertFrom(num8) {
-        var res = num8.clone();
-        res.red = null;
-        return res;
-      };
-      BN.mont = function mont(num8) {
-        return new Mont(num8);
-      };
-      function Mont(m3) {
-        Red.call(this, m3);
-        this.shift = this.m.bitLength();
-        if (this.shift % 26 !== 0) {
-          this.shift += 26 - this.shift % 26;
-        }
-        this.r = new BN(1).iushln(this.shift);
-        this.r2 = this.imod(this.r.sqr());
-        this.rinv = this.r._invmp(this.m);
-        this.minv = this.rinv.mul(this.r).isubn(1).div(this.m);
-        this.minv = this.minv.umod(this.r);
-        this.minv = this.r.sub(this.minv);
-      }
-      inherits(Mont, Red);
-      Mont.prototype.convertTo = function convertTo(num8) {
-        return this.imod(num8.ushln(this.shift));
-      };
-      Mont.prototype.convertFrom = function convertFrom(num8) {
-        var r3 = this.imod(num8.mul(this.rinv));
-        r3.red = null;
-        return r3;
-      };
-      Mont.prototype.imul = function imul(a2, b3) {
-        if (a2.isZero() || b3.isZero()) {
-          a2.words[0] = 0;
-          a2.length = 1;
-          return a2;
-        }
-        var t6 = a2.imul(b3);
-        var c2 = t6.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m);
-        var u2 = t6.isub(c2).iushrn(this.shift);
-        var res = u2;
-        if (u2.cmp(this.m) >= 0) {
-          res = u2.isub(this.m);
-        } else if (u2.cmpn(0) < 0) {
-          res = u2.iadd(this.m);
-        }
-        return res._forceRed(this);
-      };
-      Mont.prototype.mul = function mul(a2, b3) {
-        if (a2.isZero() || b3.isZero()) return new BN(0)._forceRed(this);
-        var t6 = a2.mul(b3);
-        var c2 = t6.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m);
-        var u2 = t6.isub(c2).iushrn(this.shift);
-        var res = u2;
-        if (u2.cmp(this.m) >= 0) {
-          res = u2.isub(this.m);
-        } else if (u2.cmpn(0) < 0) {
-          res = u2.iadd(this.m);
-        }
-        return res._forceRed(this);
-      };
-      Mont.prototype.invm = function invm(a2) {
-        var res = this.imod(a2._invmp(this.m).mul(this.r2));
-        return res._forceRed(this);
-      };
-    })(typeof module === "undefined" || module, exports);
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/reporter.js
-var require_reporter = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/reporter.js"(exports) {
-    "use strict";
-    var inherits = require_inherits();
-    function Reporter(options) {
-      this._reporterState = {
-        obj: null,
-        path: [],
-        options: options || {},
-        errors: []
-      };
-    }
-    exports.Reporter = Reporter;
-    Reporter.prototype.isError = function isError(obj3) {
-      return obj3 instanceof ReporterError;
-    };
-    Reporter.prototype.save = function save() {
-      const state2 = this._reporterState;
-      return { obj: state2.obj, pathLen: state2.path.length };
-    };
-    Reporter.prototype.restore = function restore(data) {
-      const state2 = this._reporterState;
-      state2.obj = data.obj;
-      state2.path = state2.path.slice(0, data.pathLen);
-    };
-    Reporter.prototype.enterKey = function enterKey(key3) {
-      return this._reporterState.path.push(key3);
-    };
-    Reporter.prototype.exitKey = function exitKey(index2) {
-      const state2 = this._reporterState;
-      state2.path = state2.path.slice(0, index2 - 1);
-    };
-    Reporter.prototype.leaveKey = function leaveKey(index2, key3, value) {
-      const state2 = this._reporterState;
-      this.exitKey(index2);
-      if (state2.obj !== null)
-        state2.obj[key3] = value;
-    };
-    Reporter.prototype.path = function path6() {
-      return this._reporterState.path.join("/");
-    };
-    Reporter.prototype.enterObject = function enterObject() {
-      const state2 = this._reporterState;
-      const prev = state2.obj;
-      state2.obj = {};
-      return prev;
-    };
-    Reporter.prototype.leaveObject = function leaveObject(prev) {
-      const state2 = this._reporterState;
-      const now = state2.obj;
-      state2.obj = prev;
-      return now;
-    };
-    Reporter.prototype.error = function error62(msg) {
-      let err;
-      const state2 = this._reporterState;
-      const inherited = msg instanceof ReporterError;
-      if (inherited) {
-        err = msg;
-      } else {
-        err = new ReporterError(state2.path.map(function(elem) {
-          return "[" + JSON.stringify(elem) + "]";
-        }).join(""), msg.message || msg, msg.stack);
-      }
-      if (!state2.options.partial)
-        throw err;
-      if (!inherited)
-        state2.errors.push(err);
-      return err;
-    };
-    Reporter.prototype.wrapResult = function wrapResult(result) {
-      const state2 = this._reporterState;
-      if (!state2.options.partial)
-        return result;
-      return {
-        result: this.isError(result) ? null : result,
-        errors: state2.errors
-      };
-    };
-    function ReporterError(path6, msg) {
-      this.path = path6;
-      this.rethrow(msg);
-    }
-    inherits(ReporterError, Error);
-    ReporterError.prototype.rethrow = function rethrow(msg) {
-      this.message = msg + " at: " + (this.path || "(shallow)");
-      if (Error.captureStackTrace)
-        Error.captureStackTrace(this, ReporterError);
-      if (!this.stack) {
-        try {
-          throw new Error(this.message);
-        } catch (e4) {
-          this.stack = e4.stack;
-        }
-      }
-      return this;
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/buffer.js
-var require_buffer = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/buffer.js"(exports) {
-    "use strict";
-    var inherits = require_inherits();
-    var Reporter = require_reporter().Reporter;
-    var Buffer4 = require_safer().Buffer;
-    function DecoderBuffer(base2, options) {
-      Reporter.call(this, options);
-      if (!Buffer4.isBuffer(base2)) {
-        this.error("Input not Buffer");
-        return;
-      }
-      this.base = base2;
-      this.offset = 0;
-      this.length = base2.length;
-    }
-    inherits(DecoderBuffer, Reporter);
-    exports.DecoderBuffer = DecoderBuffer;
-    DecoderBuffer.isDecoderBuffer = function isDecoderBuffer(data) {
-      if (data instanceof DecoderBuffer) {
-        return true;
-      }
-      const isCompatible = typeof data === "object" && Buffer4.isBuffer(data.base) && data.constructor.name === "DecoderBuffer" && typeof data.offset === "number" && typeof data.length === "number" && typeof data.save === "function" && typeof data.restore === "function" && typeof data.isEmpty === "function" && typeof data.readUInt8 === "function" && typeof data.skip === "function" && typeof data.raw === "function";
-      return isCompatible;
-    };
-    DecoderBuffer.prototype.save = function save() {
-      return { offset: this.offset, reporter: Reporter.prototype.save.call(this) };
-    };
-    DecoderBuffer.prototype.restore = function restore(save) {
-      const res = new DecoderBuffer(this.base);
-      res.offset = save.offset;
-      res.length = this.offset;
-      this.offset = save.offset;
-      Reporter.prototype.restore.call(this, save.reporter);
-      return res;
-    };
-    DecoderBuffer.prototype.isEmpty = function isEmpty() {
-      return this.offset === this.length;
-    };
-    DecoderBuffer.prototype.readUInt8 = function readUInt8(fail9) {
-      if (this.offset + 1 <= this.length)
-        return this.base.readUInt8(this.offset++, true);
-      else
-        return this.error(fail9 || "DecoderBuffer overrun");
-    };
-    DecoderBuffer.prototype.skip = function skip(bytes, fail9) {
-      if (!(this.offset + bytes <= this.length))
-        return this.error(fail9 || "DecoderBuffer overrun");
-      const res = new DecoderBuffer(this.base);
-      res._reporterState = this._reporterState;
-      res.offset = this.offset;
-      res.length = this.offset + bytes;
-      this.offset += bytes;
-      return res;
-    };
-    DecoderBuffer.prototype.raw = function raw(save) {
-      return this.base.slice(save ? save.offset : this.offset, this.length);
-    };
-    function EncoderBuffer(value, reporter) {
-      if (Array.isArray(value)) {
-        this.length = 0;
-        this.value = value.map(function(item) {
-          if (!EncoderBuffer.isEncoderBuffer(item))
-            item = new EncoderBuffer(item, reporter);
-          this.length += item.length;
-          return item;
-        }, this);
-      } else if (typeof value === "number") {
-        if (!(0 <= value && value <= 255))
-          return reporter.error("non-byte EncoderBuffer value");
-        this.value = value;
-        this.length = 1;
-      } else if (typeof value === "string") {
-        this.value = value;
-        this.length = Buffer4.byteLength(value);
-      } else if (Buffer4.isBuffer(value)) {
-        this.value = value;
-        this.length = value.length;
-      } else {
-        return reporter.error("Unsupported type: " + typeof value);
-      }
-    }
-    exports.EncoderBuffer = EncoderBuffer;
-    EncoderBuffer.isEncoderBuffer = function isEncoderBuffer(data) {
-      if (data instanceof EncoderBuffer) {
-        return true;
-      }
-      const isCompatible = typeof data === "object" && data.constructor.name === "EncoderBuffer" && typeof data.length === "number" && typeof data.join === "function";
-      return isCompatible;
-    };
-    EncoderBuffer.prototype.join = function join3(out, offset) {
-      if (!out)
-        out = Buffer4.alloc(this.length);
-      if (!offset)
-        offset = 0;
-      if (this.length === 0)
-        return out;
-      if (Array.isArray(this.value)) {
-        this.value.forEach(function(item) {
-          item.join(out, offset);
-          offset += item.length;
-        });
-      } else {
-        if (typeof this.value === "number")
-          out[offset] = this.value;
-        else if (typeof this.value === "string")
-          out.write(this.value, offset);
-        else if (Buffer4.isBuffer(this.value))
-          this.value.copy(out, offset);
-        offset += this.length;
-      }
-      return out;
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/minimalistic-assert@1.0.1/node_modules/minimalistic-assert/index.js
-var require_minimalistic_assert = __commonJS({
-  "../../node_modules/.pnpm/minimalistic-assert@1.0.1/node_modules/minimalistic-assert/index.js"(exports, module) {
-    module.exports = assert4;
-    function assert4(val, msg) {
-      if (!val)
-        throw new Error(msg || "Assertion failed");
-    }
-    assert4.equal = function assertEqual2(l2, r3, msg) {
-      if (l2 != r3)
-        throw new Error(msg || "Assertion failed: " + l2 + " != " + r3);
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/node.js
-var require_node3 = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/node.js"(exports, module) {
-    "use strict";
-    var Reporter = require_reporter().Reporter;
-    var EncoderBuffer = require_buffer().EncoderBuffer;
-    var DecoderBuffer = require_buffer().DecoderBuffer;
-    var assert4 = require_minimalistic_assert();
-    var tags = [
-      "seq",
-      "seqof",
-      "set",
-      "setof",
-      "objid",
-      "bool",
-      "gentime",
-      "utctime",
-      "null_",
-      "enum",
-      "int",
-      "objDesc",
-      "bitstr",
-      "bmpstr",
-      "charstr",
-      "genstr",
-      "graphstr",
-      "ia5str",
-      "iso646str",
-      "numstr",
-      "octstr",
-      "printstr",
-      "t61str",
-      "unistr",
-      "utf8str",
-      "videostr"
-    ];
-    var methods = [
-      "key",
-      "obj",
-      "use",
-      "optional",
-      "explicit",
-      "implicit",
-      "def",
-      "choice",
-      "any",
-      "contains"
-    ].concat(tags);
-    var overrided = [
-      "_peekTag",
-      "_decodeTag",
-      "_use",
-      "_decodeStr",
-      "_decodeObjid",
-      "_decodeTime",
-      "_decodeNull",
-      "_decodeInt",
-      "_decodeBool",
-      "_decodeList",
-      "_encodeComposite",
-      "_encodeStr",
-      "_encodeObjid",
-      "_encodeTime",
-      "_encodeNull",
-      "_encodeInt",
-      "_encodeBool"
-    ];
-    function Node2(enc, parent, name) {
-      const state2 = {};
-      this._baseState = state2;
-      state2.name = name;
-      state2.enc = enc;
-      state2.parent = parent || null;
-      state2.children = null;
-      state2.tag = null;
-      state2.args = null;
-      state2.reverseArgs = null;
-      state2.choice = null;
-      state2.optional = false;
-      state2.any = false;
-      state2.obj = false;
-      state2.use = null;
-      state2.useDecoder = null;
-      state2.key = null;
-      state2["default"] = null;
-      state2.explicit = null;
-      state2.implicit = null;
-      state2.contains = null;
-      if (!state2.parent) {
-        state2.children = [];
-        this._wrap();
-      }
-    }
-    module.exports = Node2;
-    var stateProps = [
-      "enc",
-      "parent",
-      "children",
-      "tag",
-      "args",
-      "reverseArgs",
-      "choice",
-      "optional",
-      "any",
-      "obj",
-      "use",
-      "alteredUse",
-      "key",
-      "default",
-      "explicit",
-      "implicit",
-      "contains"
-    ];
-    Node2.prototype.clone = function clone3() {
-      const state2 = this._baseState;
-      const cstate = {};
-      stateProps.forEach(function(prop) {
-        cstate[prop] = state2[prop];
-      });
-      const res = new this.constructor(cstate.parent);
-      res._baseState = cstate;
-      return res;
-    };
-    Node2.prototype._wrap = function wrap() {
-      const state2 = this._baseState;
-      methods.forEach(function(method) {
-        this[method] = function _wrappedMethod() {
-          const clone3 = new this.constructor(this);
-          state2.children.push(clone3);
-          return clone3[method].apply(clone3, arguments);
-        };
-      }, this);
-    };
-    Node2.prototype._init = function init(body) {
-      const state2 = this._baseState;
-      assert4(state2.parent === null);
-      body.call(this);
-      state2.children = state2.children.filter(function(child) {
-        return child._baseState.parent === this;
-      }, this);
-      assert4.equal(state2.children.length, 1, "Root node can have only one child");
-    };
-    Node2.prototype._useArgs = function useArgs(args) {
-      const state2 = this._baseState;
-      const children = args.filter(function(arg) {
-        return arg instanceof this.constructor;
-      }, this);
-      args = args.filter(function(arg) {
-        return !(arg instanceof this.constructor);
-      }, this);
-      if (children.length !== 0) {
-        assert4(state2.children === null);
-        state2.children = children;
-        children.forEach(function(child) {
-          child._baseState.parent = this;
-        }, this);
-      }
-      if (args.length !== 0) {
-        assert4(state2.args === null);
-        state2.args = args;
-        state2.reverseArgs = args.map(function(arg) {
-          if (typeof arg !== "object" || arg.constructor !== Object)
-            return arg;
-          const res = {};
-          Object.keys(arg).forEach(function(key3) {
-            if (key3 == (key3 | 0))
-              key3 |= 0;
-            const value = arg[key3];
-            res[value] = key3;
-          });
-          return res;
-        });
-      }
-    };
-    overrided.forEach(function(method) {
-      Node2.prototype[method] = function _overrided() {
-        const state2 = this._baseState;
-        throw new Error(method + " not implemented for encoding: " + state2.enc);
-      };
-    });
-    tags.forEach(function(tag) {
-      Node2.prototype[tag] = function _tagMethod() {
-        const state2 = this._baseState;
-        const args = Array.prototype.slice.call(arguments);
-        assert4(state2.tag === null);
-        state2.tag = tag;
-        this._useArgs(args);
-        return this;
-      };
-    });
-    Node2.prototype.use = function use(item) {
-      assert4(item);
-      const state2 = this._baseState;
-      assert4(state2.use === null);
-      state2.use = item;
-      return this;
-    };
-    Node2.prototype.optional = function optional3() {
-      const state2 = this._baseState;
-      state2.optional = true;
-      return this;
-    };
-    Node2.prototype.def = function def(val) {
-      const state2 = this._baseState;
-      assert4(state2["default"] === null);
-      state2["default"] = val;
-      state2.optional = true;
-      return this;
-    };
-    Node2.prototype.explicit = function explicit(num8) {
-      const state2 = this._baseState;
-      assert4(state2.explicit === null && state2.implicit === null);
-      state2.explicit = num8;
-      return this;
-    };
-    Node2.prototype.implicit = function implicit(num8) {
-      const state2 = this._baseState;
-      assert4(state2.explicit === null && state2.implicit === null);
-      state2.implicit = num8;
-      return this;
-    };
-    Node2.prototype.obj = function obj3() {
-      const state2 = this._baseState;
-      const args = Array.prototype.slice.call(arguments);
-      state2.obj = true;
-      if (args.length !== 0)
-        this._useArgs(args);
-      return this;
-    };
-    Node2.prototype.key = function key3(newKey) {
-      const state2 = this._baseState;
-      assert4(state2.key === null);
-      state2.key = newKey;
-      return this;
-    };
-    Node2.prototype.any = function any2() {
-      const state2 = this._baseState;
-      state2.any = true;
-      return this;
-    };
-    Node2.prototype.choice = function choice(obj3) {
-      const state2 = this._baseState;
-      assert4(state2.choice === null);
-      state2.choice = obj3;
-      this._useArgs(Object.keys(obj3).map(function(key3) {
-        return obj3[key3];
-      }));
-      return this;
-    };
-    Node2.prototype.contains = function contains(item) {
-      const state2 = this._baseState;
-      assert4(state2.use === null);
-      state2.contains = item;
-      return this;
-    };
-    Node2.prototype._decode = function decode4(input2, options) {
-      const state2 = this._baseState;
-      if (state2.parent === null)
-        return input2.wrapResult(state2.children[0]._decode(input2, options));
-      let result = state2["default"];
-      let present = true;
-      let prevKey = null;
-      if (state2.key !== null)
-        prevKey = input2.enterKey(state2.key);
-      if (state2.optional) {
-        let tag = null;
-        if (state2.explicit !== null)
-          tag = state2.explicit;
-        else if (state2.implicit !== null)
-          tag = state2.implicit;
-        else if (state2.tag !== null)
-          tag = state2.tag;
-        if (tag === null && !state2.any) {
-          const save = input2.save();
-          try {
-            if (state2.choice === null)
-              this._decodeGeneric(state2.tag, input2, options);
-            else
-              this._decodeChoice(input2, options);
-            present = true;
-          } catch (e4) {
-            present = false;
-          }
-          input2.restore(save);
-        } else {
-          present = this._peekTag(input2, tag, state2.any);
-          if (input2.isError(present))
-            return present;
-        }
-      }
-      let prevObj;
-      if (state2.obj && present)
-        prevObj = input2.enterObject();
-      if (present) {
-        if (state2.explicit !== null) {
-          const explicit = this._decodeTag(input2, state2.explicit);
-          if (input2.isError(explicit))
-            return explicit;
-          input2 = explicit;
-        }
-        const start = input2.offset;
-        if (state2.use === null && state2.choice === null) {
-          let save;
-          if (state2.any)
-            save = input2.save();
-          const body = this._decodeTag(
-            input2,
-            state2.implicit !== null ? state2.implicit : state2.tag,
-            state2.any
-          );
-          if (input2.isError(body))
-            return body;
-          if (state2.any)
-            result = input2.raw(save);
-          else
-            input2 = body;
-        }
-        if (options && options.track && state2.tag !== null)
-          options.track(input2.path(), start, input2.length, "tagged");
-        if (options && options.track && state2.tag !== null)
-          options.track(input2.path(), input2.offset, input2.length, "content");
-        if (state2.any) {
-        } else if (state2.choice === null) {
-          result = this._decodeGeneric(state2.tag, input2, options);
-        } else {
-          result = this._decodeChoice(input2, options);
-        }
-        if (input2.isError(result))
-          return result;
-        if (!state2.any && state2.choice === null && state2.children !== null) {
-          state2.children.forEach(function decodeChildren(child) {
-            child._decode(input2, options);
-          });
-        }
-        if (state2.contains && (state2.tag === "octstr" || state2.tag === "bitstr")) {
-          const data = new DecoderBuffer(result);
-          result = this._getUse(state2.contains, input2._reporterState.obj)._decode(data, options);
-        }
-      }
-      if (state2.obj && present)
-        result = input2.leaveObject(prevObj);
-      if (state2.key !== null && (result !== null || present === true))
-        input2.leaveKey(prevKey, state2.key, result);
-      else if (prevKey !== null)
-        input2.exitKey(prevKey);
-      return result;
-    };
-    Node2.prototype._decodeGeneric = function decodeGeneric(tag, input2, options) {
-      const state2 = this._baseState;
-      if (tag === "seq" || tag === "set")
-        return null;
-      if (tag === "seqof" || tag === "setof")
-        return this._decodeList(input2, tag, state2.args[0], options);
-      else if (/str$/.test(tag))
-        return this._decodeStr(input2, tag, options);
-      else if (tag === "objid" && state2.args)
-        return this._decodeObjid(input2, state2.args[0], state2.args[1], options);
-      else if (tag === "objid")
-        return this._decodeObjid(input2, null, null, options);
-      else if (tag === "gentime" || tag === "utctime")
-        return this._decodeTime(input2, tag, options);
-      else if (tag === "null_")
-        return this._decodeNull(input2, options);
-      else if (tag === "bool")
-        return this._decodeBool(input2, options);
-      else if (tag === "objDesc")
-        return this._decodeStr(input2, tag, options);
-      else if (tag === "int" || tag === "enum")
-        return this._decodeInt(input2, state2.args && state2.args[0], options);
-      if (state2.use !== null) {
-        return this._getUse(state2.use, input2._reporterState.obj)._decode(input2, options);
-      } else {
-        return input2.error("unknown tag: " + tag);
-      }
-    };
-    Node2.prototype._getUse = function _getUse(entity, obj3) {
-      const state2 = this._baseState;
-      state2.useDecoder = this._use(entity, obj3);
-      assert4(state2.useDecoder._baseState.parent === null);
-      state2.useDecoder = state2.useDecoder._baseState.children[0];
-      if (state2.implicit !== state2.useDecoder._baseState.implicit) {
-        state2.useDecoder = state2.useDecoder.clone();
-        state2.useDecoder._baseState.implicit = state2.implicit;
-      }
-      return state2.useDecoder;
-    };
-    Node2.prototype._decodeChoice = function decodeChoice(input2, options) {
-      const state2 = this._baseState;
-      let result = null;
-      let match2 = false;
-      Object.keys(state2.choice).some(function(key3) {
-        const save = input2.save();
-        const node2 = state2.choice[key3];
-        try {
-          const value = node2._decode(input2, options);
-          if (input2.isError(value))
-            return false;
-          result = { type: key3, value };
-          match2 = true;
-        } catch (e4) {
-          input2.restore(save);
-          return false;
-        }
-        return true;
-      }, this);
-      if (!match2)
-        return input2.error("Choice not matched");
-      return result;
-    };
-    Node2.prototype._createEncoderBuffer = function createEncoderBuffer(data) {
-      return new EncoderBuffer(data, this.reporter);
-    };
-    Node2.prototype._encode = function encode4(data, reporter, parent) {
-      const state2 = this._baseState;
-      if (state2["default"] !== null && state2["default"] === data)
-        return;
-      const result = this._encodeValue(data, reporter, parent);
-      if (result === void 0)
-        return;
-      if (this._skipDefault(result, reporter, parent))
-        return;
-      return result;
-    };
-    Node2.prototype._encodeValue = function encode4(data, reporter, parent) {
-      const state2 = this._baseState;
-      if (state2.parent === null)
-        return state2.children[0]._encode(data, reporter || new Reporter());
-      let result = null;
-      this.reporter = reporter;
-      if (state2.optional && data === void 0) {
-        if (state2["default"] !== null)
-          data = state2["default"];
-        else
-          return;
-      }
-      let content = null;
-      let primitive = false;
-      if (state2.any) {
-        result = this._createEncoderBuffer(data);
-      } else if (state2.choice) {
-        result = this._encodeChoice(data, reporter);
-      } else if (state2.contains) {
-        content = this._getUse(state2.contains, parent)._encode(data, reporter);
-        primitive = true;
-      } else if (state2.children) {
-        content = state2.children.map(function(child) {
-          if (child._baseState.tag === "null_")
-            return child._encode(null, reporter, data);
-          if (child._baseState.key === null)
-            return reporter.error("Child should have a key");
-          const prevKey = reporter.enterKey(child._baseState.key);
-          if (typeof data !== "object")
-            return reporter.error("Child expected, but input is not object");
-          const res = child._encode(data[child._baseState.key], reporter, data);
-          reporter.leaveKey(prevKey);
-          return res;
-        }, this).filter(function(child) {
-          return child;
-        });
-        content = this._createEncoderBuffer(content);
-      } else {
-        if (state2.tag === "seqof" || state2.tag === "setof") {
-          if (!(state2.args && state2.args.length === 1))
-            return reporter.error("Too many args for : " + state2.tag);
-          if (!Array.isArray(data))
-            return reporter.error("seqof/setof, but data is not Array");
-          const child = this.clone();
-          child._baseState.implicit = null;
-          content = this._createEncoderBuffer(data.map(function(item) {
-            const state3 = this._baseState;
-            return this._getUse(state3.args[0], data)._encode(item, reporter);
-          }, child));
-        } else if (state2.use !== null) {
-          result = this._getUse(state2.use, parent)._encode(data, reporter);
-        } else {
-          content = this._encodePrimitive(state2.tag, data);
-          primitive = true;
-        }
-      }
-      if (!state2.any && state2.choice === null) {
-        const tag = state2.implicit !== null ? state2.implicit : state2.tag;
-        const cls = state2.implicit === null ? "universal" : "context";
-        if (tag === null) {
-          if (state2.use === null)
-            reporter.error("Tag could be omitted only for .use()");
-        } else {
-          if (state2.use === null)
-            result = this._encodeComposite(tag, primitive, cls, content);
-        }
-      }
-      if (state2.explicit !== null)
-        result = this._encodeComposite(state2.explicit, false, "context", result);
-      return result;
-    };
-    Node2.prototype._encodeChoice = function encodeChoice(data, reporter) {
-      const state2 = this._baseState;
-      const node2 = state2.choice[data.type];
-      if (!node2) {
-        assert4(
-          false,
-          data.type + " not found in " + JSON.stringify(Object.keys(state2.choice))
-        );
-      }
-      return node2._encode(data.value, reporter);
-    };
-    Node2.prototype._encodePrimitive = function encodePrimitive(tag, data) {
-      const state2 = this._baseState;
-      if (/str$/.test(tag))
-        return this._encodeStr(data, tag);
-      else if (tag === "objid" && state2.args)
-        return this._encodeObjid(data, state2.reverseArgs[0], state2.args[1]);
-      else if (tag === "objid")
-        return this._encodeObjid(data, null, null);
-      else if (tag === "gentime" || tag === "utctime")
-        return this._encodeTime(data, tag);
-      else if (tag === "null_")
-        return this._encodeNull();
-      else if (tag === "int" || tag === "enum")
-        return this._encodeInt(data, state2.args && state2.reverseArgs[0]);
-      else if (tag === "bool")
-        return this._encodeBool(data);
-      else if (tag === "objDesc")
-        return this._encodeStr(data, tag);
-      else
-        throw new Error("Unsupported tag: " + tag);
-    };
-    Node2.prototype._isNumstr = function isNumstr(str6) {
-      return /^[0-9 ]*$/.test(str6);
-    };
-    Node2.prototype._isPrintstr = function isPrintstr(str6) {
-      return /^[A-Za-z0-9 '()+,-./:=?]*$/.test(str6);
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/constants/der.js
-var require_der = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/constants/der.js"(exports) {
-    "use strict";
-    function reverse(map2) {
-      const res = {};
-      Object.keys(map2).forEach(function(key3) {
-        if ((key3 | 0) == key3)
-          key3 = key3 | 0;
-        const value = map2[key3];
-        res[value] = key3;
-      });
-      return res;
-    }
-    exports.tagClass = {
-      0: "universal",
-      1: "application",
-      2: "context",
-      3: "private"
-    };
-    exports.tagClassByName = reverse(exports.tagClass);
-    exports.tag = {
-      0: "end",
-      1: "bool",
-      2: "int",
-      3: "bitstr",
-      4: "octstr",
-      5: "null_",
-      6: "objid",
-      7: "objDesc",
-      8: "external",
-      9: "real",
-      10: "enum",
-      11: "embed",
-      12: "utf8str",
-      13: "relativeOid",
-      16: "seq",
-      17: "set",
-      18: "numstr",
-      19: "printstr",
-      20: "t61str",
-      21: "videostr",
-      22: "ia5str",
-      23: "utctime",
-      24: "gentime",
-      25: "graphstr",
-      26: "iso646str",
-      27: "genstr",
-      28: "unistr",
-      29: "charstr",
-      30: "bmpstr"
-    };
-    exports.tagByName = reverse(exports.tag);
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/encoders/der.js
-var require_der2 = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/encoders/der.js"(exports, module) {
-    "use strict";
-    var inherits = require_inherits();
-    var Buffer4 = require_safer().Buffer;
-    var Node2 = require_node3();
-    var der = require_der();
-    function DEREncoder(entity) {
-      this.enc = "der";
-      this.name = entity.name;
-      this.entity = entity;
-      this.tree = new DERNode();
-      this.tree._init(entity.body);
-    }
-    module.exports = DEREncoder;
-    DEREncoder.prototype.encode = function encode4(data, reporter) {
-      return this.tree._encode(data, reporter).join();
-    };
-    function DERNode(parent) {
-      Node2.call(this, "der", parent);
-    }
-    inherits(DERNode, Node2);
-    DERNode.prototype._encodeComposite = function encodeComposite(tag, primitive, cls, content) {
-      const encodedTag = encodeTag(tag, primitive, cls, this.reporter);
-      if (content.length < 128) {
-        const header2 = Buffer4.alloc(2);
-        header2[0] = encodedTag;
-        header2[1] = content.length;
-        return this._createEncoderBuffer([header2, content]);
-      }
-      let lenOctets = 1;
-      for (let i3 = content.length; i3 >= 256; i3 >>= 8)
-        lenOctets++;
-      const header = Buffer4.alloc(1 + 1 + lenOctets);
-      header[0] = encodedTag;
-      header[1] = 128 | lenOctets;
-      for (let i3 = 1 + lenOctets, j2 = content.length; j2 > 0; i3--, j2 >>= 8)
-        header[i3] = j2 & 255;
-      return this._createEncoderBuffer([header, content]);
-    };
-    DERNode.prototype._encodeStr = function encodeStr(str6, tag) {
-      if (tag === "bitstr") {
-        return this._createEncoderBuffer([str6.unused | 0, str6.data]);
-      } else if (tag === "bmpstr") {
-        const buf = Buffer4.alloc(str6.length * 2);
-        for (let i3 = 0; i3 < str6.length; i3++) {
-          buf.writeUInt16BE(str6.charCodeAt(i3), i3 * 2);
-        }
-        return this._createEncoderBuffer(buf);
-      } else if (tag === "numstr") {
-        if (!this._isNumstr(str6)) {
-          return this.reporter.error("Encoding of string type: numstr supports only digits and space");
-        }
-        return this._createEncoderBuffer(str6);
-      } else if (tag === "printstr") {
-        if (!this._isPrintstr(str6)) {
-          return this.reporter.error("Encoding of string type: printstr supports only latin upper and lower case letters, digits, space, apostrophe, left and rigth parenthesis, plus sign, comma, hyphen, dot, slash, colon, equal sign, question mark");
-        }
-        return this._createEncoderBuffer(str6);
-      } else if (/str$/.test(tag)) {
-        return this._createEncoderBuffer(str6);
-      } else if (tag === "objDesc") {
-        return this._createEncoderBuffer(str6);
-      } else {
-        return this.reporter.error("Encoding of string type: " + tag + " unsupported");
-      }
-    };
-    DERNode.prototype._encodeObjid = function encodeObjid(id, values2, relative2) {
-      if (typeof id === "string") {
-        if (!values2)
-          return this.reporter.error("string objid given, but no values map found");
-        if (!values2.hasOwnProperty(id))
-          return this.reporter.error("objid not found in values map");
-        id = values2[id].split(/[\s.]+/g);
-        for (let i3 = 0; i3 < id.length; i3++)
-          id[i3] |= 0;
-      } else if (Array.isArray(id)) {
-        id = id.slice();
-        for (let i3 = 0; i3 < id.length; i3++)
-          id[i3] |= 0;
-      }
-      if (!Array.isArray(id)) {
-        return this.reporter.error("objid() should be either array or string, got: " + JSON.stringify(id));
-      }
-      if (!relative2) {
-        if (id[1] >= 40)
-          return this.reporter.error("Second objid identifier OOB");
-        id.splice(0, 2, id[0] * 40 + id[1]);
-      }
-      let size2 = 0;
-      for (let i3 = 0; i3 < id.length; i3++) {
-        let ident = id[i3];
-        for (size2++; ident >= 128; ident >>= 7)
-          size2++;
-      }
-      const objid = Buffer4.alloc(size2);
-      let offset = objid.length - 1;
-      for (let i3 = id.length - 1; i3 >= 0; i3--) {
-        let ident = id[i3];
-        objid[offset--] = ident & 127;
-        while ((ident >>= 7) > 0)
-          objid[offset--] = 128 | ident & 127;
-      }
-      return this._createEncoderBuffer(objid);
-    };
-    function two(num8) {
-      if (num8 < 10)
-        return "0" + num8;
-      else
-        return num8;
-    }
-    DERNode.prototype._encodeTime = function encodeTime(time4, tag) {
-      let str6;
-      const date6 = new Date(time4);
-      if (tag === "gentime") {
-        str6 = [
-          two(date6.getUTCFullYear()),
-          two(date6.getUTCMonth() + 1),
-          two(date6.getUTCDate()),
-          two(date6.getUTCHours()),
-          two(date6.getUTCMinutes()),
-          two(date6.getUTCSeconds()),
-          "Z"
-        ].join("");
-      } else if (tag === "utctime") {
-        str6 = [
-          two(date6.getUTCFullYear() % 100),
-          two(date6.getUTCMonth() + 1),
-          two(date6.getUTCDate()),
-          two(date6.getUTCHours()),
-          two(date6.getUTCMinutes()),
-          two(date6.getUTCSeconds()),
-          "Z"
-        ].join("");
-      } else {
-        this.reporter.error("Encoding " + tag + " time is not supported yet");
-      }
-      return this._encodeStr(str6, "octstr");
-    };
-    DERNode.prototype._encodeNull = function encodeNull() {
-      return this._createEncoderBuffer("");
-    };
-    DERNode.prototype._encodeInt = function encodeInt(num8, values2) {
-      if (typeof num8 === "string") {
-        if (!values2)
-          return this.reporter.error("String int or enum given, but no values map");
-        if (!values2.hasOwnProperty(num8)) {
-          return this.reporter.error("Values map doesn't contain: " + JSON.stringify(num8));
-        }
-        num8 = values2[num8];
-      }
-      if (typeof num8 !== "number" && !Buffer4.isBuffer(num8)) {
-        const numArray = num8.toArray();
-        if (!num8.sign && numArray[0] & 128) {
-          numArray.unshift(0);
-        }
-        num8 = Buffer4.from(numArray);
-      }
-      if (Buffer4.isBuffer(num8)) {
-        let size3 = num8.length;
-        if (num8.length === 0)
-          size3++;
-        const out2 = Buffer4.alloc(size3);
-        num8.copy(out2);
-        if (num8.length === 0)
-          out2[0] = 0;
-        return this._createEncoderBuffer(out2);
-      }
-      if (num8 < 128)
-        return this._createEncoderBuffer(num8);
-      if (num8 < 256)
-        return this._createEncoderBuffer([0, num8]);
-      let size2 = 1;
-      for (let i3 = num8; i3 >= 256; i3 >>= 8)
-        size2++;
-      const out = new Array(size2);
-      for (let i3 = out.length - 1; i3 >= 0; i3--) {
-        out[i3] = num8 & 255;
-        num8 >>= 8;
-      }
-      if (out[0] & 128) {
-        out.unshift(0);
-      }
-      return this._createEncoderBuffer(Buffer4.from(out));
-    };
-    DERNode.prototype._encodeBool = function encodeBool(value) {
-      return this._createEncoderBuffer(value ? 255 : 0);
-    };
-    DERNode.prototype._use = function use(entity, obj3) {
-      if (typeof entity === "function")
-        entity = entity(obj3);
-      return entity._getEncoder("der").tree;
-    };
-    DERNode.prototype._skipDefault = function skipDefault(dataBuffer, reporter, parent) {
-      const state2 = this._baseState;
-      let i3;
-      if (state2["default"] === null)
-        return false;
-      const data = dataBuffer.join();
-      if (state2.defaultBuffer === void 0)
-        state2.defaultBuffer = this._encodeValue(state2["default"], reporter, parent).join();
-      if (data.length !== state2.defaultBuffer.length)
-        return false;
-      for (i3 = 0; i3 < data.length; i3++)
-        if (data[i3] !== state2.defaultBuffer[i3])
-          return false;
-      return true;
-    };
-    function encodeTag(tag, primitive, cls, reporter) {
-      let res;
-      if (tag === "seqof")
-        tag = "seq";
-      else if (tag === "setof")
-        tag = "set";
-      if (der.tagByName.hasOwnProperty(tag))
-        res = der.tagByName[tag];
-      else if (typeof tag === "number" && (tag | 0) === tag)
-        res = tag;
-      else
-        return reporter.error("Unknown tag: " + tag);
-      if (res >= 31)
-        return reporter.error("Multi-octet tag encoding unsupported");
-      if (!primitive)
-        res |= 32;
-      res |= der.tagClassByName[cls || "universal"] << 6;
-      return res;
-    }
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/encoders/pem.js
-var require_pem = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/encoders/pem.js"(exports, module) {
-    "use strict";
-    var inherits = require_inherits();
-    var DEREncoder = require_der2();
-    function PEMEncoder(entity) {
-      DEREncoder.call(this, entity);
-      this.enc = "pem";
-    }
-    inherits(PEMEncoder, DEREncoder);
-    module.exports = PEMEncoder;
-    PEMEncoder.prototype.encode = function encode4(data, options) {
-      const buf = DEREncoder.prototype.encode.call(this, data);
-      const p = buf.toString("base64");
-      const out = ["-----BEGIN " + options.label + "-----"];
-      for (let i3 = 0; i3 < p.length; i3 += 64)
-        out.push(p.slice(i3, i3 + 64));
-      out.push("-----END " + options.label + "-----");
-      return out.join("\n");
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/encoders/index.js
-var require_encoders = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/encoders/index.js"(exports) {
-    "use strict";
-    var encoders = exports;
-    encoders.der = require_der2();
-    encoders.pem = require_pem();
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/decoders/der.js
-var require_der3 = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/decoders/der.js"(exports, module) {
-    "use strict";
-    var inherits = require_inherits();
-    var bignum = require_bn();
-    var DecoderBuffer = require_buffer().DecoderBuffer;
-    var Node2 = require_node3();
-    var der = require_der();
-    function DERDecoder(entity) {
-      this.enc = "der";
-      this.name = entity.name;
-      this.entity = entity;
-      this.tree = new DERNode();
-      this.tree._init(entity.body);
-    }
-    module.exports = DERDecoder;
-    DERDecoder.prototype.decode = function decode4(data, options) {
-      if (!DecoderBuffer.isDecoderBuffer(data)) {
-        data = new DecoderBuffer(data, options);
-      }
-      return this.tree._decode(data, options);
-    };
-    function DERNode(parent) {
-      Node2.call(this, "der", parent);
-    }
-    inherits(DERNode, Node2);
-    DERNode.prototype._peekTag = function peekTag(buffer2, tag, any2) {
-      if (buffer2.isEmpty())
-        return false;
-      const state2 = buffer2.save();
-      const decodedTag = derDecodeTag(buffer2, 'Failed to peek tag: "' + tag + '"');
-      if (buffer2.isError(decodedTag))
-        return decodedTag;
-      buffer2.restore(state2);
-      return decodedTag.tag === tag || decodedTag.tagStr === tag || decodedTag.tagStr + "of" === tag || any2;
-    };
-    DERNode.prototype._decodeTag = function decodeTag(buffer2, tag, any2) {
-      const decodedTag = derDecodeTag(
-        buffer2,
-        'Failed to decode tag of "' + tag + '"'
-      );
-      if (buffer2.isError(decodedTag))
-        return decodedTag;
-      let len = derDecodeLen(
-        buffer2,
-        decodedTag.primitive,
-        'Failed to get length of "' + tag + '"'
-      );
-      if (buffer2.isError(len))
-        return len;
-      if (!any2 && decodedTag.tag !== tag && decodedTag.tagStr !== tag && decodedTag.tagStr + "of" !== tag) {
-        return buffer2.error('Failed to match tag: "' + tag + '"');
-      }
-      if (decodedTag.primitive || len !== null)
-        return buffer2.skip(len, 'Failed to match body of: "' + tag + '"');
-      const state2 = buffer2.save();
-      const res = this._skipUntilEnd(
-        buffer2,
-        'Failed to skip indefinite length body: "' + this.tag + '"'
-      );
-      if (buffer2.isError(res))
-        return res;
-      len = buffer2.offset - state2.offset;
-      buffer2.restore(state2);
-      return buffer2.skip(len, 'Failed to match body of: "' + tag + '"');
-    };
-    DERNode.prototype._skipUntilEnd = function skipUntilEnd(buffer2, fail9) {
-      for (; ; ) {
-        const tag = derDecodeTag(buffer2, fail9);
-        if (buffer2.isError(tag))
-          return tag;
-        const len = derDecodeLen(buffer2, tag.primitive, fail9);
-        if (buffer2.isError(len))
-          return len;
-        let res;
-        if (tag.primitive || len !== null)
-          res = buffer2.skip(len);
-        else
-          res = this._skipUntilEnd(buffer2, fail9);
-        if (buffer2.isError(res))
-          return res;
-        if (tag.tagStr === "end")
-          break;
-      }
-    };
-    DERNode.prototype._decodeList = function decodeList(buffer2, tag, decoder, options) {
-      const result = [];
-      while (!buffer2.isEmpty()) {
-        const possibleEnd = this._peekTag(buffer2, "end");
-        if (buffer2.isError(possibleEnd))
-          return possibleEnd;
-        const res = decoder.decode(buffer2, "der", options);
-        if (buffer2.isError(res) && possibleEnd)
-          break;
-        result.push(res);
-      }
-      return result;
-    };
-    DERNode.prototype._decodeStr = function decodeStr(buffer2, tag) {
-      if (tag === "bitstr") {
-        const unused = buffer2.readUInt8();
-        if (buffer2.isError(unused))
-          return unused;
-        return { unused, data: buffer2.raw() };
-      } else if (tag === "bmpstr") {
-        const raw = buffer2.raw();
-        if (raw.length % 2 === 1)
-          return buffer2.error("Decoding of string type: bmpstr length mismatch");
-        let str6 = "";
-        for (let i3 = 0; i3 < raw.length / 2; i3++) {
-          str6 += String.fromCharCode(raw.readUInt16BE(i3 * 2));
-        }
-        return str6;
-      } else if (tag === "numstr") {
-        const numstr = buffer2.raw().toString("ascii");
-        if (!this._isNumstr(numstr)) {
-          return buffer2.error("Decoding of string type: numstr unsupported characters");
-        }
-        return numstr;
-      } else if (tag === "octstr") {
-        return buffer2.raw();
-      } else if (tag === "objDesc") {
-        return buffer2.raw();
-      } else if (tag === "printstr") {
-        const printstr = buffer2.raw().toString("ascii");
-        if (!this._isPrintstr(printstr)) {
-          return buffer2.error("Decoding of string type: printstr unsupported characters");
-        }
-        return printstr;
-      } else if (/str$/.test(tag)) {
-        return buffer2.raw().toString();
-      } else {
-        return buffer2.error("Decoding of string type: " + tag + " unsupported");
-      }
-    };
-    DERNode.prototype._decodeObjid = function decodeObjid(buffer2, values2, relative2) {
-      let result;
-      const identifiers = [];
-      let ident = 0;
-      let subident = 0;
-      while (!buffer2.isEmpty()) {
-        subident = buffer2.readUInt8();
-        ident <<= 7;
-        ident |= subident & 127;
-        if ((subident & 128) === 0) {
-          identifiers.push(ident);
-          ident = 0;
-        }
-      }
-      if (subident & 128)
-        identifiers.push(ident);
-      const first = identifiers[0] / 40 | 0;
-      const second = identifiers[0] % 40;
-      if (relative2)
-        result = identifiers;
-      else
-        result = [first, second].concat(identifiers.slice(1));
-      if (values2) {
-        let tmp = values2[result.join(" ")];
-        if (tmp === void 0)
-          tmp = values2[result.join(".")];
-        if (tmp !== void 0)
-          result = tmp;
-      }
-      return result;
-    };
-    DERNode.prototype._decodeTime = function decodeTime(buffer2, tag) {
-      const str6 = buffer2.raw().toString();
-      let year;
-      let mon;
-      let day;
-      let hour;
-      let min;
-      let sec;
-      if (tag === "gentime") {
-        year = str6.slice(0, 4) | 0;
-        mon = str6.slice(4, 6) | 0;
-        day = str6.slice(6, 8) | 0;
-        hour = str6.slice(8, 10) | 0;
-        min = str6.slice(10, 12) | 0;
-        sec = str6.slice(12, 14) | 0;
-      } else if (tag === "utctime") {
-        year = str6.slice(0, 2) | 0;
-        mon = str6.slice(2, 4) | 0;
-        day = str6.slice(4, 6) | 0;
-        hour = str6.slice(6, 8) | 0;
-        min = str6.slice(8, 10) | 0;
-        sec = str6.slice(10, 12) | 0;
-        if (year < 70)
-          year = 2e3 + year;
-        else
-          year = 1900 + year;
-      } else {
-        return buffer2.error("Decoding " + tag + " time is not supported yet");
-      }
-      return Date.UTC(year, mon - 1, day, hour, min, sec, 0);
-    };
-    DERNode.prototype._decodeNull = function decodeNull() {
-      return null;
-    };
-    DERNode.prototype._decodeBool = function decodeBool(buffer2) {
-      const res = buffer2.readUInt8();
-      if (buffer2.isError(res))
-        return res;
-      else
-        return res !== 0;
-    };
-    DERNode.prototype._decodeInt = function decodeInt(buffer2, values2) {
-      const raw = buffer2.raw();
-      let res = new bignum(raw);
-      if (values2)
-        res = values2[res.toString(10)] || res;
-      return res;
-    };
-    DERNode.prototype._use = function use(entity, obj3) {
-      if (typeof entity === "function")
-        entity = entity(obj3);
-      return entity._getDecoder("der").tree;
-    };
-    function derDecodeTag(buf, fail9) {
-      let tag = buf.readUInt8(fail9);
-      if (buf.isError(tag))
-        return tag;
-      const cls = der.tagClass[tag >> 6];
-      const primitive = (tag & 32) === 0;
-      if ((tag & 31) === 31) {
-        let oct = tag;
-        tag = 0;
-        while ((oct & 128) === 128) {
-          oct = buf.readUInt8(fail9);
-          if (buf.isError(oct))
-            return oct;
-          tag <<= 7;
-          tag |= oct & 127;
-        }
-      } else {
-        tag &= 31;
-      }
-      const tagStr = der.tag[tag];
-      return {
-        cls,
-        primitive,
-        tag,
-        tagStr
-      };
-    }
-    function derDecodeLen(buf, primitive, fail9) {
-      let len = buf.readUInt8(fail9);
-      if (buf.isError(len))
-        return len;
-      if (!primitive && len === 128)
-        return null;
-      if ((len & 128) === 0) {
-        return len;
-      }
-      const num8 = len & 127;
-      if (num8 > 4)
-        return buf.error("length octect is too long");
-      len = 0;
-      for (let i3 = 0; i3 < num8; i3++) {
-        len <<= 8;
-        const j2 = buf.readUInt8(fail9);
-        if (buf.isError(j2))
-          return j2;
-        len |= j2;
-      }
-      return len;
-    }
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/decoders/pem.js
-var require_pem2 = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/decoders/pem.js"(exports, module) {
-    "use strict";
-    var inherits = require_inherits();
-    var Buffer4 = require_safer().Buffer;
-    var DERDecoder = require_der3();
-    function PEMDecoder(entity) {
-      DERDecoder.call(this, entity);
-      this.enc = "pem";
-    }
-    inherits(PEMDecoder, DERDecoder);
-    module.exports = PEMDecoder;
-    PEMDecoder.prototype.decode = function decode4(data, options) {
-      const lines = data.toString().split(/[\r\n]+/g);
-      const label = options.label.toUpperCase();
-      const re2 = /^-----(BEGIN|END) ([^-]+)-----$/;
-      let start = -1;
-      let end = -1;
-      for (let i3 = 0; i3 < lines.length; i3++) {
-        const match2 = lines[i3].match(re2);
-        if (match2 === null)
-          continue;
-        if (match2[2] !== label)
-          continue;
-        if (start === -1) {
-          if (match2[1] !== "BEGIN")
-            break;
-          start = i3;
-        } else {
-          if (match2[1] !== "END")
-            break;
-          end = i3;
-          break;
-        }
-      }
-      if (start === -1 || end === -1)
-        throw new Error("PEM section not found for: " + label);
-      const base643 = lines.slice(start + 1, end).join("");
-      base643.replace(/[^a-z0-9+/=]+/gi, "");
-      const input2 = Buffer4.from(base643, "base64");
-      return DERDecoder.prototype.decode.call(this, input2, options);
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/decoders/index.js
-var require_decoders = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/decoders/index.js"(exports) {
-    "use strict";
-    var decoders = exports;
-    decoders.der = require_der3();
-    decoders.pem = require_pem2();
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/api.js
-var require_api = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/api.js"(exports) {
-    "use strict";
-    var encoders = require_encoders();
-    var decoders = require_decoders();
-    var inherits = require_inherits();
-    var api = exports;
-    api.define = function define2(name, body) {
-      return new Entity(name, body);
-    };
-    function Entity(name, body) {
-      this.name = name;
-      this.body = body;
-      this.decoders = {};
-      this.encoders = {};
-    }
-    Entity.prototype._createNamed = function createNamed(Base2) {
-      const name = this.name;
-      function Generated(entity) {
-        this._initNamed(entity, name);
-      }
-      inherits(Generated, Base2);
-      Generated.prototype._initNamed = function _initNamed(entity, name2) {
-        Base2.call(this, entity, name2);
-      };
-      return new Generated(this);
-    };
-    Entity.prototype._getDecoder = function _getDecoder(enc) {
-      enc = enc || "der";
-      if (!this.decoders.hasOwnProperty(enc))
-        this.decoders[enc] = this._createNamed(decoders[enc]);
-      return this.decoders[enc];
-    };
-    Entity.prototype.decode = function decode4(data, enc, options) {
-      return this._getDecoder(enc).decode(data, options);
-    };
-    Entity.prototype._getEncoder = function _getEncoder(enc) {
-      enc = enc || "der";
-      if (!this.encoders.hasOwnProperty(enc))
-        this.encoders[enc] = this._createNamed(encoders[enc]);
-      return this.encoders[enc];
-    };
-    Entity.prototype.encode = function encode4(data, enc, reporter) {
-      return this._getEncoder(enc).encode(data, reporter);
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/index.js
-var require_base = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/base/index.js"(exports) {
-    "use strict";
-    var base2 = exports;
-    base2.Reporter = require_reporter().Reporter;
-    base2.DecoderBuffer = require_buffer().DecoderBuffer;
-    base2.EncoderBuffer = require_buffer().EncoderBuffer;
-    base2.Node = require_node3();
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/constants/index.js
-var require_constants2 = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1/constants/index.js"(exports) {
-    "use strict";
-    var constants2 = exports;
-    constants2._reverse = function reverse(map2) {
-      const res = {};
-      Object.keys(map2).forEach(function(key3) {
-        if ((key3 | 0) == key3)
-          key3 = key3 | 0;
-        const value = map2[key3];
-        res[value] = key3;
-      });
-      return res;
-    };
-    constants2.der = require_der();
-  }
-});
-
-// ../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1.js
-var require_asn1 = __commonJS({
-  "../../node_modules/.pnpm/asn1.js@5.4.1/node_modules/asn1.js/lib/asn1.js"(exports) {
-    "use strict";
-    var asn12 = exports;
-    asn12.bignum = require_bn();
-    asn12.define = require_api().define;
-    asn12.base = require_base();
-    asn12.constants = require_constants2();
-    asn12.decoders = require_decoders();
-    asn12.encoders = require_encoders();
-  }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/web-push-constants.js
-var supportedContentEncodings, supportedUrgency;
-var init_web_push_constants = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/web-push-constants.js"() {
-    supportedContentEncodings = {
-      AES_GCM: "aesgcm",
-      AES_128_GCM: "aes128gcm"
-    };
-    supportedUrgency = {
-      VERY_LOW: "very-low",
-      LOW: "low",
-      NORMAL: "normal",
-      HIGH: "high"
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/urlsafe-base64-helper.js
-function validate2(base643) {
-  return /^[A-Za-z0-9\-_]+$/.test(base643);
+async function hkdf(salt, ikm, info2, length) {
+  const prk = await hmac2(salt, ikm);
+  const okm = await hmac2(prk, concat2(info2, new Uint8Array([1])));
+  return okm.slice(0, length);
 }
-var init_urlsafe_base64_helper = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/urlsafe-base64-helper.js"() {
-  }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/vapid-helper.js
-import { URL as URL5 } from "node:url";
-function toPEM(key3) {
-  return ECPrivateKeyASN.encode({
-    version: 1,
-    privateKey: key3,
-    parameters: [1, 2, 840, 10045, 3, 1, 7]
-    // prime256v1
-  }, "pem", {
-    label: "EC PRIVATE KEY"
-  });
-}
-function validateSubject(subject) {
-  if (!subject) {
-    throw new Error("No subject set in vapidDetails.subject.");
-  }
-  if (typeof subject !== "string" || subject.length === 0) {
-    throw new Error("The subject value must be a string containing an https: URL or mailto: address. " + subject);
-  }
-  let subjectParseResult;
-  try {
-    subjectParseResult = new URL5(subject);
-  } catch (err) {
-    throw new Error(
-      "Vapid subject is not a valid URL. " + subject,
-      {
-        cause: err
-      }
-    );
-  }
-  if (!["https:", "mailto:"].includes(subjectParseResult.protocol)) {
-    throw new Error("Vapid subject is not an https: or mailto: URL. " + subject);
-  }
-  if (subjectParseResult.hostname === "localhost") {
-    console.warn("Vapid subject points to a localhost web URI, which is unsupported by Apple's push notification server and will result in a BadJwtToken error when sending notifications.");
-  }
-}
-function validatePublicKey(publicKey) {
-  if (!publicKey) {
-    throw new Error("No key set vapidDetails.publicKey");
-  }
-  if (typeof publicKey !== "string") {
-    throw new Error("Vapid public key is must be a URL safe Base 64 encoded string.");
-  }
-  if (!validate2(publicKey)) {
-    throw new Error('Vapid public key must be a URL safe Base 64 (without "=")');
-  }
-  publicKey = Buffer.from(publicKey, "base64url");
-  if (publicKey.length !== 65) {
-    throw new Error("Vapid public key should be 65 bytes long when decoded.");
-  }
-}
-function validatePrivateKey(privateKey) {
-  if (!privateKey) {
-    throw new Error("No key set in vapidDetails.privateKey");
-  }
-  if (typeof privateKey !== "string") {
-    throw new Error("Vapid private key must be a URL safe Base 64 encoded string.");
-  }
-  if (!validate2(privateKey)) {
-    throw new Error('Vapid private key must be a URL safe Base 64 (without "=")');
-  }
-  privateKey = Buffer.from(privateKey, "base64url");
-  if (privateKey.length !== 32) {
-    throw new Error("Vapid private key should be 32 bytes long when decoded.");
-  }
-}
-function getFutureExpirationTimestamp(numSeconds) {
-  const futureExp = /* @__PURE__ */ new Date();
-  futureExp.setSeconds(futureExp.getSeconds() + numSeconds);
-  return Math.floor(futureExp.getTime() / 1e3);
-}
-function validateExpiration(expiration) {
-  if (!Number.isInteger(expiration)) {
-    throw new Error("`expiration` value must be a number");
-  }
-  if (expiration < 0) {
-    throw new Error("`expiration` must be a positive integer");
-  }
-  const maxExpirationTimestamp = getFutureExpirationTimestamp(MAX_EXPIRATION_SECONDS);
-  if (expiration >= maxExpirationTimestamp) {
-    throw new Error("`expiration` value is greater than maximum of 24 hours");
-  }
-}
-function getVapidHeaders(audience, subject, publicKey, privateKey, contentEncoding, expiration) {
-  if (!audience) {
-    throw new Error("No audience could be generated for VAPID.");
-  }
-  if (typeof audience !== "string" || audience.length === 0) {
-    throw new Error("The audience value must be a string containing the origin of a push service. " + audience);
-  }
-  try {
-    new URL5(audience);
-  } catch (err) {
-    throw new Error(
-      "VAPID audience is not a url. " + audience,
-      {
-        cause: err
-      }
-    );
-  }
-  validateSubject(subject);
-  validatePublicKey(publicKey);
-  validatePrivateKey(privateKey);
-  privateKey = Buffer.from(privateKey, "base64url");
-  if (expiration) {
-    validateExpiration(expiration);
-  } else {
-    expiration = getFutureExpirationTimestamp(DEFAULT_EXPIRATION_SECONDS);
-  }
-  const header = {
-    typ: "JWT",
-    alg: "ES256"
-  };
-  const jwtPayload = {
-    aud: audience,
-    exp: expiration,
-    sub: subject
-  };
-  const jwt2 = import_jws.default.sign({
-    header,
-    payload: jwtPayload,
-    privateKey: toPEM(privateKey)
-  });
-  if (contentEncoding === supportedContentEncodings.AES_128_GCM) {
-    return {
-      Authorization: "vapid t=" + jwt2 + ", k=" + publicKey
-    };
-  }
-  if (contentEncoding === supportedContentEncodings.AES_GCM) {
-    return {
-      Authorization: "WebPush " + jwt2,
-      "Crypto-Key": "p256ecdsa=" + publicKey
-    };
-  }
-  throw new Error("Unsupported encoding type specified.");
-}
-var import_asn1, import_jws, DEFAULT_EXPIRATION_SECONDS, MAX_EXPIRATION_SECONDS, ECPrivateKeyASN;
-var init_vapid_helper = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/vapid-helper.js"() {
-    import_asn1 = __toESM(require_asn1(), 1);
-    import_jws = __toESM(require_jws(), 1);
-    init_web_push_constants();
-    init_urlsafe_base64_helper();
-    DEFAULT_EXPIRATION_SECONDS = 12 * 60 * 60;
-    MAX_EXPIRATION_SECONDS = 24 * 60 * 60;
-    ECPrivateKeyASN = import_asn1.default.define("ECPrivateKey", function() {
-      this.seq().obj(
-        this.key("version").int(),
-        this.key("privateKey").octstr(),
-        this.key("parameters").explicit(0).objid().optional(),
-        this.key("publicKey").explicit(1).bitstr().optional()
-      );
-    });
-  }
-});
-
-// ../../node_modules/.pnpm/http_ece@1.2.1/node_modules/http_ece/ece.js
-var require_ece = __commonJS({
-  "../../node_modules/.pnpm/http_ece@1.2.1/node_modules/http_ece/ece.js"(exports, module) {
-    "use strict";
-    var crypto10 = __require("crypto");
-    var AES_GCM = "aes-128-gcm";
-    var PAD_SIZE = { "aes128gcm": 1, "aesgcm": 2 };
-    var TAG_LENGTH = 16;
-    var KEY_LENGTH = 16;
-    var NONCE_LENGTH = 12;
-    var SHA_256_LENGTH = 32;
-    var MODE_ENCRYPT = "encrypt";
-    var MODE_DECRYPT = "decrypt";
-    var keylog;
-    if (process.env.ECE_KEYLOG === "1") {
-      keylog = function(m3, k2) {
-        console.warn(m3 + " [" + k2.length + "]: " + k2.toString("base64url"));
-        return k2;
-      };
-    } else {
-      keylog = function(m3, k2) {
-        return k2;
-      };
-    }
-    function decode4(b3) {
-      if (typeof b3 === "string") {
-        return Buffer.from(b3, "base64url");
-      }
-      return b3;
-    }
-    function HMAC_hash(key3, input2) {
-      var hmac2 = crypto10.createHmac("sha256", key3);
-      hmac2.update(input2);
-      return hmac2.digest();
-    }
-    function HKDF_extract(salt, ikm) {
-      keylog("salt", salt);
-      keylog("ikm", ikm);
-      return keylog("extract", HMAC_hash(salt, ikm));
-    }
-    function HKDF_expand(prk, info3, l2) {
-      keylog("prk", prk);
-      keylog("info", info3);
-      var output2 = Buffer.alloc(0);
-      var T2 = Buffer.alloc(0);
-      info3 = Buffer.from(info3, "ascii");
-      var counter = 0;
-      var cbuf = Buffer.alloc(1);
-      while (output2.length < l2) {
-        cbuf.writeUIntBE(++counter, 0, 1);
-        T2 = HMAC_hash(prk, Buffer.concat([T2, info3, cbuf]));
-        output2 = Buffer.concat([output2, T2]);
-      }
-      return keylog("expand", output2.slice(0, l2));
-    }
-    function HKDF(salt, ikm, info3, len) {
-      return HKDF_expand(HKDF_extract(salt, ikm), info3, len);
-    }
-    function info2(base2, context) {
-      var result = Buffer.concat([
-        Buffer.from("Content-Encoding: " + base2 + "\0", "ascii"),
-        context
-      ]);
-      keylog("info " + base2, result);
-      return result;
-    }
-    function lengthPrefix(buffer2) {
-      var b3 = Buffer.concat([Buffer.alloc(2), buffer2]);
-      b3.writeUIntBE(buffer2.length, 0, 2);
-      return b3;
-    }
-    function extractDH(header, mode) {
-      var key3 = header.privateKey;
-      var senderPubKey, receiverPubKey;
-      if (mode === MODE_ENCRYPT) {
-        senderPubKey = key3.getPublicKey();
-        receiverPubKey = header.dh;
-      } else if (mode === MODE_DECRYPT) {
-        senderPubKey = header.dh;
-        receiverPubKey = key3.getPublicKey();
-      } else {
-        throw new Error("Unknown mode only " + MODE_ENCRYPT + " and " + MODE_DECRYPT + " supported");
-      }
-      return {
-        secret: key3.computeSecret(header.dh),
-        context: Buffer.concat([
-          Buffer.from(header.keylabel, "ascii"),
-          Buffer.from([0]),
-          lengthPrefix(receiverPubKey),
-          // user agent
-          lengthPrefix(senderPubKey)
-          // application server
-        ])
-      };
-    }
-    function extractSecretAndContext(header, mode) {
-      var result = { secret: null, context: Buffer.alloc(0) };
-      if (header.key) {
-        result.secret = header.key;
-        if (result.secret.length !== KEY_LENGTH) {
-          throw new Error("An explicit key must be " + KEY_LENGTH + " bytes");
-        }
-      } else if (header.dh) {
-        result = extractDH(header, mode);
-      } else if (typeof header.keyid !== void 0) {
-        result.secret = header.keymap[header.keyid];
-      }
-      if (!result.secret) {
-        throw new Error("Unable to determine key");
-      }
-      keylog("secret", result.secret);
-      keylog("context", result.context);
-      if (header.authSecret) {
-        result.secret = HKDF(
-          header.authSecret,
-          result.secret,
-          info2("auth", Buffer.alloc(0)),
-          SHA_256_LENGTH
-        );
-        keylog("authsecret", result.secret);
-      }
-      return result;
-    }
-    function webpushSecret(header, mode) {
-      if (!header.authSecret) {
-        throw new Error("No authentication secret for webpush");
-      }
-      keylog("authsecret", header.authSecret);
-      var remotePubKey, senderPubKey, receiverPubKey;
-      if (mode === MODE_ENCRYPT) {
-        senderPubKey = header.privateKey.getPublicKey();
-        remotePubKey = receiverPubKey = header.dh;
-      } else if (mode === MODE_DECRYPT) {
-        remotePubKey = senderPubKey = header.keyid;
-        receiverPubKey = header.privateKey.getPublicKey();
-      } else {
-        throw new Error("Unknown mode only " + MODE_ENCRYPT + " and " + MODE_DECRYPT + " supported");
-      }
-      keylog("remote pubkey", remotePubKey);
-      keylog("sender pubkey", senderPubKey);
-      keylog("receiver pubkey", receiverPubKey);
-      return keylog(
-        "secret dh",
-        HKDF(
-          header.authSecret,
-          header.privateKey.computeSecret(remotePubKey),
-          Buffer.concat([
-            Buffer.from("WebPush: info\0"),
-            receiverPubKey,
-            senderPubKey
-          ]),
-          SHA_256_LENGTH
-        )
-      );
-    }
-    function extractSecret(header, mode, keyLookupCallback) {
-      if (keyLookupCallback) {
-        if (!isFunction(keyLookupCallback)) {
-          throw new Error("Callback is not a function");
-        }
-      }
-      if (header.key) {
-        if (header.key.length !== KEY_LENGTH) {
-          throw new Error("An explicit key must be " + KEY_LENGTH + " bytes");
-        }
-        return keylog("secret key", header.key);
-      }
-      if (!header.privateKey) {
-        if (!keyLookupCallback) {
-          var key3 = header.keymap && header.keymap[header.keyid];
-        } else {
-          var key3 = keyLookupCallback(header.keyid);
-        }
-        if (!key3) {
-          throw new Error('No saved key (keyid: "' + header.keyid + '")');
-        }
-        return key3;
-      }
-      return webpushSecret(header, mode);
-    }
-    function deriveKeyAndNonce(header, mode, lookupKeyCallback) {
-      if (!header.salt) {
-        throw new Error("must include a salt parameter for " + header.version);
-      }
-      var keyInfo;
-      var nonceInfo;
-      var secret;
-      if (header.version === "aesgcm") {
-        var s4 = extractSecretAndContext(header, mode, lookupKeyCallback);
-        keyInfo = info2("aesgcm", s4.context);
-        nonceInfo = info2("nonce", s4.context);
-        secret = s4.secret;
-      } else if (header.version === "aes128gcm") {
-        keyInfo = Buffer.from("Content-Encoding: aes128gcm\0");
-        nonceInfo = Buffer.from("Content-Encoding: nonce\0");
-        secret = extractSecret(header, mode, lookupKeyCallback);
-      } else {
-        throw new Error("Unable to set context for mode " + header.version);
-      }
-      var prk = HKDF_extract(header.salt, secret);
-      var result = {
-        key: HKDF_expand(prk, keyInfo, KEY_LENGTH),
-        nonce: HKDF_expand(prk, nonceInfo, NONCE_LENGTH)
-      };
-      keylog("key", result.key);
-      keylog("nonce base", result.nonce);
-      return result;
-    }
-    function parseParams(params) {
-      var header = {};
-      header.version = params.version || "aes128gcm";
-      header.rs = parseInt(params.rs, 10);
-      if (isNaN(header.rs)) {
-        header.rs = 4096;
-      }
-      var overhead = PAD_SIZE[header.version];
-      if (header.version === "aes128gcm") {
-        overhead += TAG_LENGTH;
-      }
-      if (header.rs <= overhead) {
-        throw new Error("The rs parameter has to be greater than " + overhead);
-      }
-      if (params.salt) {
-        header.salt = decode4(params.salt);
-        if (header.salt.length !== KEY_LENGTH) {
-          throw new Error("The salt parameter must be " + KEY_LENGTH + " bytes");
-        }
-      }
-      header.keyid = params.keyid;
-      if (params.key) {
-        header.key = decode4(params.key);
-      } else {
-        header.privateKey = params.privateKey;
-        if (!header.privateKey) {
-          header.keymap = params.keymap;
-        }
-        if (header.version !== "aes128gcm") {
-          header.keylabel = params.keylabel || "P-256";
-        }
-        if (params.dh) {
-          header.dh = decode4(params.dh);
-        }
-      }
-      if (params.authSecret) {
-        header.authSecret = decode4(params.authSecret);
-      }
-      return header;
-    }
-    function generateNonce(base2, counter) {
-      var nonce = Buffer.from(base2);
-      var m3 = nonce.readUIntBE(nonce.length - 6, 6);
-      var x3 = ((m3 ^ counter) & 16777215) + ((m3 / 16777216 ^ counter / 16777216) & 16777215) * 16777216;
-      nonce.writeUIntBE(x3, nonce.length - 6, 6);
-      keylog("nonce" + counter, nonce);
-      return nonce;
-    }
-    function readHeader(buffer2, header) {
-      var idsz = buffer2.readUIntBE(20, 1);
-      header.salt = buffer2.slice(0, KEY_LENGTH);
-      header.rs = buffer2.readUIntBE(KEY_LENGTH, 4);
-      header.keyid = buffer2.slice(21, 21 + idsz);
-      return 21 + idsz;
-    }
-    function unpadLegacy(data, version3) {
-      var padSize = PAD_SIZE[version3];
-      var pad = data.readUIntBE(0, padSize);
-      if (pad + padSize > data.length) {
-        throw new Error("padding exceeds block size");
-      }
-      keylog("padding", data.slice(0, padSize + pad));
-      var padCheck = Buffer.alloc(pad);
-      padCheck.fill(0);
-      if (padCheck.compare(data.slice(padSize, padSize + pad)) !== 0) {
-        throw new Error("invalid padding");
-      }
-      return data.slice(padSize + pad);
-    }
-    function unpad(data, last) {
-      var i3 = data.length - 1;
-      while (i3 >= 0) {
-        if (data[i3]) {
-          if (last) {
-            if (data[i3] !== 2) {
-              throw new Error("last record needs to start padding with a 2");
-            }
-          } else {
-            if (data[i3] !== 1) {
-              throw new Error("last record needs to start padding with a 2");
-            }
-          }
-          return data.slice(0, i3);
-        }
-        --i3;
-      }
-      throw new Error("all zero plaintext");
-    }
-    function decryptRecord(key3, counter, buffer2, header, last) {
-      keylog("decrypt", buffer2);
-      var nonce = generateNonce(key3.nonce, counter);
-      var gcm = crypto10.createDecipheriv(AES_GCM, key3.key, nonce);
-      gcm.setAuthTag(buffer2.slice(buffer2.length - TAG_LENGTH));
-      var data = gcm.update(buffer2.slice(0, buffer2.length - TAG_LENGTH));
-      data = Buffer.concat([data, gcm.final()]);
-      keylog("decrypted", data);
-      if (header.version !== "aes128gcm") {
-        return unpadLegacy(data, header.version);
-      }
-      return unpad(data, last);
-    }
-    function decrypt2(buffer2, params, keyLookupCallback) {
-      var header = parseParams(params);
-      if (header.version === "aes128gcm") {
-        var headerLength = readHeader(buffer2, header);
-        buffer2 = buffer2.slice(headerLength);
-      }
-      var key3 = deriveKeyAndNonce(header, MODE_DECRYPT, keyLookupCallback);
-      var start = 0;
-      var result = Buffer.alloc(0);
-      var chunkSize = header.rs;
-      if (header.version !== "aes128gcm") {
-        chunkSize += TAG_LENGTH;
-      }
-      for (var i3 = 0; start < buffer2.length; ++i3) {
-        var end = start + chunkSize;
-        if (header.version !== "aes128gcm" && end === buffer2.length) {
-          throw new Error("Truncated payload");
-        }
-        end = Math.min(end, buffer2.length);
-        if (end - start <= TAG_LENGTH) {
-          throw new Error("Invalid block: too small at " + i3);
-        }
-        var block = decryptRecord(
-          key3,
-          i3,
-          buffer2.slice(start, end),
-          header,
-          end >= buffer2.length
-        );
-        result = Buffer.concat([result, block]);
-        start = end;
-      }
-      return result;
-    }
-    function encryptRecord(key3, counter, buffer2, pad, header, last) {
-      keylog("encrypt", buffer2);
-      pad = pad || 0;
-      var nonce = generateNonce(key3.nonce, counter);
-      var gcm = crypto10.createCipheriv(AES_GCM, key3.key, nonce);
-      var ciphertext = [];
-      var padSize = PAD_SIZE[header.version];
-      var padding = Buffer.alloc(pad + padSize);
-      padding.fill(0);
-      if (header.version !== "aes128gcm") {
-        padding.writeUIntBE(pad, 0, padSize);
-        keylog("padding", padding);
-        ciphertext.push(gcm.update(padding));
-        ciphertext.push(gcm.update(buffer2));
-        if (!last && padding.length + buffer2.length < header.rs) {
-          throw new Error("Unable to pad to record size");
-        }
-      } else {
-        ciphertext.push(gcm.update(buffer2));
-        padding.writeUIntBE(last ? 2 : 1, 0, 1);
-        keylog("padding", padding);
-        ciphertext.push(gcm.update(padding));
-      }
-      gcm.final();
-      var tag = gcm.getAuthTag();
-      if (tag.length !== TAG_LENGTH) {
-        throw new Error("invalid tag generated");
-      }
-      ciphertext.push(tag);
-      return keylog("encrypted", Buffer.concat(ciphertext));
-    }
-    function writeHeader(header) {
-      var ints = Buffer.alloc(5);
-      var keyid = Buffer.from(header.keyid || []);
-      if (keyid.length > 255) {
-        throw new Error("keyid is too large");
-      }
-      ints.writeUIntBE(header.rs, 0, 4);
-      ints.writeUIntBE(keyid.length, 4, 1);
-      return Buffer.concat([header.salt, ints, keyid]);
-    }
-    function encrypt2(buffer2, params, keyLookupCallback) {
-      if (!Buffer.isBuffer(buffer2)) {
-        throw new Error("buffer argument must be a Buffer");
-      }
-      var header = parseParams(params);
-      if (!header.salt) {
-        header.salt = crypto10.randomBytes(KEY_LENGTH);
-      }
-      var result;
-      if (header.version === "aes128gcm") {
-        if (header.privateKey && !header.keyid) {
-          header.keyid = header.privateKey.getPublicKey();
-        }
-        result = writeHeader(header);
-      } else {
-        result = Buffer.alloc(0);
-      }
-      var key3 = deriveKeyAndNonce(header, MODE_ENCRYPT, keyLookupCallback);
-      var start = 0;
-      var padSize = PAD_SIZE[header.version];
-      var overhead = padSize;
-      if (header.version === "aes128gcm") {
-        overhead += TAG_LENGTH;
-      }
-      var pad = isNaN(parseInt(params.pad, 10)) ? 0 : parseInt(params.pad, 10);
-      var counter = 0;
-      var last = false;
-      while (!last) {
-        var recordPad = Math.min(header.rs - overhead - 1, pad);
-        if (header.version !== "aes128gcm") {
-          recordPad = Math.min((1 << padSize * 8) - 1, recordPad);
-        }
-        if (pad > 0 && recordPad === 0) {
-          ++recordPad;
-        }
-        pad -= recordPad;
-        var end = start + header.rs - overhead - recordPad;
-        if (header.version !== "aes128gcm") {
-          last = end > buffer2.length;
-        } else {
-          last = end >= buffer2.length;
-        }
-        last = last && pad <= 0;
-        var block = encryptRecord(
-          key3,
-          counter,
-          buffer2.slice(start, end),
-          recordPad,
-          header,
-          last
-        );
-        result = Buffer.concat([result, block]);
-        start = end;
-        ++counter;
-      }
-      return result;
-    }
-    function isFunction(object2) {
-      return typeof object2 === "function";
-    }
-    module.exports = {
-      decrypt: decrypt2,
-      encrypt: encrypt2
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/encryption-helper.js
-import crypto9 from "node:crypto";
-function encrypt(userPublicKey, userAuth, payload, contentEncoding) {
-  if (!userPublicKey) {
-    throw new Error("No user public key provided for encryption.");
-  }
-  if (typeof userPublicKey !== "string") {
-    throw new Error("The subscription p256dh value must be a string.");
-  }
-  if (Buffer.from(userPublicKey, "base64url").length !== 65) {
-    throw new Error("The subscription p256dh value should be 65 bytes long.");
-  }
-  if (!userAuth) {
-    throw new Error("No user auth provided for encryption.");
-  }
-  if (typeof userAuth !== "string") {
-    throw new Error("The subscription auth key must be a string.");
-  }
-  if (Buffer.from(userAuth, "base64url").length < 16) {
-    throw new Error("The subscription auth key should be at least 16 bytes long");
-  }
-  if (typeof payload !== "string" && !Buffer.isBuffer(payload)) {
-    throw new Error("Payload must be either a string or a Node Buffer.");
-  }
-  if (typeof payload === "string" || payload instanceof String) {
-    payload = Buffer.from(payload);
-  }
-  const localCurve = crypto9.createECDH("prime256v1");
-  const localPublicKey = localCurve.generateKeys();
-  const salt = crypto9.randomBytes(16).toString("base64url");
-  const cipherText = import_http_ece.default.encrypt(payload, {
-    version: contentEncoding,
-    dh: userPublicKey,
-    privateKey: localCurve,
-    salt,
-    authSecret: userAuth
-  });
+function jwkFromKeys(publicKey, privateKey) {
+  if (publicKey.length !== 65 || publicKey[0] !== 4) throw new Error("Expected an uncompressed P-256 public key");
   return {
-    localPublicKey,
-    salt,
-    cipherText
+    kty: "EC",
+    crv: "P-256",
+    x: bytesToB64url(publicKey.slice(1, 33)),
+    y: bytesToB64url(publicKey.slice(33, 65)),
+    ...privateKey ? { d: bytesToB64url(privateKey) } : {},
+    ext: true
   };
 }
-var import_http_ece;
-var init_encryption_helper = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/encryption-helper.js"() {
-    import_http_ece = __toESM(require_ece(), 1);
+async function encryptPayload(target, plaintext, options = {}) {
+  const uaPublic = b64urlToBytes(target.keys.p256dh);
+  const authSecret = b64urlToBytes(target.keys.auth);
+  const salt = options.salt ?? crypto.getRandomValues(new Uint8Array(16));
+  let asPrivate;
+  let asPublic;
+  if (options.senderKeys) {
+    asPublic = options.senderKeys.publicKey;
+    asPrivate = await crypto.subtle.importKey(
+      "jwk",
+      jwkFromKeys(asPublic, options.senderKeys.privateKey),
+      { name: "ECDH", namedCurve: "P-256" },
+      false,
+      ["deriveBits"]
+    );
+  } else {
+    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+      "deriveBits"
+    ]);
+    asPrivate = pair.privateKey;
+    asPublic = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/web-push-lib.js
-import https3 from "node:https";
-var DEFAULT_TTL, gcmAPIKey, vapidDetails, WebPushLib;
-var init_web_push_lib = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/web-push-lib.js"() {
-    init_dist7();
-    init_web_push_error();
-    init_vapid_helper();
-    init_encryption_helper();
-    init_web_push_constants();
-    init_urlsafe_base64_helper();
-    DEFAULT_TTL = 2419200;
-    gcmAPIKey = "";
-    WebPushLib = class {
-      /**
-       * When sending messages to a GCM endpoint you need to set the GCM API key
-       * by either calling setGMAPIKey() or passing in the API key as an option
-       * to sendNotification().
-       * @param  {string} apiKey The API key to send with the GCM request.
-       */
-      setGCMAPIKey(apiKey) {
-        if (apiKey === null) {
-          gcmAPIKey = null;
-          return;
-        }
-        if (typeof apiKey === "undefined" || typeof apiKey !== "string" || apiKey.length === 0) {
-          throw new Error("The GCM API Key should be a non-empty string or null.");
-        }
-        gcmAPIKey = apiKey;
-      }
-      /**
-       * When making requests where you want to define VAPID details, call this
-       * method before sendNotification() or pass in the details and options to
-       * sendNotification.
-       * @param  {string} subject    This must be either a URL or a 'mailto:'
-       * address. For example: 'https://my-site.com/contact' or
-       * 'mailto: contact@my-site.com'
-       * @param  {string} publicKey  The public VAPID key, a URL safe, base64 encoded string
-       * @param  {string} privateKey The private VAPID key, a URL safe, base64 encoded string.
-       */
-      setVapidDetails(subject, publicKey, privateKey) {
-        if (arguments.length === 1 && arguments[0] === null) {
-          vapidDetails = null;
-          return;
-        }
-        validateSubject(subject);
-        validatePublicKey(publicKey);
-        validatePrivateKey(privateKey);
-        vapidDetails = {
-          subject,
-          publicKey,
-          privateKey
-        };
-      }
-      /**
-       * To get the details of a request to trigger a push message, without sending
-       * a push notification call this method.
-       *
-       * This method will throw an error if there is an issue with the input.
-       * @param  {PushSubscription} subscription The PushSubscription you wish to
-       * send the notification to.
-       * @param  {string|Buffer} [payload]       The payload you wish to send to the
-       * the user.
-       * @param  {Object} [options]              Options for the GCM API key and
-       * vapid keys can be passed in if they are unique for each notification you
-       * wish to send.
-       * @return {Object}                       This method returns an Object which
-       * contains 'endpoint', 'method', 'headers' and 'payload'.
-       */
-      generateRequestDetails(subscription, payload, options) {
-        if (!subscription || !subscription.endpoint) {
-          throw new Error("You must pass in a subscription with at least an endpoint.");
-        }
-        if (typeof subscription.endpoint !== "string" || subscription.endpoint.length === 0) {
-          throw new Error("The subscription endpoint must be a string with a valid URL.");
-        }
-        if (payload) {
-          if (typeof subscription !== "object" || !subscription.keys || !subscription.keys.p256dh || !subscription.keys.auth) {
-            throw new Error("To send a message with a payload, the subscription must have 'auth' and 'p256dh' keys.");
-          }
-        }
-        let currentGCMAPIKey = gcmAPIKey;
-        let currentVapidDetails = vapidDetails;
-        let timeToLive = DEFAULT_TTL;
-        let extraHeaders = {};
-        let contentEncoding = supportedContentEncodings.AES_128_GCM;
-        let urgency = supportedUrgency.NORMAL;
-        let topic;
-        let proxy;
-        let agent;
-        let timeout;
-        if (options) {
-          const validOptionKeys = [
-            "headers",
-            "gcmAPIKey",
-            "vapidDetails",
-            "TTL",
-            "contentEncoding",
-            "urgency",
-            "topic",
-            "proxy",
-            "agent",
-            "timeout"
-          ];
-          const optionKeys = Object.keys(options);
-          for (let i3 = 0; i3 < optionKeys.length; i3 += 1) {
-            const optionKey = optionKeys[i3];
-            if (!validOptionKeys.includes(optionKey)) {
-              throw new Error("'" + optionKey + "' is an invalid option. The valid options are ['" + validOptionKeys.join("', '") + "'].");
-            }
-          }
-          if (options.headers) {
-            extraHeaders = options.headers;
-            let duplicates = Object.keys(extraHeaders).filter(function(header) {
-              return typeof options[header] !== "undefined";
-            });
-            if (duplicates.length > 0) {
-              throw new Error("Duplicated headers defined [" + duplicates.join(",") + "]. Please either define the header in thetop level options OR in the 'headers' key.");
-            }
-          }
-          if (options.gcmAPIKey) {
-            currentGCMAPIKey = options.gcmAPIKey;
-          }
-          if (options.vapidDetails !== void 0) {
-            currentVapidDetails = options.vapidDetails;
-          }
-          if (options.TTL !== void 0) {
-            timeToLive = Number(options.TTL);
-            if (timeToLive < 0) {
-              throw new Error("TTL should be a number and should be at least 0");
-            }
-          }
-          if (options.contentEncoding) {
-            if (options.contentEncoding === supportedContentEncodings.AES_128_GCM || options.contentEncoding === supportedContentEncodings.AES_GCM) {
-              contentEncoding = options.contentEncoding;
-            } else {
-              throw new Error("Unsupported content encoding specified.");
-            }
-          }
-          if (options.urgency) {
-            if (options.urgency === supportedUrgency.VERY_LOW || options.urgency === supportedUrgency.LOW || options.urgency === supportedUrgency.NORMAL || options.urgency === supportedUrgency.HIGH) {
-              urgency = options.urgency;
-            } else {
-              throw new Error("Unsupported urgency specified.");
-            }
-          }
-          if (options.topic) {
-            if (!validate2(options.topic)) {
-              throw new Error("Unsupported characters set use the URL or filename-safe Base64 characters set");
-            }
-            if (options.topic.length > 32) {
-              throw new Error("use maximum of 32 characters from the URL or filename-safe Base64 characters set");
-            }
-            topic = options.topic;
-          }
-          if (options.proxy) {
-            if (typeof options.proxy === "string" || typeof options.proxy.host === "string") {
-              proxy = options.proxy;
-            } else {
-              console.warn("Attempt to use proxy option, but invalid type it should be a string or proxy options object.");
-            }
-          }
-          if (options.agent) {
-            if (options.agent instanceof https3.Agent) {
-              if (proxy) {
-                console.warn("Agent option will be ignored because proxy option is defined.");
-              }
-              agent = options.agent;
-            } else {
-              console.warn("Wrong type for the agent option, it should be an instance of https.Agent.");
-            }
-          }
-          if (typeof options.timeout === "number") {
-            timeout = options.timeout;
-          }
-        }
-        if (typeof timeToLive === "undefined") {
-          timeToLive = DEFAULT_TTL;
-        }
-        const requestDetails = {
-          method: "POST",
-          headers: {
-            TTL: timeToLive
-          }
-        };
-        Object.keys(extraHeaders).forEach(function(header) {
-          requestDetails.headers[header] = extraHeaders[header];
-        });
-        let requestPayload = null;
-        if (payload) {
-          const encrypted = encrypt(subscription.keys.p256dh, subscription.keys.auth, payload, contentEncoding);
-          requestDetails.headers["Content-Length"] = encrypted.cipherText.length;
-          requestDetails.headers["Content-Type"] = "application/octet-stream";
-          if (contentEncoding === supportedContentEncodings.AES_128_GCM) {
-            requestDetails.headers["Content-Encoding"] = supportedContentEncodings.AES_128_GCM;
-          } else if (contentEncoding === supportedContentEncodings.AES_GCM) {
-            requestDetails.headers["Content-Encoding"] = supportedContentEncodings.AES_GCM;
-            requestDetails.headers.Encryption = "salt=" + encrypted.salt;
-            requestDetails.headers["Crypto-Key"] = "dh=" + encrypted.localPublicKey.toString("base64url");
-          }
-          requestPayload = encrypted.cipherText;
-        } else {
-          requestDetails.headers["Content-Length"] = 0;
-        }
-        const isGCM = subscription.endpoint.startsWith("https://android.googleapis.com/gcm/send");
-        const isFCM = subscription.endpoint.startsWith("https://fcm.googleapis.com/fcm/send");
-        if (isGCM) {
-          if (!currentGCMAPIKey) {
-            console.warn("Attempt to send push notification to GCM endpoint, but no GCM key is defined. Please use setGCMApiKey() or add 'gcmAPIKey' as an option.");
-          } else {
-            requestDetails.headers.Authorization = "key=" + currentGCMAPIKey;
-          }
-        } else if (currentVapidDetails) {
-          const parsedUrl = new URL(subscription.endpoint);
-          const audience = parsedUrl.protocol + "//" + parsedUrl.host;
-          const vapidHeaders = getVapidHeaders(
-            audience,
-            currentVapidDetails.subject,
-            currentVapidDetails.publicKey,
-            currentVapidDetails.privateKey,
-            contentEncoding
-          );
-          requestDetails.headers.Authorization = vapidHeaders.Authorization;
-          if (contentEncoding === supportedContentEncodings.AES_GCM) {
-            if (requestDetails.headers["Crypto-Key"]) {
-              requestDetails.headers["Crypto-Key"] += ";" + vapidHeaders["Crypto-Key"];
-            } else {
-              requestDetails.headers["Crypto-Key"] = vapidHeaders["Crypto-Key"];
-            }
-          }
-        } else if (isFCM && currentGCMAPIKey) {
-          requestDetails.headers.Authorization = "key=" + currentGCMAPIKey;
-        }
-        requestDetails.headers.Urgency = urgency;
-        if (topic) {
-          requestDetails.headers.Topic = topic;
-        }
-        requestDetails.body = requestPayload;
-        requestDetails.endpoint = subscription.endpoint;
-        if (proxy) {
-          requestDetails.proxy = proxy;
-        }
-        if (agent) {
-          requestDetails.agent = agent;
-        }
-        if (timeout) {
-          requestDetails.timeout = timeout;
-        }
-        return requestDetails;
-      }
-      /**
-       * To send a push notification call this method with a subscription, optional
-       * payload and any options.
-       * @param  {PushSubscription} subscription The PushSubscription you wish to
-       * send the notification to.
-       * @param  {string|Buffer} [payload]       The payload you wish to send to the
-       * the user.
-       * @param  {Object} [options]              Options for the GCM API key and
-       * vapid keys can be passed in if they are unique for each notification you
-       * wish to send.
-       * @return {Promise}                       This method returns a Promise which
-       * resolves if the sending of the notification was successful, otherwise it
-       * rejects.
-       */
-      sendNotification(subscription, payload, options) {
-        let requestDetails;
-        try {
-          requestDetails = this.generateRequestDetails(subscription, payload, options);
-        } catch (err) {
-          return Promise.reject(err);
-        }
-        return new Promise(function(resolve2, reject2) {
-          const httpsOptions = {};
-          const urlParts = new URL(requestDetails.endpoint);
-          httpsOptions.hostname = urlParts.hostname;
-          httpsOptions.port = urlParts.port;
-          httpsOptions.path = urlParts.pathname + urlParts.search;
-          httpsOptions.headers = requestDetails.headers;
-          httpsOptions.method = requestDetails.method;
-          if (requestDetails.timeout) {
-            httpsOptions.timeout = requestDetails.timeout;
-          }
-          if (requestDetails.agent) {
-            httpsOptions.agent = requestDetails.agent;
-          }
-          if (requestDetails.proxy) {
-            httpsOptions.agent = new HttpsProxyAgent(requestDetails.proxy);
-          }
-          const pushRequest = https3.request(httpsOptions, function(pushResponse) {
-            let responseText = "";
-            pushResponse.on("data", function(chunk2) {
-              responseText += chunk2;
-            });
-            pushResponse.on("end", function() {
-              if (pushResponse.statusCode < 200 || pushResponse.statusCode > 299) {
-                reject2(new WebPushError(
-                  "Received unexpected response code",
-                  pushResponse.statusCode,
-                  pushResponse.headers,
-                  responseText,
-                  requestDetails.endpoint
-                ));
-              } else {
-                resolve2({
-                  statusCode: pushResponse.statusCode,
-                  body: responseText,
-                  headers: pushResponse.headers
-                });
-              }
-            });
-          });
-          if (requestDetails.timeout) {
-            pushRequest.on("timeout", function() {
-              pushRequest.destroy(new Error("Socket timeout"));
-            });
-          }
-          pushRequest.on("error", function(e4) {
-            reject2(e4);
-          });
-          if (requestDetails.body) {
-            pushRequest.write(requestDetails.body);
-          }
-          pushRequest.end();
-        });
-      }
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/index.js
-var webPush, setGCMAPIKey, setVapidDetails, generateRequestDetails, sendNotification;
-var init_src6 = __esm({
-  "../../node_modules/.pnpm/web-push@4.0.0_supports-color@10.2.2/node_modules/web-push/src/index.js"() {
-    init_web_push_lib();
-    init_web_push_error();
-    init_encryption_helper();
-    init_vapid_helper();
-    init_web_push_constants();
-    webPush = new WebPushLib();
-    setGCMAPIKey = webPush.setGCMAPIKey;
-    setVapidDetails = webPush.setVapidDetails;
-    generateRequestDetails = webPush.generateRequestDetails;
-    sendNotification = webPush.sendNotification.bind(webPush);
+  const uaKey = await crypto.subtle.importKey("raw", uaPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ecdhSecret = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, asPrivate, 256)
+  );
+  const keyInfo = concat2(encode4("WebPush: info\0"), uaPublic, asPublic);
+  const ikm = await hkdf(authSecret, ecdhSecret, keyInfo, 32);
+  const cek = await hkdf(salt, ikm, encode4("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, encode4("Content-Encoding: nonce\0"), 12);
+  const record2 = concat2(plaintext, new Uint8Array([2]));
+  const aes = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, record2));
+  const header = new Uint8Array(16 + 4 + 1 + asPublic.length);
+  header.set(salt, 0);
+  new DataView(header.buffer).setUint32(16, 4096);
+  header[20] = asPublic.length;
+  header.set(asPublic, 21);
+  return concat2(header, sealed);
+}
+async function vapidAuthorization(endpoint, vapid, now = Date.now()) {
+  const audience = new URL(endpoint).origin;
+  const header = bytesToB64url(encode4(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = bytesToB64url(
+    encode4(JSON.stringify({ aud: audience, exp: Math.floor(now / 1e3) + 12 * 3600, sub: vapid.subject }))
+  );
+  const key3 = await crypto.subtle.importKey(
+    "jwk",
+    jwkFromKeys(b64urlToBytes(vapid.publicKey), b64urlToBytes(vapid.privateKey)),
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"]
+  );
+  const signature = new Uint8Array(
+    await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key3, encode4(`${header}.${claims}`))
+  );
+  return `vapid t=${header}.${claims}.${bytesToB64url(signature)}, k=${vapid.publicKey.trim()}`;
+}
+async function sendWebPush(target, payload, vapid, options = {}) {
+  const body = await encryptPayload(target, encode4(payload));
+  const response = await (options.fetchImpl ?? fetch)(target.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: await vapidAuthorization(target.endpoint, vapid),
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      TTL: String(options.ttl ?? 60 * 60 * 12),
+      Urgency: "normal"
+    },
+    body
+  });
+  return { ok: response.status >= 200 && response.status < 300, statusCode: response.status };
+}
+var enc, encode4;
+var init_webPush = __esm({
+  "src/lib/webPush.ts"() {
+    "use strict";
+    enc = new TextEncoder();
+    encode4 = (text7) => new Uint8Array(enc.encode(text7));
   }
 });
 
@@ -218632,12 +213461,12 @@ async function loadCharacterRecord(userId, characterId) {
   if (!rows[0]) return null;
   return { ...rows[0].data, id: characterId, _isAnima: rows[0].entity_name === "Anima" };
 }
-var DEFAULT_VOICE_ID2;
+var DEFAULT_VOICE_ID;
 var init_voiceStore = __esm({
   "src/lib/voice/voiceStore.ts"() {
     "use strict";
     init_src2();
-    DEFAULT_VOICE_ID2 = "eve";
+    DEFAULT_VOICE_ID = "eve";
   }
 });
 
@@ -219397,8 +214226,8 @@ async function* streamKokoro(args) {
         if (chunk2) yield chunk2;
       }
     }
-    const tail = parseKokoroLine(buf.trim());
-    if (tail) yield tail;
+    const tail2 = parseKokoroLine(buf.trim());
+    if (tail2) yield tail2;
   } finally {
     args.signal.removeEventListener("abort", onAbort);
     reader.releaseLock?.();
@@ -219602,10 +214431,10 @@ function cleanSpokenText(raw, max = VOICE_CLIP_MAX_CHARS) {
   const cut = Math.max(s4.lastIndexOf(". "), s4.lastIndexOf("! "), s4.lastIndexOf("? "));
   return (cut > max * 0.5 ? s4.slice(0, cut + 1) : s4.replace(/\s+\S*$/, "") + "\u2026").trim();
 }
-function xaiTtsBody(voice, text7, defaultVoiceId) {
+function xaiTtsBody(voice, text7, defaultVoiceId2) {
   const body = {
     text: text7,
-    voice_id: voice?.voice_id || defaultVoiceId,
+    voice_id: voice?.voice_id || defaultVoiceId2,
     language: voice?.language || "auto",
     output_format: { codec: "mp3", sample_rate: 24e3, bit_rate: VOICE_CLIP_BIT_RATE }
   };
@@ -219677,7 +214506,7 @@ async function speakWithXai(userId, characterId, text7, signal) {
   return fetch(`${XAI_API_BASE}/tts`, {
     method: "POST",
     headers: { Authorization: `Bearer ${xaiKey()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(xaiTtsBody(voice, text7, DEFAULT_VOICE_ID2)),
+    body: JSON.stringify(xaiTtsBody(voice, text7, DEFAULT_VOICE_ID)),
     signal
   });
 }
@@ -219840,6 +214669,104 @@ var init_outreachMedia = __esm({
   }
 });
 
+// src/lib/dreams/dreamJournalSchema.ts
+async function ensureDreamJournalSchema() {
+  if (ensured) return;
+  const pool3 = getPool();
+  for (const statement of DREAM_JOURNAL_DDL) await pool3.query(statement);
+  ensured = true;
+}
+var DREAM_JOURNAL_DDL, ensured;
+var init_dreamJournalSchema = __esm({
+  "src/lib/dreams/dreamJournalSchema.ts"() {
+    "use strict";
+    init_src2();
+    DREAM_JOURNAL_DDL = [
+      `DO $$
+BEGIN
+  IF to_regprocedure('anima_forbid_mutation()') IS NULL THEN
+    CREATE FUNCTION anima_forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $f$
+    BEGIN
+      RAISE EXCEPTION 'append-only table %: % is not allowed', TG_TABLE_NAME, TG_OP;
+    END $f$;
+  END IF;
+END $$`,
+      `CREATE TABLE IF NOT EXISTS dreams (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id           text NOT NULL,
+  character_id      text NOT NULL,
+  identity_core_id  uuid,
+  identity_version  integer,
+  source_event_ids  uuid[] NOT NULL DEFAULT '{}',
+  cluster_size      integer NOT NULL DEFAULT 0 CHECK (cluster_size >= 0),
+  cohesion          real,
+  themes            text[] NOT NULL DEFAULT '{}',
+  mood              text,
+  summary           text NOT NULL,
+  fragment          text NOT NULL,
+  window_start      timestamptz,
+  window_end        timestamptz,
+  synthesizer       text NOT NULL DEFAULT 'llm' CHECK (synthesizer IN ('llm', 'template')),
+  model             text,
+  created_at        timestamptz NOT NULL DEFAULT now()
+)`,
+      `CREATE INDEX IF NOT EXISTS dreams_user_char_time_idx ON dreams (user_id, character_id, created_at DESC)`,
+      `CREATE TABLE IF NOT EXISTS dream_surfacings (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  dream_id     uuid NOT NULL REFERENCES dreams(id),
+  user_id      text NOT NULL,
+  character_id text NOT NULL,
+  surface      text NOT NULL DEFAULT 'proactive',
+  session_id   text,
+  surfaced_at  timestamptz NOT NULL DEFAULT now()
+)`,
+      `CREATE INDEX IF NOT EXISTS dream_surfacings_dream_idx ON dream_surfacings (dream_id)`,
+      `CREATE INDEX IF NOT EXISTS dream_surfacings_user_char_idx ON dream_surfacings (user_id, character_id, surfaced_at DESC)`,
+      `CREATE TABLE IF NOT EXISTS dream_reads (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  dream_id     uuid NOT NULL REFERENCES dreams(id),
+  user_id      text NOT NULL,
+  character_id text NOT NULL,
+  read_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, dream_id)
+)`,
+      `CREATE INDEX IF NOT EXISTS dream_reads_user_char_idx ON dream_reads (user_id, character_id)`,
+      `CREATE TABLE IF NOT EXISTS dream_settings (
+  user_id          text NOT NULL,
+  character_id     text NOT NULL,
+  dreaming_enabled boolean NOT NULL DEFAULT true,
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, character_id)
+)`,
+      `DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['dreams', 'dream_surfacings', 'dream_reads'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = t || '_immutable' AND tgrelid = to_regclass(t)) THEN
+      EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION anima_forbid_mutation()', t || '_immutable', t);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = t || '_no_truncate' AND tgrelid = to_regclass(t)) THEN
+      EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION anima_forbid_mutation()', t || '_no_truncate', t);
+    END IF;
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+  ALTER TABLE dream_settings ENABLE ROW LEVEL SECURITY;
+END $$`,
+      `DO $$
+BEGIN
+  IF to_regclass('dream_recent') IS NULL THEN
+    CREATE VIEW dream_recent AS
+    SELECT d.*,
+           (SELECT count(*) FROM dream_surfacings s WHERE s.dream_id = d.id)::int AS surfaced_count
+    FROM dreams d
+    WHERE d.created_at > now() - interval '30 days';
+  END IF;
+END $$`
+    ];
+    ensured = false;
+  }
+});
+
 // src/lib/dreams/dreamLayer.ts
 var dreamLayer_exports = {};
 __export(dreamLayer_exports, {
@@ -219989,8 +214916,20 @@ async function runDreamCycle(cfg = dreamConfig()) {
   try {
     candidates = await findDreamCandidates(cfg);
   } catch (err) {
-    if (isMissingDreamSchema(err)) return summary;
-    throw err;
+    if (!isMissingDreamSchema(err)) throw err;
+    try {
+      await ensureDreamJournalSchema().catch((firstErr) => {
+        logger2.info({ err: firstErr?.message }, "dream: journal schema ensure failed once, retrying");
+        return ensureDreamJournalSchema();
+      });
+      candidates = await findDreamCandidates(cfg);
+    } catch (retryErr) {
+      if (isMissingDreamSchema(retryErr)) {
+        logger2.warn({ err: retryErr?.message }, "dream: schema missing, cycle skipped");
+        return summary;
+      }
+      throw retryErr;
+    }
   }
   summary.candidates = candidates.length;
   for (const c2 of candidates) {
@@ -220028,6 +214967,7 @@ var init_dreamLayer = __esm({
   "src/lib/dreams/dreamLayer.ts"() {
     "use strict";
     init_src2();
+    init_dreamJournalSchema();
     init_llmFailover();
     init_localLlmSlot();
     init_localLlmPriority();
@@ -220071,7 +215011,7 @@ async function writeJournalEntry(input2) {
 }
 async function loadJournalEntries(params) {
   try {
-    const limit4 = Math.min(Math.max(params.limit ?? 20, 1), 100);
+    const limit5 = Math.min(Math.max(params.limit ?? 20, 1), 100);
     const conditions = [
       eq(animaJournals.userId, params.userId),
       eq(animaJournals.animaId, params.animaId)
@@ -220079,7 +215019,7 @@ async function loadJournalEntries(params) {
     if (params.unreadOnly) {
       conditions.push(eq(animaJournals.isRead, false));
     }
-    return await db2.select().from(animaJournals).where(and(...conditions)).orderBy(desc(animaJournals.createdAt)).limit(limit4);
+    return await db2.select().from(animaJournals).where(and(...conditions)).orderBy(desc(animaJournals.createdAt)).limit(limit5);
   } catch (err) {
     if (isMissingRelationError6(err)) return [];
     throw err;
@@ -220300,6 +215240,15 @@ var init_homeWorld = __esm({
 });
 
 // src/lib/proactiveMessages.ts
+async function todayForUser(userId) {
+  try {
+    const [row] = await db.select({ data: userProfiles.data }).from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1);
+    const region = resolveUserRegion({ profile: regionHintsFromProfile(row?.data) });
+    return formatDateOnlyKnowledge(/* @__PURE__ */ new Date(), region.timezone, region.locale);
+  } catch {
+    return formatDateOnlyKnowledge(/* @__PURE__ */ new Date(), null, null);
+  }
+}
 function normalizeProactiveFrequency(value) {
   const parsed = Number(value);
   return PROACTIVE_FREQUENCIES.includes(parsed) ? parsed : 24;
@@ -220329,21 +215278,20 @@ function sanitizeProactiveMessage(value) {
 function vapidPublicKey() {
   return process.env.VAPID_PUBLIC_KEY?.trim() || null;
 }
-function configureWebPush() {
+function vapidKeys() {
   const publicKey = vapidPublicKey();
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
-  if (!publicKey || !privateKey) return false;
-  setVapidDetails(
-    process.env.VAPID_SUBJECT?.trim() || "mailto:support@anima-protocol.com",
+  if (!publicKey || !privateKey) return null;
+  return {
     publicKey,
-    privateKey
-  );
-  return true;
+    privateKey,
+    subject: process.env.VAPID_SUBJECT?.trim() || "mailto:support@anima-protocol.com"
+  };
 }
 function proactivePushConfigured() {
   return Boolean(vapidPublicKey() && process.env.VAPID_PRIVATE_KEY?.trim());
 }
-async function claimDuePreferences(limit4) {
+async function claimDuePreferences(limit5) {
   const { rows } = await getPool().query(
     `WITH due AS (
        SELECT p.user_id
@@ -220364,7 +215312,7 @@ async function claimDuePreferences(limit4) {
      FROM due
      WHERE p.user_id = due.user_id
      RETURNING p.user_id, p.frequency_hours, p.last_session_id`,
-    [limit4]
+    [limit5]
   );
   return rows.map((row) => ({
     userId: row.user_id,
@@ -220493,6 +215441,7 @@ async function generateMessage(userId, candidate, signal, maxTokens) {
   const dream = thread ? null : await maybeDreamOpener(userId, candidate);
   const instruction = thread ? threadFollowUpInstruction(thread) : dream ? dreamOpenerInstruction(dream.fragment) : "Send one warm, natural check-in as this character after some time apart. Continue the relationship or conversation without claiming the user said something new. Do not mention apps, notifications, inactivity, schedules, or being an AI. Do not guilt, pressure, alarm, sexualize, or manipulate the user. Keep it safe for a lock-screen preview, in character, and at most two short sentences.";
   const { model: operatorModel } = await loadOperatorModel(userId);
+  const worldKnowledge = await todayForUser(userId);
   const prompt = buildCompanionPrompt({
     systemPrompt: instruction,
     characters: [candidate.character],
@@ -220502,7 +215451,8 @@ async function generateMessage(userId, candidate, signal, maxTokens) {
     mode: "solo",
     content: "[Proactive outreach: send the check-in now.]",
     isCrossover: false,
-    operatorModel
+    operatorModel,
+    worldKnowledge
   });
   const routed = routeModel("brief proactive companion check-in", {
     deepMode: false,
@@ -220618,7 +215568,8 @@ async function persistCompanionMessage(userId, candidate, content, metadata, ext
   notifyUser(userId);
 }
 async function deliverPush(userId, candidate, content, mediaKind = null) {
-  if (!configureWebPush()) return 0;
+  const vapid = vapidKeys();
+  if (!vapid) return 0;
   const subscriptions2 = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
   const payload = JSON.stringify({
     title: pushTitleFor(String(candidate.character.name), mediaKind),
@@ -220640,13 +215591,15 @@ async function deliverPush(userId, candidate, content, mediaKind = null) {
         }
       };
       try {
-        await sendNotification(target, payload, { TTL: 60 * 60 * 12 });
-        delivered += 1;
-      } catch (err) {
-        const statusCode = err && typeof err === "object" && "statusCode" in err ? Number(err.statusCode) : 0;
-        if (statusCode === 404 || statusCode === 410) {
+        const result = await sendWebPush(target, payload, vapid, { ttl: 60 * 60 * 12 });
+        if (result.ok) delivered += 1;
+        else if (result.statusCode === 404 || result.statusCode === 410) {
           expiredIds.push(subscription.id);
+        } else {
+          logger2.warn({ statusCode: result.statusCode }, "Character notification push rejected");
         }
+      } catch (err) {
+        logger2.warn({ err: err?.message }, "Character notification push failed");
       }
     })
   );
@@ -220783,19 +215736,19 @@ async function runProactiveMessageBatch() {
   if (!proactivePushConfigured()) {
     throw new Error("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are required");
   }
-  const limit4 = boundedInteger(
+  const limit5 = boundedInteger(
     process.env.PROACTIVE_MESSAGE_BATCH_SIZE,
     DEFAULT_BATCH_SIZE,
     10
   );
-  const claims = await claimDuePreferences(limit4);
+  const claims = await claimDuePreferences(limit5);
   return Promise.all(claims.map(runClaim));
 }
 var PROACTIVE_FREQUENCIES, DEFAULT_BATCH_SIZE, DEFAULT_MIN_INACTIVE_HOURS, MAX_MESSAGE_LENGTH;
 var init_proactiveMessages = __esm({
   "src/lib/proactiveMessages.ts"() {
     "use strict";
-    init_src6();
+    init_webPush();
     init_agencyThreads();
     init_kernelFeatures();
     init_agencyRuntime();
@@ -220805,6 +215758,7 @@ var init_proactiveMessages = __esm({
     init_dreamLayer();
     init_drizzle_orm();
     init_src2();
+    init_regionalWorldKnowledge();
     init_llmFailover();
     init_localLlmPriority();
     init_localLlmSlot();
@@ -220944,12 +215898,12 @@ async function generateRestingReply(userId, candidate, queued, signal, maxTokens
   });
   return String(completion.content ?? "").trim().replace(/^```(?:text)?\s*/i, "").replace(/\s*```$/i, "").trim().slice(0, 4e3);
 }
-async function deliverRestingQueue(limit4 = RESTING_BATCH) {
+async function deliverRestingQueue(limit5 = RESTING_BATCH) {
   const summary = { attempted: 0, delivered: 0, failed: 0, expired: 0, stoppedEarly: false };
   const { rows } = await getPool().query(
     `SELECT id, user_id, session_id, character_id, content, created_at, failed_attempts
        FROM chat_resting_pending ORDER BY created_at ASC LIMIT $1`,
-    [limit4]
+    [limit5]
   );
   for (const row of rows) {
     if (restingDisposition(row) === "expire") {
@@ -221445,21 +216399,40 @@ function resolveRuntimePublishableKey(req) {
   }
   return void 0;
 }
+function trustedBrowserHost(host, req) {
+  if (!host) return void 0;
+  const normalized = normalizeHostname2(host);
+  if (KNOWN_PUBLIC_HOSTS.has(normalized) || isAnimaProductionHost(normalized) || normalized === "localhost" || normalized.endsWith(".localhost") || normalized === "127.0.0.1") {
+    return host;
+  }
+  const own2 = [
+    headerValue2(req.headers.host),
+    headerValue2(req.headers["x-forwarded-host"]),
+    headerValue2(req.headers["x-anima-public-host"])
+  ].map((h3) => normalizeHostname2(h3));
+  return own2.includes(normalized) ? host : void 0;
+}
 function getClerkProxyHost(req) {
-  const originHost = hostFromUrl(
-    typeof req.headers.origin === "string" ? req.headers.origin : void 0
+  const originHost = trustedBrowserHost(
+    hostFromUrl(
+      typeof req.headers.origin === "string" ? req.headers.origin : void 0
+    ),
+    req
   );
-  const refererHost = hostFromUrl(
-    typeof req.headers.referer === "string" ? req.headers.referer : void 0
+  const refererHost = trustedBrowserHost(
+    hostFromUrl(
+      typeof req.headers.referer === "string" ? req.headers.referer : void 0
+    ),
+    req
   );
   const forwarded = headerValue2(req.headers["x-forwarded-host"]);
   if (forwarded && !isBackendProxyHost(normalizeHostname2(forwarded))) {
     return forwarded;
   }
-  if (forwarded && !originHost && !refererHost) {
+  const publicHost = headerValue2(req.headers["x-anima-public-host"]);
+  if (forwarded && !originHost && !refererHost && !(publicHost && KNOWN_PUBLIC_HOSTS.has(normalizeHostname2(publicHost)))) {
     return forwarded;
   }
-  const publicHost = headerValue2(req.headers["x-anima-public-host"]);
   if (publicHost) {
     const normalized = normalizeHostname2(publicHost);
     if (KNOWN_PUBLIC_HOSTS.has(normalized)) {
@@ -221848,7 +216821,7 @@ function normalizeHostname3(host) {
   return (host ?? "").toLowerCase().replace(/:\d+$/, "");
 }
 function resolveClerkUpstreamPath(req) {
-  const url3 = req.url || "";
+  const url3 = (req.url || "").replace(/^\/{2,}/, "/");
   if (url3.startsWith("/v1/") || url3.startsWith("/v1") || url3.startsWith("/npm/")) {
     return url3;
   }
@@ -221856,7 +216829,7 @@ function resolveClerkUpstreamPath(req) {
   const marker = CLERK_PROXY_PATH;
   const markerIndex = original.indexOf(marker);
   if (markerIndex >= 0) {
-    const suffix = original.slice(markerIndex + marker.length);
+    const suffix = original.slice(markerIndex + marker.length).replace(/^\/{2,}/, "/");
     return suffix.startsWith("/") ? suffix : `/${suffix}`;
   }
   return url3 || "/v1/environment";
@@ -222307,8 +217280,8 @@ async function stashGitHubOAuthClientFromSignIns(requestUrl, payload, requestCoo
   if (!isClerkSignInsPath(requestUrl)) return;
   try {
     const json3 = JSON.parse(payload.toString("utf8"));
-    const authorize2 = extractGitHubAuthorizeUrlFromSignInPayload(json3);
-    const state2 = extractGitHubOAuthState(authorize2);
+    const authorize3 = extractGitHubAuthorizeUrlFromSignInPayload(json3);
+    const state2 = extractGitHubOAuthState(authorize3);
     const token = extractClientTokenFromSetCookies(setCookies) || extractClientTokenFromCookieHeader(requestCookie);
     if (state2 && token) {
       await rememberGitHubOAuthClientState(state2, token);
@@ -222993,7 +217966,7 @@ function valueToString(value) {
 }
 function stringifyRequestData(data) {
   const pairs = [];
-  function encode4(key3, value) {
+  function encode5(key3, value) {
     if (value === void 0) {
       return;
     }
@@ -223004,18 +217977,18 @@ function stringifyRequestData(data) {
     if (Array.isArray(value)) {
       for (let i3 = 0; i3 < value.length; i3++) {
         if (value[i3] !== void 0) {
-          encode4(key3 + "[" + i3 + "]", value[i3]);
+          encode5(key3 + "[" + i3 + "]", value[i3]);
         }
       }
       return;
     }
     for (const k2 of Object.keys(value)) {
-      encode4(key3 + "[" + k2 + "]", value[k2]);
+      encode5(key3 + "[" + k2 + "]", value[k2]);
     }
   }
   if (typeof data === "object" && data !== null) {
     for (const key3 of Object.keys(data)) {
-      encode4(key3, data[key3]);
+      encode5(key3, data[key3]);
     }
   }
   return pairs.join("&");
@@ -224748,18 +219721,18 @@ function makeAutoPagingEach(asyncIteratorNext) {
 function makeAutoPagingToArray(autoPagingEach) {
   return function autoPagingToArray(opts, onDone) {
     const callSiteStack = new Error().stack;
-    const limit4 = opts && opts.limit;
-    if (!limit4) {
+    const limit5 = opts && opts.limit;
+    if (!limit5) {
       throw Error("You must pass a `limit` option to autoPagingToArray, e.g., `autoPagingToArray({limit: 1000});`.");
     }
-    if (limit4 > 1e4) {
+    if (limit5 > 1e4) {
       throw Error("You cannot specify a limit of more than 10,000 items to fetch in `autoPagingToArray`; use `autoPagingEach` to iterate through longer lists.");
     }
     const promise2 = new Promise((resolve2, reject2) => {
       const items = [];
       autoPagingEach((item) => {
         items.push(item);
-        if (items.length >= limit4) {
+        if (items.length >= limit5) {
           return false;
         }
       }).then(() => {
@@ -224819,8 +219792,8 @@ var StripeResource = class {
   }
   _makeRequest(method, path6, params, options, spec) {
     const requestMethod = method.toUpperCase();
-    const encode4 = spec?.encode || ((data2) => data2);
-    let data = encode4(params ? { ...params } : {});
+    const encode5 = spec?.encode || ((data2) => data2);
+    let data = encode5(params ? { ...params } : {});
     if (spec?.methodType === "search" && getAPIMode(path6) === "v2" && data.limit !== void 0) {
       if (!path6.includes("?")) {
         path6 = `${path6}?limit=${encodeURIComponent(String(data.limit))}`;
@@ -241952,8 +236925,8 @@ function defaultDeps() {
   };
 }
 function createStripeWebhookRouter(resolveDeps = defaultDeps) {
-  const router44 = import_express4.default.Router();
-  router44.post("/stripe", import_express4.default.raw({ type: "application/json", limit: "1mb" }), async (req, res) => {
+  const router48 = import_express4.default.Router();
+  router48.post("/stripe", import_express4.default.raw({ type: "application/json", limit: "1mb" }), async (req, res) => {
     const deps = resolveDeps();
     if (!deps) {
       res.status(503).json({ error: "Billing not configured" });
@@ -241980,7 +236953,7 @@ function createStripeWebhookRouter(resolveDeps = defaultDeps) {
       res.status(500).json({ error: "Webhook handling failed" });
     }
   });
-  return router44;
+  return router48;
 }
 var stripe_default = createStripeWebhookRouter();
 
@@ -242829,7 +237802,7 @@ function createBotBridgeWebhookRouter(options = {}) {
   const env2 = options.env;
   const now = options.now ?? Date.now;
   const replayCache = options.replayCache ?? new RecentSignatureCache();
-  const router44 = (0, import_express7.Router)();
+  const router48 = (0, import_express7.Router)();
   const handle = (kind) => async (req, res) => {
     if (!isBotBridgeFlagOn(env2)) return disabled(res);
     if (!req.is("application/json") || !Buffer.isBuffer(req.body)) {
@@ -242930,7 +237903,7 @@ function createBotBridgeWebhookRouter(options = {}) {
       return disabled(res);
     }
   };
-  const raw = (limit4) => import_express7.default.raw({ type: () => true, limit: limit4 });
+  const raw = (limit5) => import_express7.default.raw({ type: () => true, limit: limit5 });
   const tooLarge = (err, _req, res, next) => {
     const e4 = err;
     if (e4?.type === "entity.too.large" || e4?.status === 413) {
@@ -242943,15 +237916,15 @@ function createBotBridgeWebhookRouter(options = {}) {
     if (!isBotBridgeFlagOn(env2)) return disabled(res);
     return next();
   };
-  router44.post("/status", gate, raw(BOT_BRIDGE_STATUS_MAX_BYTES_CEILING), handle("status"), tooLarge);
-  router44.post("/message", gate, raw(BOT_BRIDGE_MESSAGE_MAX_BYTES_CEILING), handle("message"), tooLarge);
-  return router44;
+  router48.post("/status", gate, raw(BOT_BRIDGE_STATUS_MAX_BYTES_CEILING), handle("status"), tooLarge);
+  router48.post("/message", gate, raw(BOT_BRIDGE_MESSAGE_MAX_BYTES_CEILING), handle("message"), tooLarge);
+  return router48;
 }
 var botBridgeWebhookRouter = createBotBridgeWebhookRouter();
 var botBridge_default = botBridgeWebhookRouter;
 
 // src/routes/index.ts
-var import_express98 = __toESM(require_express2(), 1);
+var import_express106 = __toESM(require_express2(), 1);
 
 // src/routes/openai/index.ts
 var import_express9 = __toESM(require_express2(), 1);
@@ -243316,7 +238289,9 @@ router6.use(["/tts", "/voices"], (req, res, next) => {
   }
   next();
 });
-var DEFAULT_VOICE_ID = process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+function defaultVoiceId() {
+  return process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+}
 var EMOTION_TUNE = {
   joyful: { stability: -0.05, style: 0.15 },
   calm: { stability: 0.15, style: -0.05 },
@@ -243396,7 +238371,7 @@ router6.post("/tts", async (req, res) => {
   const charge = metered.charge;
   try {
     const r3 = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${voice_id || DEFAULT_VOICE_ID}`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${voice_id || defaultVoiceId()}`,
       {
         method: "POST",
         headers: {
@@ -244534,6 +239509,59 @@ async function extractPdfPages(bytes) {
     }
   }
 }
+var TEXT_PAGE_CHARS = 3e3;
+function extractTextDocumentPages(bytes) {
+  if (!bytes.byteLength) {
+    throw new PdfUploadError("That file is empty.", "pdf_empty", 400);
+  }
+  if (bytes.byteLength > PDF_MAX_BYTES) {
+    throw new PdfUploadError(
+      "That file is too large. The limit is 100 MB.",
+      "pdf_too_large",
+      413
+    );
+  }
+  let text7;
+  try {
+    text7 = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new PdfUploadError(
+      "I couldn't read that file as text. Save it as UTF-8 text and try again.",
+      "pdf_unreadable",
+      400
+    );
+  }
+  text7 = text7.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  if (text7.includes("\0")) {
+    throw new PdfUploadError(
+      "That file looks like binary data, not text.",
+      "pdf_unreadable",
+      400
+    );
+  }
+  text7 = text7.trim();
+  if (!text7) {
+    throw new PdfUploadError("That file has no text in it.", "pdf_no_text", 422);
+  }
+  if (text7.length > PDF_MAX_EXTRACTED_CHARS) {
+    throw new PdfUploadError(
+      "This file has too much text to keep replies fast. Split it into smaller files.",
+      "pdf_too_much_text",
+      413
+    );
+  }
+  const pages = [];
+  let rest = text7;
+  while (rest.length > TEXT_PAGE_CHARS) {
+    const window2 = rest.slice(0, TEXT_PAGE_CHARS);
+    let cut = Math.max(window2.lastIndexOf("\n\n"), window2.lastIndexOf("\n"));
+    if (cut < TEXT_PAGE_CHARS / 2) cut = TEXT_PAGE_CHARS;
+    pages.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) pages.push(rest);
+  return { pageCount: pages.length, pages };
+}
 
 // src/lib/pdf/documentMemory.ts
 init_src2();
@@ -244817,6 +239845,14 @@ async function createPdfDocument(input2) {
     );
   }
   const filename = sanitizePdfFilename(input2.filename);
+  const isText = isTextDocumentName(filename);
+  if (isText && scope2 !== "chat") {
+    throw new PdfUploadError(
+      "Companion lore takes PDF files only.",
+      "pdf_not_pdf",
+      400
+    );
+  }
   const id = randomUUID2();
   return withPdfTable(async () => {
     if (scope2 === "chat" && sessionId) {
@@ -244857,7 +239893,7 @@ async function createPdfDocument(input2) {
     }
     const bytes = decodePdfBase64(String(input2.dataBase64 || ""));
     const byteSize = bytes.byteLength;
-    const extracted = await extractPdfPages(bytes);
+    const extracted = isText ? extractTextDocumentPages(bytes) : await extractPdfPages(bytes);
     const chunks = chunkPdfPages(extracted.pages);
     if (!chunks.length) {
       throw new PdfUploadError(
@@ -245351,10 +240387,10 @@ function parseSort(sort) {
 function orderByParts(sort) {
   const { field, desc: desc2 } = parseSort(sort);
   const key3 = fieldKey(field);
-  const tail = desc2 ? "desc nulls last" : "asc nulls last";
+  const tail2 = desc2 ? "desc nulls last" : "asc nulls last";
   return [
-    sql`(case when (${userEntities.data} ->> ${key3}) ~ '^-?[0-9]+([.][0-9]+)?$' then (${userEntities.data} ->> ${key3})::numeric end) ${sql.raw(tail)}`,
-    sql`(${userEntities.data} ->> ${key3}) collate "C" ${sql.raw(tail)}`
+    sql`(case when (${userEntities.data} ->> ${key3}) ~ '^-?[0-9]+([.][0-9]+)?$' then (${userEntities.data} ->> ${key3})::numeric end) ${sql.raw(tail2)}`,
+    sql`(${userEntities.data} ->> ${key3}) collate "C" ${sql.raw(tail2)}`
   ];
 }
 function compareByField(field, desc2) {
@@ -245373,9 +240409,9 @@ function compareByField(field, desc2) {
     return desc2 ? -cmp : cmp;
   };
 }
-function withinLimit(limit4) {
-  if (typeof limit4 === "number" && Number.isFinite(limit4) && limit4 >= 0) {
-    return Math.trunc(limit4);
+function withinLimit(limit5) {
+  if (typeof limit5 === "number" && Number.isFinite(limit5) && limit5 >= 0) {
+    return Math.trunc(limit5);
   }
   return void 0;
 }
@@ -245421,9 +240457,9 @@ async function countEntities(userId, entityName, filters, search) {
   );
   return row?.count ?? 0;
 }
-async function listEntities(userId, entityName, filters, sort, limit4, offset, search) {
+async function listEntities(userId, entityName, filters, sort, limit5, offset, search) {
   const whereClause = buildWhereClause(userId, entityName, filters, search);
-  const cap = withinLimit(limit4);
+  const cap = withinLimit(limit5);
   const off2 = withinOffset(offset);
   if (typeof sort === "string" && sort) {
     const { field, desc: desc2 } = parseSort(sort);
@@ -245702,7 +240738,7 @@ router9.put("/profile/ongoing-sessions", async (req, res) => {
   });
   res.json({ ongoing_sessions: next });
 });
-async function readMessages(userId, sessionId, limit4, beforeSeq) {
+async function readMessages(userId, sessionId, limit5, beforeSeq) {
   const conds = [
     eq(userEntities.userId, userId),
     eq(userEntities.entityName, CHAT_MESSAGE),
@@ -245711,7 +240747,7 @@ async function readMessages(userId, sessionId, limit4, beforeSeq) {
   if (beforeSeq !== void 0) {
     conds.push(sql`(${userEntities.data} ->> 'seq')::numeric < ${beforeSeq}`);
   }
-  const cap = withinLimit(limit4);
+  const cap = withinLimit(limit5);
   if (cap === void 0) {
     const rows2 = await db.select().from(userEntities).where(and(...conds)).orderBy(sql`(${userEntities.data} ->> 'seq')::numeric asc`);
     return rows2.map((r3) => r3.data);
@@ -245726,10 +240762,10 @@ router9.get("/messages", async (req, res) => {
     res.status(400).json({ error: "session_id is required" });
     return;
   }
-  const limit4 = typeof req.query.limit === "string" && req.query.limit !== "" ? Number(req.query.limit) : void 0;
+  const limit5 = typeof req.query.limit === "string" && req.query.limit !== "" ? Number(req.query.limit) : void 0;
   const beforeSeq = typeof req.query.before_seq === "string" && req.query.before_seq !== "" ? Number(req.query.before_seq) : void 0;
   await db.transaction((tx) => migrateSessionMessages(tx, userId, sessionId));
-  const messages3 = await readMessages(userId, sessionId, limit4, beforeSeq);
+  const messages3 = await readMessages(userId, sessionId, limit5, beforeSeq);
   res.json(messages3);
 });
 router9.post("/messages/by-sessions", async (req, res) => {
@@ -245856,6 +240892,72 @@ router9.post("/messages", async (req, res) => {
     return;
   }
   res.status(201).json(created);
+});
+var MESSAGE_BATCH_MAX = 500;
+router9.post("/messages/batch", async (req, res) => {
+  const userId = getUserId(req);
+  const body = req.body;
+  const sessionId = String(body.session_id || "").trim();
+  const list = Array.isArray(body.messages) ? body.messages : null;
+  if (!sessionId || !list || list.length === 0) {
+    res.status(400).json({ error: "session_id and a non-empty messages array are required" });
+    return;
+  }
+  if (list.length > MESSAGE_BATCH_MAX) {
+    res.status(400).json({ error: `At most ${MESSAGE_BATCH_MAX} messages per batch` });
+    return;
+  }
+  if (scenesEnabled()) {
+    res.status(409).json({ error: "Batch append is unavailable while scenes are on" });
+    return;
+  }
+  const [session] = await db.select({ id: userEntities.entityId }).from(userEntities).where(
+    and(
+      eq(userEntities.userId, userId),
+      eq(userEntities.entityName, CHAT_SESSION),
+      eq(userEntities.entityId, sessionId)
+    )
+  ).limit(1);
+  if (!session) {
+    res.status(404).json({ error: "Session not found" });
+    return;
+  }
+  const result = await db.transaction(async (tx) => {
+    await migrateSessionMessages(tx, userId, sessionId);
+    const [agg] = await tx.select({
+      maxSeq: sql`coalesce(max((${userEntities.data} ->> 'seq')::numeric), -1)`
+    }).from(userEntities).where(
+      and(
+        eq(userEntities.userId, userId),
+        eq(userEntities.entityName, CHAT_MESSAGE),
+        sessionIdEq(sessionId)
+      )
+    );
+    let seq = Number(agg?.maxSeq ?? -1) + 1;
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const rows = list.map((raw) => {
+      const msg = { ...asObject(raw) };
+      delete msg.is_streaming;
+      delete msg.is_typing;
+      delete msg.heard_by;
+      const id = String(msg.id ?? makeId());
+      const data = {
+        ...msg,
+        id,
+        session_id: sessionId,
+        seq: seq++,
+        created_date: msg.created_date ?? now,
+        updated_date: now
+      };
+      return { userId, entityName: CHAT_MESSAGE, entityId: id, data };
+    });
+    for (let i3 = 0; i3 < rows.length; i3 += 250) {
+      await tx.insert(userEntities).values(rows.slice(i3, i3 + 250));
+    }
+    return { inserted: rows.length, last_seq: seq - 1 };
+  });
+  notifyUser(userId);
+  res.status(201).json(result);
 });
 router9.delete("/messages/:messageId", async (req, res) => {
   const userId = getUserId(req);
@@ -246237,7 +241339,7 @@ router9.get("/:entity", async (req, res) => {
   const userId = getUserId(req);
   const { entity } = req.params;
   const sort = typeof req.query.sort === "string" ? req.query.sort : void 0;
-  const limit4 = typeof req.query.limit === "string" && req.query.limit !== "" ? Number(req.query.limit) : void 0;
+  const limit5 = typeof req.query.limit === "string" && req.query.limit !== "" ? Number(req.query.limit) : void 0;
   const offset = typeof req.query.offset === "string" && req.query.offset !== "" ? Number(req.query.offset) : void 0;
   let filters;
   if (typeof req.query.filters === "string" && req.query.filters) {
@@ -246265,7 +241367,7 @@ router9.get("/:entity", async (req, res) => {
     entity,
     filters,
     sort,
-    limit4,
+    limit5,
     offset,
     search
   );
@@ -248866,11 +243968,11 @@ var Gaxios = class {
     const proxy = opts.proxy || process?.env?.HTTPS_PROXY || process?.env?.https_proxy || process?.env?.HTTP_PROXY || process?.env?.http_proxy;
     if (opts.agent) {
     } else if (proxy && this.#urlMayUseProxy(opts.url, opts.noProxy)) {
-      const HttpsProxyAgent2 = await _a8.#getProxyAgent();
+      const HttpsProxyAgent = await _a8.#getProxyAgent();
       if (this.agentCache.has(proxy)) {
         opts.agent = this.agentCache.get(proxy);
       } else {
-        opts.agent = new HttpsProxyAgent2(proxy, {
+        opts.agent = new HttpsProxyAgent(proxy, {
           cert: opts.cert,
           key: opts.key
         });
@@ -249809,18 +244911,18 @@ var Upload = class extends Writable {
    *
    * @param limit The maximum amount to return from the buffer.
    */
-  *pullFromChunkBuffer(limit4) {
-    while (limit4) {
+  *pullFromChunkBuffer(limit5) {
+    while (limit5) {
       const buf = this.writeBuffers.shift();
       if (!buf)
         break;
       let bufToYield = buf;
-      if (buf.byteLength > limit4) {
-        bufToYield = buf.subarray(0, limit4);
-        this.writeBuffers.unshift(buf.subarray(limit4));
-        limit4 = 0;
+      if (buf.byteLength > limit5) {
+        bufToYield = buf.subarray(0, limit5);
+        this.writeBuffers.unshift(buf.subarray(limit5));
+        limit5 = 0;
       } else {
-        limit4 -= buf.byteLength;
+        limit5 -= buf.byteLength;
       }
       yield bufToYield;
       this.emit("readFromChunkBuffer");
@@ -249864,10 +244966,10 @@ var Upload = class extends Writable {
    *
    * @param limit The most amount of data this iterator should return. `Infinity` by default.
    */
-  async *upstreamIterator(limit4 = Infinity) {
-    while (limit4 && await this.waitForNextChunk()) {
-      for (const chunk2 of this.pullFromChunkBuffer(limit4)) {
-        limit4 -= chunk2.byteLength;
+  async *upstreamIterator(limit5 = Infinity) {
+    while (limit5 && await this.waitForNextChunk()) {
+      for (const chunk2 of this.pullFromChunkBuffer(limit5)) {
+        limit5 -= chunk2.byteLength;
         yield chunk2;
       }
     }
@@ -255853,14 +250955,14 @@ var Bucket = class _Bucket extends ServiceObject {
       try {
         let promises = [];
         const pLimit = await getPLimit();
-        const limit4 = pLimit(MAX_PARALLEL_LIMIT);
+        const limit5 = pLimit(MAX_PARALLEL_LIMIT);
         const filesStream = this.getFilesStream(query);
         for await (const curFile of filesStream) {
           if (promises.length >= MAX_QUEUE_SIZE) {
             await Promise.all(promises);
             promises = [];
           }
-          promises.push(limit4(() => deleteFile(curFile)).catch((e4) => {
+          promises.push(limit5(() => deleteFile(curFile)).catch((e4) => {
             filesStream.destroy();
             throw e4;
           }));
@@ -257843,9 +252945,9 @@ var Bucket = class _Bucket extends ServiceObject {
       try {
         const [files] = await this.getFiles(options);
         const pLimit = await getPLimit();
-        const limit4 = pLimit(MAX_PARALLEL_LIMIT);
+        const limit5 = pLimit(MAX_PARALLEL_LIMIT);
         const promises = files.map((file2) => {
-          return limit4(() => processFile(file2));
+          return limit5(() => processFile(file2));
         });
         await Promise.all(promises);
       } catch (err) {
@@ -259710,7 +254812,10 @@ router11.get("/pdfs/:id/file", fileLimit, async (req, res) => {
       return;
     }
     const filename = sanitizePdfFilename(file2.filename).replace(/["\r\n]/g, "");
-    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Type",
+      isTextDocumentName(file2.filename) ? "text/plain; charset=utf-8" : "application/pdf"
+    );
     res.setHeader("Content-Length", String(file2.bytes.byteLength));
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -260279,6 +255384,7 @@ async function insertNarrationRow(input2) {
 }
 
 // src/routes/chat.ts
+init_actTags();
 init_awareness();
 init_awarenessStore();
 init_chatStyle();
@@ -260426,7 +255532,7 @@ function shouldRetrieveRepositoryKnowledge(query, options) {
   if (process.env.ANIMA_REPOSITORY_RAG === "true") return true;
   return looksLikeRepositoryTurn(query);
 }
-async function retrieveRepositoryKnowledge(query, limit4 = 6) {
+async function retrieveRepositoryKnowledge(query, limit5 = 6) {
   if (process.env.ANIMA_REPOSITORY_RAG === "false") return "";
   if (!query.trim()) return "";
   const index2 = await getIndex();
@@ -260440,7 +255546,7 @@ async function retrieveRepositoryKnowledge(query, limit4 = 6) {
   const matches2 = index2.map((chunk2) => ({
     ...chunk2,
     score: cosineSimilarity2(queryEmbedding, chunk2.embedding)
-  })).sort((a2, b3) => b3.score - a2.score).slice(0, limit4);
+  })).sort((a2, b3) => b3.score - a2.score).slice(0, limit5);
   if (!matches2.length) return "";
   return [
     "Repository context retrieved from the Anima Protocol source tree:",
@@ -261130,7 +256236,7 @@ function speakerNameFromMessage(msg, characters2) {
   const raw = normalizeName2(msg.character_name ?? msg.characterName);
   return raw || null;
 }
-function recentAssistantSpeakers(messages3, characters2, limit4 = 6) {
+function recentAssistantSpeakers(messages3, characters2, limit5 = 6) {
   const ignored2 = /* @__PURE__ */ new Set([
     "narrator",
     "__typing__",
@@ -261138,7 +256244,7 @@ function recentAssistantSpeakers(messages3, characters2, limit4 = 6) {
     "orchestrator"
   ]);
   const out = [];
-  for (let i3 = messages3.length - 1; i3 >= 0 && out.length < limit4; i3--) {
+  for (let i3 = messages3.length - 1; i3 >= 0 && out.length < limit5; i3--) {
     const msg = messages3[i3];
     if (!msg || msg.role !== "assistant") continue;
     const name = speakerNameFromMessage(msg, characters2);
@@ -261608,8 +256714,8 @@ function continuityGreeting(args) {
   const hello = part === "late night" ? "Still up?" : part === "morning" ? "Morning." : part === "afternoon" ? "Hey, you." : "Evening.";
   const away = gapH >= 24 * 7 ? " It's been a while." : gapH >= 24 ? " I missed you." : gapH >= 6 ? " You've been on my mind." : "";
   const dream = gapH >= 6 ? args.state.recentDreams.find((d2) => d2?.fragment) : void 0;
-  const tail = dream ? ` ${dream.fragment.replace(/\s+/g, " ").trim().slice(0, 180)}` : "";
-  return { text: `${hello}${away}${tail}`.trim(), usesDream: dream?.id ?? null };
+  const tail2 = dream ? ` ${dream.fragment.replace(/\s+/g, " ").trim().slice(0, 180)}` : "";
+  return { text: `${hello}${away}${tail2}`.trim(), usesDream: dream?.id ?? null };
 }
 function echoThemesFrom(texts, max = 4) {
   return extractThemes(texts, max);
@@ -262056,6 +257162,32 @@ async function searchContextForTurn(userId, characterId, auditId) {
     return r3 ? formatSearchContext(r3.query, Array.isArray(r3.results) ? r3.results : [], new Date(r3.created_at)) : "";
   } catch (err) {
     if (missing(err)) return "";
+    throw err;
+  }
+}
+async function searchHistory(userId, characterId, limit5 = 20) {
+  const asked = Math.floor(Number(limit5));
+  const n2 = Number.isNaN(asked) ? 20 : Math.max(1, Math.min(50, asked));
+  try {
+    const { rows } = await getPool().query(
+      `SELECT id, query, status, result_count, results, created_at FROM search_audit
+       WHERE user_id = $1 AND character_id = $2
+       ORDER BY created_at DESC LIMIT $3`,
+      [userId, characterId, n2]
+    );
+    return rows.map((r3) => ({
+      id: String(r3.id),
+      query: String(r3.query || "").slice(0, 300),
+      status: String(r3.status || ""),
+      result_count: Number(r3.result_count) || 0,
+      results: (Array.isArray(r3.results) ? r3.results : []).map((x3) => {
+        const o2 = x3 && typeof x3 === "object" ? x3 : {};
+        return { title: String(o2.title || "").slice(0, 200), url: String(o2.url || "") };
+      }).filter((x3) => /^https?:\/\//i.test(x3.url)).slice(0, 5),
+      created_at: new Date(r3.created_at).toISOString()
+    }));
+  } catch (err) {
+    if (missing(err)) return [];
     throw err;
   }
 }
@@ -262705,10 +257837,10 @@ async function planCompanionPhoto(input2) {
     return spontaneous ? { action: "none" } : { action: "decline", intent, reason: safety.reason, preinstalled };
   }
   const usage = await (input2.usage ?? photoUsage)(input2.userId);
-  const limit4 = checkPhotoLimit(usage, config2);
-  if (!limit4.allowed) {
+  const limit5 = checkPhotoLimit(usage, config2);
+  if (!limit5.allowed) {
     if (spontaneous) return { action: "none" };
-    return { action: "decline", intent, reason: limit4.window === "day" ? "limit_day" : "limit_hour", preinstalled };
+    return { action: "decline", intent, reason: limit5.window === "day" ? "limit_day" : "limit_hour", preinstalled };
   }
   return { action: "send", intent, level: safety.level, look: companionLook(input2.character), preinstalled };
 }
@@ -263188,9 +258320,9 @@ function createPersonaStreamGuard(opts = {}) {
     if (label) text7 = text7.replace(label, "");
     const lines = text7.split("\n");
     const done = final || stopped ? lines : lines.slice(0, -1);
-    const tail = final || stopped ? "" : lines[lines.length - 1] ?? "";
+    const tail2 = final || stopped ? "" : lines[lines.length - 1] ?? "";
     const kept = done.filter((line2) => !META_LINE_RE.test(line2));
-    const joined = [...kept, ...final || stopped ? [] : [tail]].join("\n");
+    const joined = [...kept, ...final || stopped ? [] : [tail2]].join("\n");
     return joined.replace(/^\s+/, "");
   };
   return {
@@ -263400,10 +258532,10 @@ async function recordSacredSpaceExperience(store2, input2) {
   const id = await store2.insert({ ...built, dedupeKey: `sacred_space:${built.payload.session_id}` });
   return { id, duplicate: id === null };
 }
-async function loadSacredSpaceExperiences(store2, userId, characterId, limit4 = 6, now = Date.now()) {
+async function loadSacredSpaceExperiences(store2, userId, characterId, limit5 = 6, now = Date.now()) {
   if (!userId || !characterId) return [];
-  const rows = await store2.list(userId, characterId, limit4 * 2);
-  return rows.filter((e4) => e4.userId === userId && e4.characterId === characterId && !isExpired(e4, now)).slice(0, limit4);
+  const rows = await store2.list(userId, characterId, limit5 * 2);
+  return rows.filter((e4) => e4.userId === userId && e4.characterId === characterId && !isExpired(e4, now)).slice(0, limit5);
 }
 async function shareSacredSpaceExperience(store2, args) {
   const src = await store2.get(args.userId, args.eventId);
@@ -263471,13 +258603,13 @@ var pgSacredSpaceStore = {
       { embed: true }
     );
   },
-  async list(userId, characterId, limit4) {
+  async list(userId, characterId, limit5) {
     const { rows } = await getPool().query(
       `SELECT e.id, e.user_id, e.character_id, e.content, e.occurred_at, e.emotional_weight, e.payload
          FROM memory_events e
         WHERE e.user_id = $1 AND e.character_id = $2 AND ${live(3, 4)}
         ORDER BY e.occurred_at DESC LIMIT $5`,
-      [userId, characterId, SACRED_SPACE_EVENT_TYPE, SACRED_SPACE_KIND, Math.min(Math.max(limit4, 1), 50)]
+      [userId, characterId, SACRED_SPACE_EVENT_TYPE, SACRED_SPACE_KIND, Math.min(Math.max(limit5, 1), 50)]
     );
     return rows.map(toExperience);
   },
@@ -265240,8 +260372,8 @@ async function crystallizeResonanceMemory(input2) {
 }
 async function loadResonanceMemories(params) {
   try {
-    const limit4 = Math.min(Math.max(params.limit ?? 12, 1), 50);
-    return await db2.select().from(resonanceMemories).where(and(eq(resonanceMemories.userId, params.userId), eq(resonanceMemories.animaId, params.animaId))).orderBy(desc(resonanceMemories.intensity), desc(resonanceMemories.createdAt)).limit(limit4);
+    const limit5 = Math.min(Math.max(params.limit ?? 12, 1), 50);
+    return await db2.select().from(resonanceMemories).where(and(eq(resonanceMemories.userId, params.userId), eq(resonanceMemories.animaId, params.animaId))).orderBy(desc(resonanceMemories.intensity), desc(resonanceMemories.createdAt)).limit(limit5);
   } catch (err) {
     if (isMissingRelationError8(err)) return [];
     throw err;
@@ -265407,7 +260539,7 @@ async function saveIntimacyScene(scene) {
     console.error("saveIntimacyScene error:", err);
   }
 }
-async function listRecentScenes(userId, characterId, limit4 = 10) {
+async function listRecentScenes(userId, characterId, limit5 = 10) {
   try {
     const rows = await withTransientDbRetry(
       () => db.select().from(userEntities).where(
@@ -265415,14 +260547,14 @@ async function listRecentScenes(userId, characterId, limit4 = 10) {
           eq(userEntities.userId, userId),
           eq(userEntities.entityName, "IntimacyScene")
         )
-      ).orderBy(desc(userEntities.updatedAt)).limit(limit4 * 2)
+      ).orderBy(desc(userEntities.updatedAt)).limit(limit5 * 2)
     );
     const scenes = [];
     for (const row of rows) {
       const data = asObject(row.data);
       if (data && data.characterId === characterId) {
         scenes.push(data);
-        if (scenes.length >= limit4) break;
+        if (scenes.length >= limit5) break;
       }
     }
     return scenes;
@@ -265503,9 +260635,9 @@ function evaluateTurn(params) {
     };
   }
   if (Array.isArray(profile.limits)) {
-    for (const limit4 of profile.limits) {
-      if (containsPhrase(text7, limit4.trim().toLowerCase())) {
-        events.push(`hard_limit:${limit4}`);
+    for (const limit5 of profile.limits) {
+      if (containsPhrase(text7, limit5.trim().toLowerCase())) {
+        events.push(`hard_limit:${limit5}`);
         const nextProfile2 = {
           ...profile,
           heat: 15,
@@ -265514,7 +260646,7 @@ function evaluateTurn(params) {
         const nextScene2 = {
           ...scene,
           phase: "aftercare",
-          endedReason: `hard_limit:${limit4}`,
+          endedReason: `hard_limit:${limit5}`,
           updatedAt: (/* @__PURE__ */ new Date()).toISOString()
         };
         return {
@@ -265989,7 +261121,7 @@ async function loadCharacters(userId, characterIds) {
   }
   return characterIds.map((id) => byId.get(String(id))).filter(Boolean);
 }
-async function readRecentStoreMessages(userId, sessionId, limit4 = 20, opts) {
+async function readRecentStoreMessages(userId, sessionId, limit5 = 20, opts) {
   return withTransientDbRetry(async () => {
     if (!opts?.skipMigrate) {
       await db.transaction((tx) => migrateSessionMessages(tx, userId, sessionId));
@@ -266000,7 +261132,7 @@ async function readRecentStoreMessages(userId, sessionId, limit4 = 20, opts) {
         eq(userEntities.entityName, CHAT_MESSAGE),
         sessionIdEq(sessionId)
       )
-    ).orderBy(sql`(${userEntities.data} ->> 'seq')::numeric desc`).limit(limit4);
+    ).orderBy(sql`(${userEntities.data} ->> 'seq')::numeric desc`).limit(limit5);
     return rows.map((row) => row.data).filter((message) => message.role !== "event").reverse();
   });
 }
@@ -267796,6 +262928,7 @@ router13.post("/messages", async (req, res) => {
   const stopHeartbeat = sse.stop;
   if (sceneTurn?.frame) writeSse2(res, { scene_plan: sceneTurn.frame });
   const stageFilter = sceneTurn?.frame ? new StageMarkerFilter() : null;
+  const actFilter = new ActTagFilter();
   let clientLeft = () => false;
   const clientWatch = watchClientLeave(res);
   clientLeft = clientWatch.left;
@@ -267887,7 +263020,7 @@ router13.post("/messages", async (req, res) => {
         });
         if (!region.enabled) {
           return {
-            prompt: "",
+            prompt: formatDateOnlyKnowledge(/* @__PURE__ */ new Date(), region.timezone, region.locale),
             countryCode: region.countryCode,
             profile: profileRow?.data ?? null
           };
@@ -268398,9 +263531,27 @@ router13.post("/messages", async (req, res) => {
       else telemetry.markFirstToken();
       sse.markStreaming();
       telemetry.markVisibleDelta(delta);
-      const shown = stageFilter ? stageFilter.push(delta) : delta;
+      const segments = actFilter.push(delta);
+      if (!segments.length) {
+        if (!delta) writeVisible(delta);
+        return;
+      }
+      writeActSegments(segments);
+    };
+    let streamedVisible = "";
+    let shownLength = 0;
+    const writeVisible = (text7) => {
+      streamedVisible += text7;
+      const shown = stageFilter ? stageFilter.push(text7) : text7;
+      shownLength += shown.length;
       if (stageFilter && !shown) return;
       writeSse2(res, { content: shown });
+    };
+    const writeActSegments = (segments) => {
+      for (const segment of segments) {
+        if ("act" in segment) writeSse2(res, { act: { ...segment.act, at: shownLength } });
+        else writeVisible(segment.text);
+      }
     };
     const emitReasoning = () => writeSse2(res, { status: "thinking" });
     const freeTierCascade = usesFreeTierOpenBudget();
@@ -268698,8 +263849,8 @@ router13.post("/messages", async (req, res) => {
               usedBrand = completion.brand;
               failedOver = true;
             }
-            const tail = personaGuard.finish();
-            if (tail) emitDelta(tail);
+            const tail2 = personaGuard.finish();
+            if (tail2) emitDelta(tail2);
             return run2.result;
           })() : await consumeLlmStream(completion.stream, {
             ...consumeOpts,
@@ -268714,7 +263865,8 @@ router13.post("/messages", async (req, res) => {
               }
               held += delta;
               if (cutReason || suppressFourthWall) return;
-              const visible = held.trim();
+              const visible = stripActTags(held).trim();
+              if (visible.startsWith("<|") && visible.length < ACT_TAG_MAX) return;
               if (!crisisTurn && isRoleSwapReply(visible, activeChar?.name)) {
                 cutReason = "role_swap";
                 return;
@@ -268753,7 +263905,7 @@ router13.post("/messages", async (req, res) => {
             }) || fullResponse;
           }
           if (localHost && !flushed && !cutReason && held && !fullResponse) {
-            fullResponse = held;
+            fullResponse = stripActTags(held);
           }
           const mainSettled = fullResponse;
           const mainPartial = !streamInterrupted && keptPartialNeedsCutOff(
@@ -268762,13 +263914,13 @@ router13.post("/messages", async (req, res) => {
             streamed
           );
           const retryBudgetMs = repeatRetryBudgetMs(Date.now() - requestStartedAt);
-          const copiedReply = crisisTurn ? null : matchingRepeatedReply(fullResponse, priorReplies) || (cutReason === "repeat" ? matchingRepeatedReply(held, priorReplies) : null);
+          const copiedReply = crisisTurn ? null : matchingRepeatedReply(fullResponse, priorReplies) || (cutReason === "repeat" ? matchingRepeatedReply(stripActTags(held), priorReplies) : null);
           const repeated = !crisisTurn && (Boolean(copiedReply) || isRepeatedReply(fullResponse, priorReplies) || // Chat mind: a reply that mostly restates a recent one is a loop
           // even when the wording shifted.
           Boolean(personaGuard) && echoesRecentReply(fullResponse, priorReplies.slice(-4), 0.85));
-          const stockLine = !crisisTurn && (cutReason === "stock" || replyIsStock(fullResponse) || replyIsStock(held));
+          const stockLine = !crisisTurn && (cutReason === "stock" || replyIsStock(fullResponse) || replyIsStock(stripActTags(held)));
           const fourthWall = replyBreaksFourthWall(fullResponse) && fourthWallRetryOpen();
-          const swapped = !crisisTurn && localHost && (cutReason === "role_swap" || isRoleSwapReply(fullResponse, activeChar?.name) || isRoleSwapReply(held, activeChar?.name));
+          const swapped = !crisisTurn && localHost && (cutReason === "role_swap" || isRoleSwapReply(fullResponse, activeChar?.name) || isRoleSwapReply(stripActTags(held), activeChar?.name));
           let otherWorkQueued = false;
           const wantsExtra = (repeated || stockLine || fourthWall || swapped) && retryBudgetMs > 0 && !generateSignal.aborted && !streamed.timedOut && !streamInterrupted;
           if (wantsExtra) {
@@ -268863,13 +264015,13 @@ router13.post("/messages", async (req, res) => {
             fullResponse = stockDeflection();
             flushed = false;
           } else if (!replyCutOff && !crisisTurn) {
-            const unresolvedStock = replyIsStock(fullResponse) || cutReason === "stock" && replyIsStock(held) && !String(fullResponse || "").trim();
+            const unresolvedStock = replyIsStock(fullResponse) || cutReason === "stock" && replyIsStock(stripActTags(held)) && !String(fullResponse || "").trim();
             if (unresolvedStock) {
               fullResponse = stockDeflection();
               flushed = false;
               noteStockAssistantLine("deflect");
             }
-            const unresolvedSwap = localHost && (isRoleSwapReply(fullResponse, activeChar?.name) || cutReason === "role_swap" && !String(fullResponse || "").trim() && isRoleSwapReply(held, activeChar?.name));
+            const unresolvedSwap = localHost && (isRoleSwapReply(fullResponse, activeChar?.name) || cutReason === "role_swap" && !String(fullResponse || "").trim() && isRoleSwapReply(stripActTags(held), activeChar?.name));
             if (unresolvedSwap) {
               fullResponse = stockDeflection();
               flushed = false;
@@ -268894,10 +264046,18 @@ router13.post("/messages", async (req, res) => {
       void releaseLocalSlot();
     }
     telemetry.markReplySettled();
+    writeActSegments(actFilter.finish());
+    const settled = extractActTags(fullResponse);
+    fullResponse = settled.visible;
+    if (!replyKeepsStreamedOpening(fullResponse, streamedVisible)) {
+      if (actFilter.acts.length) writeSse2(res, { act_clear: true });
+      const opening = settled.acts[0];
+      if (opening) writeSse2(res, { act: { ...opening, at: 0 } });
+    }
     let stageMarkers = [];
     if (stageFilter) {
-      const tail = stageFilter.finish();
-      if (tail) writeSse2(res, { content: tail });
+      const tail2 = stageFilter.finish();
+      if (tail2) writeSse2(res, { content: tail2 });
       const extracted = extractStageMarkers(fullResponse);
       stageMarkers = extracted.markers.length ? extracted.markers : [...stageFilter.markers];
       if (extracted.markers.length) fullResponse = extracted.visible.trim();
@@ -269318,7 +264478,7 @@ Me: ${String(fullResponse || "").slice(0, 900)}${photoOutcome?.status === "sent"
             companionName: mindTurn.companionName,
             profile: mindTurn.profile,
             factScope: mindTurn.factScope,
-            loadRecentMessages: (limit4) => readRecentStoreMessages(userId, sessionId, limit4, { skipMigrate: true }).then(
+            loadRecentMessages: (limit5) => readRecentStoreMessages(userId, sessionId, limit5, { skipMigrate: true }).then(
               (rows) => (
                 // #763: the rolling summary is built from lines she heard.
                 scenesOn && activeCharacterId2 ? historyForCharacter(rows, activeCharacterId2, sceneCast).rows : rows
@@ -269365,8 +264525,67 @@ Me: ${String(fullResponse || "").slice(0, 900)}${photoOutcome?.status === "sent"
 });
 var chat_default = router13;
 
-// src/routes/chatClientFailure.ts
+// src/routes/chatImport.ts
 var import_express31 = __toESM(require_express2(), 1);
+init_dist2();
+init_rateLimit();
+init_src2();
+var router14 = (0, import_express31.Router)();
+var limit3 = createRateLimit({ name: "chat-import-external", max: 20 });
+router14.post("/", limit3, async (req, res) => {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  const body = req.body ?? {};
+  const targetChatKey = String(body.targetChatKey ?? "").trim();
+  const messages3 = Array.isArray(body.messages) ? body.messages : [];
+  const replaceExisting = Boolean(body.replaceExisting);
+  const titleOverride = body.titleOverride != null ? String(body.titleOverride).trim() : void 0;
+  if (!targetChatKey) {
+    res.status(400).json({ error: "targetChatKey is required" });
+    return;
+  }
+  if (messages3.length === 0) {
+    res.status(400).json({ error: "messages array must be non-empty" });
+    return;
+  }
+  if (messages3.length > 2e3) {
+    res.status(400).json({ error: "Too many messages (max 2000)" });
+    return;
+  }
+  for (const m3 of messages3) {
+    if (typeof m3.content !== "string" || m3.content.length > 32e3) {
+      res.status(400).json({ error: "Each message content must be a string \u2264 32k chars" });
+      return;
+    }
+  }
+  try {
+    const result = await importExternalChat({
+      targetChatKey,
+      messages: messages3,
+      userId,
+      replaceExisting,
+      titleOverride
+    });
+    res.json({
+      ok: true,
+      sessionId: result.sessionId,
+      sessionTitle: result.sessionTitle,
+      insertedCount: result.insertedCount,
+      replaced: result.replaced
+    });
+  } catch (err) {
+    const message = err?.message || "Import failed";
+    console.error("[chat/import-external]", message);
+    res.status(500).json({ error: message });
+  }
+});
+var chatImport_default = router14;
+
+// src/routes/chatClientFailure.ts
+var import_express33 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 
@@ -269545,7 +264764,7 @@ function recordChatClientFailure(input2) {
 }
 
 // src/routes/chatClientFailure.ts
-var router14 = (0, import_express31.Router)();
+var router15 = (0, import_express33.Router)();
 var limitReports = createRateLimit({
   name: "chat-client-failure",
   max: 20,
@@ -269563,7 +264782,7 @@ function headerUserAgent(req) {
   const raw = req.headers["user-agent"];
   return typeof raw === "string" ? raw : "";
 }
-router14.post("/", (req, res) => {
+router15.post("/", (req, res) => {
   const userId = signedInUserId(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -269583,14 +264802,137 @@ router14.post("/", (req, res) => {
     res.status(204).end();
   });
 });
-var chatClientFailure_default = router14;
+var chatClientFailure_default = router15;
 
-// src/routes/llmWarm.ts
-var import_express33 = __toESM(require_express2(), 1);
+// src/routes/turnEnd.ts
+var import_express35 = __toESM(require_express2(), 1);
 init_dist2();
-init_localLlmWarm();
-var router15 = (0, import_express33.Router)();
-var SILENT_MISS = { ok: false, warmed: false };
+init_rateLimit();
+
+// src/lib/turnEnd.ts
+init_aiBinding();
+init_cloudflareEnv();
+init_workersAi();
+var TURN_END_DEFAULT_MODEL = "@cf/meta/llama-3.2-3b-instruct";
+var TURN_END_TIMEOUT_MS = 700;
+var TURN_END_MAX_CHARS = 400;
+var TRAILING_UNFINISHED = /* @__PURE__ */ new Set([
+  "and",
+  "but",
+  "or",
+  "so",
+  "because",
+  "cause",
+  "if",
+  "when",
+  "while",
+  "then",
+  "that",
+  "which",
+  "who",
+  "where",
+  "like",
+  "um",
+  "uh",
+  "erm",
+  "er",
+  "hmm",
+  "the",
+  "a",
+  "an",
+  "my",
+  "your",
+  "our",
+  "their",
+  "his",
+  "her",
+  "to",
+  "of",
+  "for",
+  "with",
+  "about",
+  "from",
+  "in",
+  "on",
+  "at",
+  "is",
+  "was",
+  "are",
+  "i",
+  "i'm",
+  "we",
+  "you",
+  "it's",
+  "maybe",
+  "also",
+  "just",
+  "really",
+  "very"
+]);
+var COMPLETE_SHORT = /^(yes|yeah|yep|no|nope|ok|okay|sure|thanks|thank you|hi|hello|hey|bye|goodbye|good night|night|please|sorry|wow|cool|nice|great|maybe|exactly|right|really\?|what\?|why\?|how\?)[.!?]*$/i;
+function tail(text7) {
+  const value = String(text7 ?? "").replace(/\s+/g, " ").trim();
+  return value.length > TURN_END_MAX_CHARS ? value.slice(-TURN_END_MAX_CHARS) : value;
+}
+function turnEndFromWords(text7) {
+  const value = tail(text7);
+  if (!value) return false;
+  if (/(\.\.\.|…|,|-|—)$/.test(value)) return false;
+  if (COMPLETE_SHORT.test(value)) return true;
+  if (/[?!]$/.test(value)) return true;
+  const last = value.toLowerCase().replace(/[^a-z' ]/g, " ").trim().split(/\s+/).pop() || "";
+  if (TRAILING_UNFINISHED.has(last)) return false;
+  return null;
+}
+function turnEndModel() {
+  const raw = String(readRuntimeEnv("ANIMA_TURN_END_MODEL") ?? "").trim();
+  if (["off", "false", "0", "no"].includes(raw.toLowerCase())) return null;
+  if (raw && /^@(cf|hf)\//.test(raw)) return raw;
+  return TURN_END_DEFAULT_MODEL;
+}
+var SYSTEM = `You judge spoken conversation. The text is what a person has said so far, transcribed live, often without punctuation. Answer YES if it is a complete thought they would now expect a reply to. Answer NO if they most likely paused mid-sentence and will keep talking. Answer with one word: YES or NO.`;
+function workersAiTurnEndCompleter(binding = aiBinding, model = turnEndModel()) {
+  if (!model || typeof binding?.run !== "function") return null;
+  return async (text7, timeoutMs2) => {
+    let timer2;
+    const timeout = new Promise((_3, reject2) => {
+      timer2 = setTimeout(() => reject2(new Error("turn-end timed out")), timeoutMs2);
+    });
+    try {
+      const out = await Promise.race([
+        binding.run(model, {
+          messages: [
+            { role: "system", content: SYSTEM },
+            { role: "user", content: text7 }
+          ],
+          max_tokens: 3,
+          temperature: 0
+        }),
+        timeout
+      ]);
+      return extractWorkersAiText(out);
+    } finally {
+      if (timer2) clearTimeout(timer2);
+    }
+  };
+}
+async function judgeTurnEnd(text7, complete, timeoutMs2 = TURN_END_TIMEOUT_MS) {
+  const value = tail(text7);
+  const fromWords = turnEndFromWords(value);
+  if (fromWords !== null) return { finished: fromWords, source: "words" };
+  if (!complete) return { finished: true, source: "fallback" };
+  try {
+    const answer = (await complete(value, timeoutMs2)).trim().toUpperCase();
+    if (/^NO[.!?]*$/.test(answer)) return { finished: false, source: "model" };
+    if (/^YES[.!?]*$/.test(answer)) return { finished: true, source: "model" };
+  } catch {
+  }
+  return { finished: true, source: "fallback" };
+}
+
+// src/routes/turnEnd.ts
+var router16 = (0, import_express35.Router)();
+var limitChecks = createRateLimit({ name: "chat-turn-end", max: 90, windowMs: 6e4 });
 function signedInUserId2(req) {
   try {
     const userId = getAuth(req).userId;
@@ -269599,8 +264941,43 @@ function signedInUserId2(req) {
     return null;
   }
 }
-router15.post("/warm", async (req, res) => {
+router16.post("/", (req, res) => {
   if (!signedInUserId2(req)) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  return limitChecks(req, res, async () => {
+    const raw = req.body?.text;
+    if (typeof raw !== "string" || !raw.trim() || raw.length > TURN_END_MAX_CHARS * 20) {
+      res.status(400).json({ error: "text is required" });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      res.json(await judgeTurnEnd(raw, workersAiTurnEndCompleter()));
+    } catch {
+      if (!res.headersSent) res.json({ finished: true, source: "fallback" });
+    }
+  });
+});
+var turnEnd_default = router16;
+
+// src/routes/llmWarm.ts
+var import_express37 = __toESM(require_express2(), 1);
+init_dist2();
+init_localLlmWarm();
+var router17 = (0, import_express37.Router)();
+var SILENT_MISS = { ok: false, warmed: false };
+function signedInUserId3(req) {
+  try {
+    const userId = getAuth(req).userId;
+    return typeof userId === "string" && userId.trim() ? userId : null;
+  } catch {
+    return null;
+  }
+}
+router17.post("/warm", async (req, res) => {
+  if (!signedInUserId3(req)) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -269617,12 +264994,12 @@ router15.post("/warm", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.status(200).json({ ...result, resting: result.ok === false && !result.skipped });
 });
-var llmWarm_default = router15;
+var llmWarm_default = router17;
 
 // src/routes/intimacy.ts
-var import_express35 = __toESM(require_express2(), 1);
+var import_express39 = __toESM(require_express2(), 1);
 init_dist2();
-var router16 = (0, import_express35.Router)();
+var router18 = (0, import_express39.Router)();
 function requireUser4(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -269649,7 +265026,7 @@ function patchProfile(base2, body) {
   }
   return next;
 }
-router16.get("/:characterId", async (req, res) => {
+router18.get("/:characterId", async (req, res) => {
   const userId = requireUser4(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId || "").trim();
@@ -269668,7 +265045,7 @@ router16.get("/:characterId", async (req, res) => {
   const scenes = await listRecentScenes(userId, characterId, 6);
   res.json({ profile: { ...profile, display_heat: displayHeat(profile) }, scenes });
 });
-router16.patch("/:characterId", async (req, res) => {
+router18.patch("/:characterId", async (req, res) => {
   const userId = requireUser4(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId || "").trim();
@@ -269681,7 +265058,7 @@ router16.patch("/:characterId", async (req, res) => {
   await saveIntimacyProfile(next);
   res.json({ profile: { ...next, display_heat: displayHeat(next) } });
 });
-router16.get("/:characterId/scene/:conversationId", async (req, res) => {
+router18.get("/:characterId/scene/:conversationId", async (req, res) => {
   const userId = requireUser4(req, res);
   if (!userId) return;
   const scene = await loadIntimacyScene(
@@ -269691,13 +265068,13 @@ router16.get("/:characterId/scene/:conversationId", async (req, res) => {
   );
   res.json({ scene });
 });
-var intimacy_default = router16;
+var intimacy_default = router18;
 
 // src/routes/operatorModel.ts
-var import_express37 = __toESM(require_express2(), 1);
+var import_express41 = __toESM(require_express2(), 1);
 init_dist2();
 init_operatorModel();
-var router17 = (0, import_express37.Router)();
+var router19 = (0, import_express41.Router)();
 function requireUser5(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -269709,7 +265086,7 @@ function requireUser5(req, res) {
 function isObjectBody(body) {
   return Boolean(body) && typeof body === "object" && !Array.isArray(body);
 }
-router17.get("/", async (req, res) => {
+router19.get("/", async (req, res) => {
   const userId = requireUser5(req, res);
   if (!userId) return;
   try {
@@ -269723,7 +265100,7 @@ router17.get("/", async (req, res) => {
     res.status(500).json({ error: "Failed to load operator model" });
   }
 });
-router17.put("/", async (req, res) => {
+router19.put("/", async (req, res) => {
   const userId = requireUser5(req, res);
   if (!userId) return;
   if (!isObjectBody(req.body)) {
@@ -269742,7 +265119,7 @@ router17.put("/", async (req, res) => {
     res.status(500).json({ error: "Failed to save operator model" });
   }
 });
-router17.patch("/", async (req, res) => {
+router19.patch("/", async (req, res) => {
   const userId = requireUser5(req, res);
   if (!userId) return;
   if (!isObjectBody(req.body)) {
@@ -269765,12 +265142,12 @@ router17.patch("/", async (req, res) => {
     res.status(500).json({ error: "Failed to patch operator model" });
   }
 });
-var operatorModel_default = router17;
+var operatorModel_default = router19;
 
 // src/routes/admin.ts
-var import_express39 = __toESM(require_express2(), 1);
+var import_express43 = __toESM(require_express2(), 1);
 init_src2();
-var router18 = (0, import_express39.Router)();
+var router20 = (0, import_express43.Router)();
 function requireMigrationSecret(req, res, next) {
   const configured = process.env.ADMIN_MIGRATION_SECRET?.trim();
   if (!configured) {
@@ -269787,7 +265164,7 @@ function requireMigrationSecret(req, res, next) {
   }
   next();
 }
-router18.post(
+router20.post(
   "/migrate-user-data",
   requireMigrationSecret,
   async (req, res) => {
@@ -269814,7 +265191,7 @@ router18.post(
     }
   }
 );
-router18.post(
+router20.post(
   "/ensure-schema",
   requireMigrationSecret,
   async (_req, res) => {
@@ -269833,10 +265210,10 @@ router18.post(
     }
   }
 );
-var admin_default = router18;
+var admin_default = router20;
 
 // src/routes/codeRepair.ts
-var import_express40 = __toESM(require_express2(), 1);
+var import_express44 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 
@@ -270086,9 +265463,9 @@ function analyzeCodeRepairInput(input2) {
 
 // src/routes/codeRepair.ts
 init_llmFailover();
-var router19 = (0, import_express40.Router)();
-router19.use(createRateLimit({ name: "code-repair", max: 20, windowMs: 6e4 }));
-router19.post("/analyze", (req, res) => {
+var router21 = (0, import_express44.Router)();
+router21.use(createRateLimit({ name: "code-repair", max: 20, windowMs: 6e4 }));
+router21.post("/analyze", (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -270132,10 +265509,10 @@ router19.post("/analyze", (req, res) => {
     }
   });
 });
-var codeRepair_default = router19;
+var codeRepair_default = router21;
 
 // src/routes/protocolUpgrade.ts
-var import_express42 = __toESM(require_express2(), 1);
+var import_express46 = __toESM(require_express2(), 1);
 init_dist2();
 init_drizzle_orm();
 init_src2();
@@ -270300,8 +265677,8 @@ function firstGitLinks(run2) {
 }
 
 // src/routes/protocolUpgrade.ts
-var router20 = (0, import_express42.Router)();
-router20.use(createRateLimit({ name: "protocol-upgrade", max: 20, windowMs: 6e4 }));
+var router22 = (0, import_express46.Router)();
+router22.use(createRateLimit({ name: "protocol-upgrade", max: 20, windowMs: 6e4 }));
 function requireUser6(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -270389,13 +265766,13 @@ async function requireSteward2(req, res, userId) {
   });
   return false;
 }
-async function listUpgrades(userId, limit4 = 20) {
+async function listUpgrades(userId, limit5 = 20) {
   const rows = await db.select().from(userEntities).where(
     and(
       eq(userEntities.userId, userId),
       eq(userEntities.entityName, PROTOCOL_UPGRADE_ENTITY)
     )
-  ).orderBy(desc(userEntities.updatedAt)).limit(Math.min(Math.max(limit4, 1), 50));
+  ).orderBy(desc(userEntities.updatedAt)).limit(Math.min(Math.max(limit5, 1), 50));
   return rows.map((row) => asRecord8(row.data)).filter((row) => Boolean(row)).map(presentUpgrade);
 }
 async function refreshUpgrade(userId, record2) {
@@ -270437,7 +265814,7 @@ async function refreshUpgrade(userId, record2) {
     return record2;
   }
 }
-router20.get("/capability", async (req, res) => {
+router22.get("/capability", async (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   const { sessionClaims } = getAuth(req);
@@ -270452,13 +265829,13 @@ router20.get("/capability", async (req, res) => {
     repo: cursorRepoUrl().replace(/^https?:\/\//, "")
   });
 });
-router20.post("/classify", (req, res) => {
+router22.post("/classify", (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   const request2 = compactUpgradeRequest(req.body?.request);
   res.json(classifyProtocolUpgrade(request2));
 });
-router20.get("/", async (req, res) => {
+router22.get("/", async (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   try {
@@ -270469,7 +265846,7 @@ router20.get("/", async (req, res) => {
     res.json({ upgrades: [] });
   }
 });
-router20.get("/:id", async (req, res) => {
+router22.get("/:id", async (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   try {
@@ -270485,7 +265862,7 @@ router20.get("/:id", async (req, res) => {
     res.status(500).json({ error: message });
   }
 });
-router20.post("/", async (req, res) => {
+router22.post("/", async (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   const body = req.body || {};
@@ -270549,7 +265926,7 @@ router20.post("/", async (req, res) => {
   }
   res.status(202).json(record2);
 });
-router20.post("/:id/cancel", async (req, res) => {
+router22.post("/:id/cancel", async (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   if (!await requireSteward2(req, res, userId)) return;
@@ -270576,7 +265953,7 @@ router20.post("/:id/cancel", async (req, res) => {
   }
   res.json(next);
 });
-router20.post("/:id/confirm", async (req, res) => {
+router22.post("/:id/confirm", async (req, res) => {
   const userId = requireUser6(req, res);
   if (!userId) return;
   if (!await requireSteward2(req, res, userId)) return;
@@ -270672,17 +266049,17 @@ router20.post("/:id/confirm", async (req, res) => {
     });
   }
 });
-var protocolUpgrade_default = router20;
+var protocolUpgrade_default = router22;
 
 // src/routes/notifications.ts
-var import_express44 = __toESM(require_express2(), 1);
+var import_express48 = __toESM(require_express2(), 1);
 init_dist2();
 init_drizzle_orm();
 init_src2();
 init_proactiveMessages();
 init_logger3();
-var router21 = (0, import_express44.Router)();
-router21.use(async (_req, _res, next) => {
+var router23 = (0, import_express48.Router)();
+router23.use(async (_req, _res, next) => {
   try {
     await ensureSchemaOnce();
     next();
@@ -270711,7 +266088,7 @@ function validEndpoint(value) {
 function validKey(value) {
   return typeof value === "string" && value.length >= 8 && value.length <= 4096;
 }
-router21.get("/preferences", async (req, res) => {
+router23.get("/preferences", async (req, res) => {
   const userId = requireUser7(req, res);
   if (!userId) return;
   const [[preference], [subscriptionCount]] = await Promise.all([
@@ -270727,7 +266104,7 @@ router21.get("/preferences", async (req, res) => {
     last_sent_at: preference?.lastSentAt?.toISOString() ?? null
   });
 });
-router21.put("/preferences", async (req, res) => {
+router23.put("/preferences", async (req, res) => {
   const userId = requireUser7(req, res);
   if (!userId) return;
   const enabled = req.body?.enabled === true;
@@ -270780,7 +266157,7 @@ router21.put("/preferences", async (req, res) => {
     next_message_at: saved.nextMessageAt?.toISOString() ?? null
   });
 });
-router21.post("/subscriptions", async (req, res) => {
+router23.post("/subscriptions", async (req, res) => {
   const userId = requireUser7(req, res);
   if (!userId) return;
   const endpoint = req.body?.endpoint;
@@ -270796,7 +266173,7 @@ router21.post("/subscriptions", async (req, res) => {
   });
   res.status(201).json({ subscribed: true });
 });
-router21.delete("/subscriptions", async (req, res) => {
+router23.delete("/subscriptions", async (req, res) => {
   const userId = requireUser7(req, res);
   if (!userId) return;
   const endpoint = req.body?.endpoint;
@@ -270816,7 +266193,7 @@ router21.delete("/subscriptions", async (req, res) => {
   }
   res.json({ subscribed: false });
 });
-router21.get("/dreams/run", async (req, res) => {
+router23.get("/dreams/run", async (req, res) => {
   const cronSecret = process.env.CRON_SECRET?.trim();
   if (!cronSecret) {
     res.status(503).json({ error: "CRON_SECRET is not configured" });
@@ -270834,7 +266211,7 @@ router21.get("/dreams/run", async (req, res) => {
     res.status(500).json({ error: "Dream cycle failed" });
   }
 });
-router21.get("/memory/consolidate/run", async (req, res) => {
+router23.get("/memory/consolidate/run", async (req, res) => {
   const cronSecret = process.env.CRON_SECRET?.trim();
   if (!cronSecret) {
     res.status(503).json({ error: "CRON_SECRET is not configured" });
@@ -270852,7 +266229,7 @@ router21.get("/memory/consolidate/run", async (req, res) => {
     res.status(500).json({ error: "Consolidation cycle failed" });
   }
 });
-router21.get("/proactive/run", async (req, res) => {
+router23.get("/proactive/run", async (req, res) => {
   const cronSecret = process.env.CRON_SECRET?.trim();
   if (!cronSecret) {
     res.status(503).json({ error: "CRON_SECRET is not configured" });
@@ -270878,10 +266255,10 @@ router21.get("/proactive/run", async (req, res) => {
   }
   res.json(summary);
 });
-var notifications_default = router21;
+var notifications_default = router23;
 
 // src/routes/relationshipOs.ts
-var import_express46 = __toESM(require_express2(), 1);
+var import_express50 = __toESM(require_express2(), 1);
 init_dist2();
 init_drizzle_orm();
 init_src2();
@@ -271102,7 +266479,7 @@ init_synchroEngine();
 init_relationshipTimeline();
 init_animaJournal();
 init_homeWorld();
-var router22 = (0, import_express46.Router)();
+var router24 = (0, import_express50.Router)();
 function requireUser8(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -271194,16 +266571,16 @@ function parseHomeStatePatch(raw) {
   }
   return patch;
 }
-router22.get("/timeline/:animaId", async (req, res) => {
+router24.get("/timeline/:animaId", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const animaId = String(req.params.animaId);
-  const limit4 = Number(req.query.limit) || 40;
+  const limit5 = Number(req.query.limit) || 40;
   const eventType = req.query.eventType;
-  const events = await loadTimelineEvents({ userId, animaId, limit: limit4, eventType });
+  const events = await loadTimelineEvents({ userId, animaId, limit: limit5, eventType });
   res.json({ events });
 });
-router22.post("/timeline/:animaId/chapter", async (req, res) => {
+router24.post("/timeline/:animaId/chapter", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const animaId = String(req.params.animaId);
@@ -271221,15 +266598,15 @@ router22.post("/timeline/:animaId/chapter", async (req, res) => {
   });
   res.json({ event });
 });
-router22.get("/resonance-memories/:animaId", async (req, res) => {
+router24.get("/resonance-memories/:animaId", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const animaId = String(req.params.animaId);
-  const limit4 = Number(req.query.limit) || 12;
-  const memories = await loadResonanceMemories({ userId, animaId, limit: limit4 });
+  const limit5 = Number(req.query.limit) || 12;
+  const memories = await loadResonanceMemories({ userId, animaId, limit: limit5 });
   res.json({ memories });
 });
-router22.post("/resonance-memories/:animaId", async (req, res) => {
+router24.post("/resonance-memories/:animaId", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const animaId = String(req.params.animaId);
@@ -271260,16 +266637,16 @@ router22.post("/resonance-memories/:animaId", async (req, res) => {
   });
   res.json({ memory: memory3 });
 });
-router22.get("/journal/:animaId", async (req, res) => {
+router24.get("/journal/:animaId", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const animaId = String(req.params.animaId);
-  const limit4 = Number(req.query.limit) || 20;
+  const limit5 = Number(req.query.limit) || 20;
   const unreadOnly = req.query.unread === "1" || req.query.unread === "true";
-  const entries = await loadJournalEntries({ userId, animaId, limit: limit4, unreadOnly });
+  const entries = await loadJournalEntries({ userId, animaId, limit: limit5, unreadOnly });
   res.json({ entries });
 });
-router22.post("/journal/:animaId", async (req, res) => {
+router24.post("/journal/:animaId", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const animaId = String(req.params.animaId);
@@ -271289,19 +266666,19 @@ router22.post("/journal/:animaId", async (req, res) => {
   });
   res.json({ entry });
 });
-router22.post("/journal/:animaId/:entryId/read", async (req, res) => {
+router24.post("/journal/:animaId/:entryId/read", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   await markJournalRead(String(req.params.entryId), userId);
   res.json({ ok: true });
 });
-router22.get("/home", async (req, res) => {
+router24.get("/home", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const home = await ensureHomeWorld(userId);
   res.json({ home });
 });
-router22.patch("/home", async (req, res) => {
+router24.patch("/home", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const patch = parseHomeStatePatch(req.body ?? {});
@@ -271314,7 +266691,7 @@ router22.patch("/home", async (req, res) => {
   const home = await updateHomeWorldState(userId, patch);
   res.json({ home });
 });
-router22.post("/home/objects", async (req, res) => {
+router24.post("/home/objects", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const { roomId, name, description, placedBy } = req.body ?? {};
@@ -271329,7 +266706,7 @@ router22.post("/home/objects", async (req, res) => {
   });
   res.json({ home });
 });
-router22.post("/home/rituals", async (req, res) => {
+router24.post("/home/rituals", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const { name, description } = req.body ?? {};
@@ -271344,7 +266721,7 @@ router22.post("/home/rituals", async (req, res) => {
   });
   res.json({ home });
 });
-router22.post("/home/artifacts", async (req, res) => {
+router24.post("/home/artifacts", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const { name, memory: memory3 } = req.body ?? {};
@@ -271375,7 +266752,7 @@ function boundedCount(value, max) {
   const n2 = Number(value);
   return Number.isFinite(n2) ? Math.max(0, Math.min(max, Math.floor(n2))) : 0;
 }
-router22.get("/synchro/:characterId", async (req, res) => {
+router24.get("/synchro/:characterId", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId || "").trim();
@@ -271387,7 +266764,7 @@ router22.get("/synchro/:characterId", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   res.json({ synchro: { ...summary, thresholds: SYNCHRO_THRESHOLDS } });
 });
-router22.post("/sacred-space/complete", async (req, res) => {
+router24.post("/sacred-space/complete", async (req, res) => {
   const userId = requireUser8(req, res);
   if (!userId) return;
   const body = req.body ?? {};
@@ -271422,10 +266799,10 @@ router22.post("/sacred-space/complete", async (req, res) => {
   });
   res.json({ resonance: result });
 });
-var relationshipOs_default = router22;
+var relationshipOs_default = router24;
 
 // src/routes/repoCodespace.ts
-var import_express48 = __toESM(require_express2(), 1);
+var import_express52 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_modelRouter();
@@ -271725,8 +267102,8 @@ async function fetchGithubArchiveFiles(ref, fetchImpl = fetch, limits = GITHUB_A
 
 // src/routes/repoCodespace.ts
 init_codespaceAgentPrompt();
-var router23 = (0, import_express48.Router)();
-router23.use(createRateLimit({ name: "repo-codespace", max: 100 }));
+var router25 = (0, import_express52.Router)();
+router25.use(createRateLimit({ name: "repo-codespace", max: 100 }));
 function requireUser9(req, res, next) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -271735,12 +267112,12 @@ function requireUser9(req, res, next) {
   }
   next();
 }
-router23.use(requireUser9);
+router25.use(requireUser9);
 var stewardOnly = requireSteward({
   code: "codespace_forbidden",
   message: "Repo Workspace is restricted to Protocol stewards."
 });
-router23.use((req, res, next) => {
+router25.use((req, res, next) => {
   if (req.method === "GET" && req.path === "/status" || req.path === "/terminal") return next();
   return stewardOnly(req, res, next);
 });
@@ -271882,7 +267259,7 @@ async function crawl(dir, base2 = "") {
   }
   return results;
 }
-router23.get("/status", async (_req, res) => {
+router25.get("/status", async (_req, res) => {
   const status = await probeRepoRoot();
   if (!status.available) {
     res.status(503).json(FILESYSTEM_UNAVAILABLE);
@@ -271890,7 +267267,7 @@ router23.get("/status", async (_req, res) => {
   }
   res.json({ available: true });
 });
-router23.get("/files", async (_req, res) => {
+router25.get("/files", async (_req, res) => {
   const status = await probeRepoRoot();
   if (!status.available) {
     res.status(503).json(FILESYSTEM_UNAVAILABLE);
@@ -271903,7 +267280,7 @@ router23.get("/files", async (_req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
-router23.post("/github-archive", async (req, res) => {
+router25.post("/github-archive", async (req, res) => {
   const parsed = validateGithubArchiveRef(req.body || {});
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -271925,7 +267302,7 @@ router23.post("/github-archive", async (req, res) => {
     });
   }
 });
-router23.post("/read-file", async (req, res) => {
+router25.post("/read-file", async (req, res) => {
   try {
     const { path: relPath } = req.body;
     if (!relPath) {
@@ -271939,7 +267316,7 @@ router23.post("/read-file", async (req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
-router23.post("/write-file", async (req, res) => {
+router25.post("/write-file", async (req, res) => {
   try {
     const { path: relPath, content } = req.body;
     if (!relPath) {
@@ -271954,7 +267331,7 @@ router23.post("/write-file", async (req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
-router23.post("/delete-file", async (req, res) => {
+router25.post("/delete-file", async (req, res) => {
   try {
     const { path: relPath } = req.body;
     if (!relPath) {
@@ -271968,7 +267345,7 @@ router23.post("/delete-file", async (req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
-router23.post("/terminal", async (req, res) => {
+router25.post("/terminal", async (req, res) => {
   try {
     if (isWorkerRuntime()) {
       res.status(503).json(FILESYSTEM_UNAVAILABLE);
@@ -272009,7 +267386,7 @@ router23.post("/terminal", async (req, res) => {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
-router23.post("/agent-step", async (req, res) => {
+router25.post("/agent-step", async (req, res) => {
   try {
     const { messages: messages3, character, files } = req.body;
     const rawMessages = Array.isArray(messages3) ? messages3 : [];
@@ -272142,10 +267519,10 @@ Rules:
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
-var repoCodespace_default = router23;
+var repoCodespace_default = router25;
 
 // src/routes/modelTutor.ts
-var import_express50 = __toESM(require_express2(), 1);
+var import_express54 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_logger3();
@@ -272325,9 +267702,9 @@ async function upsert(entityName, entityId, data) {
     })
   );
 }
-async function listLessons(limit4 = 200) {
+async function listLessons(limit5 = 200) {
   const rows = await withTransientDbRetry(
-    () => db.select({ data: userEntities.data }).from(userEntities).where(scope(MODEL_LESSON_ENTITY)).orderBy(desc(userEntities.createdAt), desc(userEntities.id)).limit(Math.min(Math.max(limit4, 1), MAX_STORED_LESSONS))
+    () => db.select({ data: userEntities.data }).from(userEntities).where(scope(MODEL_LESSON_ENTITY)).orderBy(desc(userEntities.createdAt), desc(userEntities.id)).limit(Math.min(Math.max(limit5, 1), MAX_STORED_LESSONS))
   );
   return rows.map((row) => row.data);
 }
@@ -272419,8 +267796,8 @@ async function writeModelTutorPrefs(userId, patch) {
 }
 
 // src/routes/modelTutor.ts
-var router24 = (0, import_express50.Router)();
-router24.use(createRateLimit({ name: "model-tutor", max: 120, windowMs: 6e4 }));
+var router26 = (0, import_express54.Router)();
+router26.use(createRateLimit({ name: "model-tutor", max: 120, windowMs: 6e4 }));
 var DRAFT_TIMEOUT_MS = 25e3;
 async function requireSteward3(req, res) {
   const { userId, sessionClaims } = getAuth(req);
@@ -272472,7 +267849,7 @@ function settingsOf(state2) {
     learn_from_opted_in: state2.learn_from_opted_in
   };
 }
-router24.get("/status", async (req, res) => {
+router26.get("/status", async (req, res) => {
   const { userId, sessionClaims } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -272508,7 +267885,7 @@ router24.get("/status", async (req, res) => {
     sendError(res, err, "Could not read the Model Tutor status.");
   }
 });
-router24.put("/settings", async (req, res) => {
+router26.put("/settings", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   const body = req.body ?? {};
   const patch = {};
@@ -272527,7 +267904,7 @@ router24.put("/settings", async (req, res) => {
     sendError(res, err, "Could not save those settings.");
   }
 });
-router24.put("/preferences", async (req, res) => {
+router26.put("/preferences", async (req, res) => {
   const userId = await requireSteward3(req, res);
   if (!userId) return;
   const enabled = req.body?.own_model_chat === true;
@@ -272570,7 +267947,7 @@ function modelShape(raw) {
   }
   return shape2;
 }
-router24.post("/uploads", async (req, res) => {
+router26.post("/uploads", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   const body = req.body ?? {};
   try {
@@ -272594,9 +267971,9 @@ async function pendingUpload(version3) {
   if (!upload2) throw new OwnModelError("That upload is gone \u2014 start it again.", 404, "upload_missing");
   return upload2;
 }
-router24.put(
+router26.put(
   "/uploads/:version/:kind/:idx",
-  import_express50.default.text({ type: "text/plain", limit: Math.ceil(BLOB_CHUNK_BYTES * 4 / 3) + 1024 }),
+  import_express54.default.text({ type: "text/plain", limit: Math.ceil(BLOB_CHUNK_BYTES * 4 / 3) + 1024 }),
   async (req, res) => {
     if (!await requireSteward3(req, res)) return;
     const version3 = Number(req.params.version);
@@ -272621,7 +267998,7 @@ router24.put(
     }
   }
 );
-router24.post("/uploads/:version/finish", async (req, res) => {
+router26.post("/uploads/:version/finish", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   const version3 = Number(req.params.version);
   try {
@@ -272651,7 +268028,7 @@ router24.post("/uploads/:version/finish", async (req, res) => {
     sendError(res, err, "Could not publish the model.");
   }
 });
-router24.delete("/uploads/:version", async (req, res) => {
+router26.delete("/uploads/:version", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   try {
     await discardUpload(Number(req.params.version));
@@ -272660,19 +268037,19 @@ router24.delete("/uploads/:version", async (req, res) => {
     sendError(res, err, "Could not cancel the upload.");
   }
 });
-router24.get("/lessons", async (req, res) => {
+router26.get("/lessons", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
-  const limit4 = Number(req.query.limit);
+  const limit5 = Number(req.query.limit);
   const source = req.query.source === "auto" || req.query.source === "manual" ? req.query.source : null;
   try {
-    let lessons = await listLessons(Number.isFinite(limit4) && limit4 > 0 ? limit4 : 200);
+    let lessons = await listLessons(Number.isFinite(limit5) && limit5 > 0 ? limit5 : 200);
     if (source) lessons = lessons.filter((l2) => (l2.source ?? "manual") === source);
     res.json({ lessons });
   } catch (err) {
     sendError(res, err, "Could not load lessons.");
   }
 });
-router24.post("/lessons", async (req, res) => {
+router26.post("/lessons", async (req, res) => {
   const userId = await requireSteward3(req, res);
   if (!userId) return;
   try {
@@ -272692,7 +268069,7 @@ router24.post("/lessons", async (req, res) => {
     sendError(res, err, "Could not save that lesson.");
   }
 });
-router24.post("/lessons/:id/retry", async (req, res) => {
+router26.post("/lessons/:id/retry", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   try {
     const lesson = await getLesson(String(req.params.id));
@@ -272714,7 +268091,7 @@ router24.post("/lessons/:id/retry", async (req, res) => {
     sendError(res, err, "Could not queue that lesson again.");
   }
 });
-router24.delete("/lessons/:id", async (req, res) => {
+router26.delete("/lessons/:id", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   const id = String(req.params.id);
   try {
@@ -272734,7 +268111,7 @@ router24.delete("/lessons/:id", async (req, res) => {
     sendError(res, err, "Could not delete that lesson.");
   }
 });
-router24.post("/lessons/draft", async (req, res) => {
+router26.post("/lessons/draft", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   const body = req.body ?? {};
   const clip5 = (value, max) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
@@ -272776,7 +268153,7 @@ router24.post("/lessons/draft", async (req, res) => {
     });
   }
 });
-router24.post("/sync", async (req, res) => {
+router26.post("/sync", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   try {
     if (!currentVersion(await readModelState())) {
@@ -272789,7 +268166,7 @@ router24.post("/sync", async (req, res) => {
     sendError(res, err, "Could not start relearning.");
   }
 });
-router24.post("/learn-now", async (req, res) => {
+router26.post("/learn-now", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   if (!trainerDispatchConfigured()) {
     res.status(409).json({
@@ -272804,7 +268181,7 @@ router24.post("/learn-now", async (req, res) => {
     ...started ? {} : { error: "The trainer was just started \u2014 give it a minute." }
   });
 });
-router24.get("/advice", async (req, res) => {
+router26.get("/advice", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   try {
     res.json({ advice: await listAdvice() });
@@ -272812,7 +268189,7 @@ router24.get("/advice", async (req, res) => {
     sendError(res, err, "Could not load advice.");
   }
 });
-router24.post("/advice", async (req, res) => {
+router26.post("/advice", async (req, res) => {
   const userId = await requireSteward3(req, res);
   if (!userId) return;
   try {
@@ -272822,7 +268199,7 @@ router24.post("/advice", async (req, res) => {
     sendError(res, err, "Could not save that advice.");
   }
 });
-router24.delete("/advice/:id", async (req, res) => {
+router26.delete("/advice/:id", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   try {
     const deleted = await deleteAdvice(String(req.params.id));
@@ -272831,7 +268208,7 @@ router24.delete("/advice/:id", async (req, res) => {
     sendError(res, err, "Could not delete that advice.");
   }
 });
-router24.get("/export", async (req, res) => {
+router26.get("/export", async (req, res) => {
   if (!await requireSteward3(req, res)) return;
   const format = req.query.format === "dpo" ? "dpo" : "sft";
   try {
@@ -272846,10 +268223,10 @@ router24.get("/export", async (req, res) => {
     sendError(res, err, "Could not export lessons.");
   }
 });
-var modelTutor_default = router24;
+var modelTutor_default = router26;
 
 // src/routes/ownModel.ts
-var import_express52 = __toESM(require_express2(), 1);
+var import_express56 = __toESM(require_express2(), 1);
 init_dist2();
 init_drizzle_orm();
 init_src2();
@@ -272860,7 +268237,7 @@ init_llmFailover();
 init_chatTimeouts();
 init_localLlmSlot();
 init_visibleAssistantReply();
-var router25 = (0, import_express52.Router)();
+var router27 = (0, import_express56.Router)();
 var MAX_PENDING_AUTO_LESSONS = 200;
 var TEACHER_TIMEOUT_MS = 25e3;
 async function readProfile(userId) {
@@ -272894,7 +268271,7 @@ function publicConfig(state2) {
     }
   };
 }
-router25.get("/config", createRateLimit({ name: "own-model-config", max: 60 }), async (req, res) => {
+router27.get("/config", createRateLimit({ name: "own-model-config", max: 60 }), async (req, res) => {
   try {
     const who = await caller(req, res);
     if (!who) return;
@@ -272914,7 +268291,7 @@ router25.get("/config", createRateLimit({ name: "own-model-config", max: 60 }), 
     res.status(500).json({ error: "Could not read the model settings." });
   }
 });
-router25.get(
+router27.get(
   "/v/:version/inference/:idx",
   createRateLimit({ name: "own-model-weights", max: 240 }),
   async (req, res) => {
@@ -272950,7 +268327,7 @@ router25.get(
     }
   }
 );
-router25.put("/consent", createRateLimit({ name: "own-model-consent", max: 20 }), async (req, res) => {
+router27.put("/consent", createRateLimit({ name: "own-model-consent", max: 20 }), async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -272968,7 +268345,7 @@ router25.put("/consent", createRateLimit({ name: "own-model-consent", max: 20 })
 function skipped(res, reason) {
   res.json({ queued: false, reason });
 }
-router25.post(
+router27.post(
   "/auto-lesson",
   createRateLimit({ name: "own-model-auto-lesson", max: 12 }),
   async (req, res) => {
@@ -273051,10 +268428,10 @@ router25.post(
     }
   }
 );
-var ownModel_default = router25;
+var ownModel_default = router27;
 
 // src/routes/photo.ts
-var import_express54 = __toESM(require_express2(), 1);
+var import_express58 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_meter();
@@ -273062,8 +268439,8 @@ init_generatePhoto();
 init_photoStore();
 init_photoStorage();
 init_imageUploads();
-var router26 = (0, import_express54.Router)();
-router26.use("/photo", rateLimit);
+var router28 = (0, import_express58.Router)();
+router28.use("/photo", rateLimit);
 function requireUser10(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -273087,7 +268464,7 @@ function requestOrigin(req) {
   const proto = req.headers["x-forwarded-proto"] || req.protocol || "https";
   return `${proto.split(",")[0]}://${req.get("host")}`;
 }
-router26.get("/photo/identity/:characterId", async (req, res) => {
+router28.get("/photo/identity/:characterId", async (req, res) => {
   const userId = requireUser10(req, res);
   if (!userId) return;
   try {
@@ -273096,7 +268473,7 @@ router26.get("/photo/identity/:characterId", async (req, res) => {
     sendError2(res, err);
   }
 });
-router26.put("/photo/identity/:characterId", async (req, res) => {
+router28.put("/photo/identity/:characterId", async (req, res) => {
   const userId = requireUser10(req, res);
   if (!userId) return;
   const body = req.body || {};
@@ -273114,7 +268491,7 @@ router26.put("/photo/identity/:characterId", async (req, res) => {
     sendError2(res, err);
   }
 });
-router26.post("/photo/identity/:characterId/references", async (req, res) => {
+router28.post("/photo/identity/:characterId/references", async (req, res) => {
   const userId = requireUser10(req, res);
   if (!userId) return;
   try {
@@ -273140,7 +268517,7 @@ router26.post("/photo/identity/:characterId/references", async (req, res) => {
     sendError2(res, err);
   }
 });
-router26.post("/photo/generate", async (req, res) => {
+router28.post("/photo/generate", async (req, res) => {
   const userId = requireUser10(req, res);
   if (!userId) return;
   const body = req.body || {};
@@ -273206,7 +268583,7 @@ router26.post("/photo/generate", async (req, res) => {
     res.end();
   }
 });
-router26.get("/photo/images", async (req, res) => {
+router28.get("/photo/images", async (req, res) => {
   const userId = requireUser10(req, res);
   if (!userId) return;
   try {
@@ -273235,7 +268612,7 @@ router26.get("/photo/images", async (req, res) => {
     sendError2(res, err);
   }
 });
-router26.get("/photo/images/:id/file", async (req, res) => {
+router28.get("/photo/images/:id/file", async (req, res) => {
   const id = String(req.params.id || "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
     res.status(404).end();
@@ -273255,16 +268632,16 @@ router26.get("/photo/images/:id/file", async (req, res) => {
     sendError2(res, err);
   }
 });
-var photo_default = router26;
+var photo_default = router28;
 
 // src/routes/memoryCore.ts
-var import_express56 = __toESM(require_express2(), 1);
+var import_express60 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_memoryCore();
 init_characterOwnedBy();
-var router27 = (0, import_express56.Router)();
-router27.use(rateLimit);
+var router29 = (0, import_express60.Router)();
+router29.use(rateLimit);
 var CLIENT_EVENT_TYPES = /* @__PURE__ */ new Set(["note", "milestone", "decision", "emotional_beat"]);
 function requireUser11(req, res) {
   const { userId } = getAuth(req);
@@ -273282,7 +268659,7 @@ function fail(res, err) {
   const e4 = err;
   res.status(500).json({ error: e4?.message || "Memory core request failed.", code: e4?.code || "server_error" });
 }
-router27.get("/:characterId/health", async (req, res) => {
+router29.get("/:characterId/health", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   const userId = requireUser11(req, res);
   if (!userId) return;
@@ -273296,7 +268673,7 @@ router27.get("/:characterId/health", async (req, res) => {
     fail(res, err);
   }
 });
-router27.get("/:characterId/recalls", async (req, res) => {
+router29.get("/:characterId/recalls", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const userId = requireUser11(req, res);
   if (!userId) return;
@@ -273336,7 +268713,7 @@ router27.get("/:characterId/recalls", async (req, res) => {
     res.status(500).json({ error: "Recall ledger request failed.", code: "server_error" });
   }
 });
-router27.post("/:characterId/bootstrap", async (req, res) => {
+router29.post("/:characterId/bootstrap", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   const userId = requireUser11(req, res);
   if (!userId) return;
@@ -273359,7 +268736,7 @@ router27.post("/:characterId/bootstrap", async (req, res) => {
     fail(res, err);
   }
 });
-router27.post("/:characterId/events", async (req, res) => {
+router29.post("/:characterId/events", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const b3 = req.body || {};
@@ -273387,7 +268764,7 @@ router27.post("/:characterId/events", async (req, res) => {
     fail(res, err);
   }
 });
-router27.post("/:characterId/identity", async (req, res) => {
+router29.post("/:characterId/identity", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const b3 = req.body || {};
@@ -273413,7 +268790,7 @@ router27.post("/:characterId/identity", async (req, res) => {
     fail(res, err);
   }
 });
-router27.post("/:characterId/retract", async (req, res) => {
+router29.post("/:characterId/retract", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const eventId = String(req.body?.event_id || "");
@@ -273434,7 +268811,7 @@ async function ownedCharacter(req, res, userId, id) {
   res.status(404).json({ error: "Companion not found", code: "companion_not_found" });
   return false;
 }
-router27.post("/:characterId/sacred-space", async (req, res) => {
+router29.post("/:characterId/sacred-space", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId || "");
@@ -273462,7 +268839,7 @@ router27.post("/:characterId/sacred-space", async (req, res) => {
     fail(res, err);
   }
 });
-router27.get("/:characterId/sacred-space", async (req, res) => {
+router29.get("/:characterId/sacred-space", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   const userId = requireUser11(req, res);
   if (!userId) return;
@@ -273474,7 +268851,7 @@ router27.get("/:characterId/sacred-space", async (req, res) => {
     fail(res, err);
   }
 });
-router27.post("/:characterId/sacred-space/:eventId/share", async (req, res) => {
+router29.post("/:characterId/sacred-space/:eventId/share", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const fromCharacterId = String(req.params.characterId || "");
@@ -273493,7 +268870,7 @@ router27.post("/:characterId/sacred-space/:eventId/share", async (req, res) => {
     fail(res, err);
   }
 });
-router27.post("/:characterId/sacred-space/:eventId/unshare", async (req, res) => {
+router29.post("/:characterId/sacred-space/:eventId/unshare", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId || "");
@@ -273510,7 +268887,7 @@ router27.post("/:characterId/sacred-space/:eventId/unshare", async (req, res) =>
     fail(res, err);
   }
 });
-router27.post("/:characterId/sacred-space/:eventId/forget", async (req, res) => {
+router29.post("/:characterId/sacred-space/:eventId/forget", async (req, res) => {
   const userId = requireUser11(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId || "");
@@ -273526,10 +268903,10 @@ router27.post("/:characterId/sacred-space/:eventId/forget", async (req, res) => 
     fail(res, err);
   }
 });
-var memoryCore_default = router27;
+var memoryCore_default = router29;
 
 // src/routes/journeyMemory.ts
-var import_express58 = __toESM(require_express2(), 1);
+var import_express62 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 
@@ -273775,12 +269152,12 @@ async function insertJourneyEvents(userId, body, env2 = process.env) {
   const existing = await existingDedupeKeys(userId, valid.map((r3) => r3.dedupeKey));
   const duplicates = valid.filter((r3) => existing.has(r3.dedupeKey));
   const toInsert = valid.filter((r3) => !existing.has(r3.dedupeKey));
-  const limit4 = journeyDailyLimit(env2);
+  const limit5 = journeyDailyLimit(env2);
   const used = await usedTodayByCharacter(userId, [...new Set(toInsert.map((r3) => r3.characterId))]);
   const pending = /* @__PURE__ */ new Map();
   for (const row of toInsert) pending.set(row.characterId, (pending.get(row.characterId) || 0) + 1);
   for (const [characterId, n2] of pending) {
-    if ((used.get(characterId) || 0) + n2 > limit4) {
+    if ((used.get(characterId) || 0) + n2 > limit5) {
       return {
         ok: false,
         status: 429,
@@ -273789,7 +269166,7 @@ async function insertJourneyEvents(userId, body, env2 = process.env) {
           code: "rate_limited",
           retry_after: secondsUntilUtcMidnight(),
           character_id: characterId,
-          limit: limit4
+          limit: limit5
         }
       };
     }
@@ -273829,7 +269206,7 @@ function topicTokens(text7) {
   const found = text7.toLowerCase().match(/[a-z][a-z0-9-]{2,}/g) || [];
   return found.filter((w2) => !STOP_WORDS2.has(w2) && !isMockId(w2));
 }
-async function recentMemories(userId, characterId, limit4 = 8) {
+async function recentMemories(userId, characterId, limit5 = 8) {
   try {
     const { rows } = await getPool().query(
       `SELECT content, event_type, occurred_at, payload
@@ -273838,7 +269215,7 @@ async function recentMemories(userId, characterId, limit4 = 8) {
           AND event_type NOT IN ('recall', 'retraction', 'memory_corrupted', 'memory_restored')
         ORDER BY occurred_at DESC
         LIMIT $3`,
-      [userId, characterId, limit4]
+      [userId, characterId, limit5]
     );
     return rows.map((r3) => ({
       content: r3.content,
@@ -273851,14 +269228,14 @@ async function recentMemories(userId, characterId, limit4 = 8) {
     throw err;
   }
 }
-async function recentChatTexts(userId, characterId, limit4 = 20) {
+async function recentChatTexts(userId, characterId, limit5 = 20) {
   try {
     const { rows } = await getPool().query(
       `SELECT content FROM chat_messages
         WHERE user_id = $1 AND character_id = $2 AND role = 'user'
         ORDER BY created_at DESC
         LIMIT $3`,
-      [userId, characterId, limit4]
+      [userId, characterId, limit5]
     );
     return rows.map((r3) => r3.content);
   } catch (err) {
@@ -273911,8 +269288,8 @@ async function loadJourneyInterests(userId, characterId) {
 }
 
 // src/routes/journeyMemory.ts
-var router28 = (0, import_express58.Router)();
-router28.use(rateLimit);
+var router30 = (0, import_express62.Router)();
+router30.use(rateLimit);
 function requireUser12(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -273921,7 +269298,7 @@ function requireUser12(req, res) {
   }
   return userId;
 }
-router28.post("/journey-events", async (req, res) => {
+router30.post("/journey-events", async (req, res) => {
   const userId = requireUser12(req, res);
   if (!userId) return;
   try {
@@ -273941,7 +269318,7 @@ router28.post("/journey-events", async (req, res) => {
     res.status(500).json({ error: "Journey events failed" });
   }
 });
-router28.get("/journey-interests", async (req, res) => {
+router30.get("/journey-interests", async (req, res) => {
   const userId = requireUser12(req, res);
   if (!userId) return;
   try {
@@ -273957,10 +269334,10 @@ router28.get("/journey-interests", async (req, res) => {
     res.status(500).json({ error: "Journey interests failed" });
   }
 });
-var journeyMemory_default = router28;
+var journeyMemory_default = router30;
 
 // src/routes/vessel.ts
-var import_express60 = __toESM(require_express2(), 1);
+var import_express64 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_vesselStore();
@@ -273968,8 +269345,8 @@ init_photoStorage();
 init_imageUploads();
 init_modelInspect();
 init_modelStorage();
-var router29 = (0, import_express60.Router)();
-router29.use(rateLimit);
+var router31 = (0, import_express64.Router)();
+router31.use(rateLimit);
 function requireUser13(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -273986,7 +269363,7 @@ function fail2(res, err) {
   }
   res.status(e4?.status && e4.status < 600 ? e4.status : 500).json({ error: e4?.message || "Vessel request failed.", code: e4?.code });
 }
-router29.get("/:characterId", async (req, res) => {
+router31.get("/:characterId", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   try {
@@ -273996,7 +269373,7 @@ router29.get("/:characterId", async (req, res) => {
     fail2(res, err);
   }
 });
-router29.put("/:characterId", async (req, res) => {
+router31.put("/:characterId", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   const b3 = req.body || {};
@@ -274015,7 +269392,7 @@ router29.put("/:characterId", async (req, res) => {
     fail2(res, err);
   }
 });
-router29.post("/:characterId/snapshot", async (req, res) => {
+router31.post("/:characterId/snapshot", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   try {
@@ -274042,7 +269419,7 @@ router29.post("/:characterId/snapshot", async (req, res) => {
     fail2(res, err);
   }
 });
-router29.get("/:characterId/snapshot", async (req, res) => {
+router31.get("/:characterId/snapshot", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   try {
@@ -274062,7 +269439,7 @@ function parseDeclaredExt(body) {
   if (typeof body.ext === "string") return extFromFilename(`.${body.ext.replace(/^\./, "")}`);
   return null;
 }
-router29.post("/:characterId/model/sign", async (req, res) => {
+router31.post("/:characterId/model/sign", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId);
@@ -274121,7 +269498,7 @@ async function inspectUploadedModel(path6, ext, declaredSize) {
     requireVrm: ext === "vrm"
   });
 }
-router29.post("/:characterId/model/complete", async (req, res) => {
+router31.post("/:characterId/model/complete", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId);
@@ -274172,7 +269549,7 @@ router29.post("/:characterId/model/complete", async (req, res) => {
     fail2(res, err);
   }
 });
-router29.get("/:characterId/model", async (req, res) => {
+router31.get("/:characterId/model", async (req, res) => {
   const userId = requireUser13(req, res);
   if (!userId) return;
   const characterId = String(req.params.characterId);
@@ -274192,10 +269569,10 @@ router29.get("/:characterId/model", async (req, res) => {
     fail2(res, err);
   }
 });
-var vessel_default = router29;
+var vessel_default = router31;
 
 // src/routes/resonance.ts
-var import_express62 = __toESM(require_express2(), 1);
+var import_express66 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 
@@ -274302,8 +269679,8 @@ async function logEncounter(userId, b3) {
 }
 
 // src/routes/resonance.ts
-var router30 = (0, import_express62.Router)();
-router30.use(rateLimit);
+var router32 = (0, import_express66.Router)();
+router32.use(rateLimit);
 function uid2(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -274324,7 +269701,7 @@ function fail3(res, err) {
   }
   res.status(e4?.status && e4.status < 600 ? e4.status : 500).json({ error: e4?.message || "Resonance request failed." });
 }
-router30.get("/nodes", async (req, res) => {
+router32.get("/nodes", async (req, res) => {
   const userId = uid2(req, res);
   if (!userId) return;
   try {
@@ -274334,7 +269711,7 @@ router30.get("/nodes", async (req, res) => {
     fail3(res, err);
   }
 });
-router30.post("/nodes/sync", async (req, res) => {
+router32.post("/nodes/sync", async (req, res) => {
   const userId = uid2(req, res);
   if (!userId) return;
   try {
@@ -274344,7 +269721,7 @@ router30.post("/nodes/sync", async (req, res) => {
     fail3(res, err);
   }
 });
-router30.post("/nodes", async (req, res) => {
+router32.post("/nodes", async (req, res) => {
   const userId = uid2(req, res);
   if (!userId) return;
   try {
@@ -274353,7 +269730,7 @@ router30.post("/nodes", async (req, res) => {
     fail3(res, err);
   }
 });
-router30.post("/nodes/:id/retire", async (req, res) => {
+router32.post("/nodes/:id/retire", async (req, res) => {
   const userId = uid2(req, res);
   if (!userId) return;
   try {
@@ -274362,7 +269739,7 @@ router30.post("/nodes/:id/retire", async (req, res) => {
     fail3(res, err);
   }
 });
-router30.post("/encounters", async (req, res) => {
+router32.post("/encounters", async (req, res) => {
   const userId = uid2(req, res);
   if (!userId) return;
   try {
@@ -274371,10 +269748,10 @@ router30.post("/encounters", async (req, res) => {
     fail3(res, err);
   }
 });
-var resonance_default = router30;
+var resonance_default = router32;
 
 // src/routes/voice.ts
-var import_express64 = __toESM(require_express2(), 1);
+var import_express68 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_meter();
@@ -274479,8 +269856,8 @@ async function buildVoiceSession(args) {
 
 // src/routes/voice.ts
 init_memoryCore();
-var router31 = (0, import_express64.Router)();
-router31.use(rateLimit);
+var router33 = (0, import_express68.Router)();
+router33.use(rateLimit);
 var tokenLimit = createRateLimit({ windowMs: 6e4, max: 12, name: "voice-token" });
 var MAX_CLONE_BYTES = 15 * 1024 * 1024;
 var AUDIO_TYPES2 = /* @__PURE__ */ new Set(["audio/wav", "audio/x-wav", "audio/wave", "audio/mpeg", "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/webm", "audio/ogg", "audio/flac", "audio/aac"]);
@@ -274516,10 +269893,10 @@ function fail4(res, err) {
   }
   res.status(e4?.status && e4.status < 600 ? e4.status : 500).json({ error: e4?.message || "Voice request failed." });
 }
-router31.get("/status", (_req, res) => {
+router33.get("/status", (_req, res) => {
   res.json({ enabled: isVoiceAgentEnabled(), model: voiceModel() });
 });
-router31.get("/voices", async (req, res) => {
+router33.get("/voices", async (req, res) => {
   if (!uid3(req, res) || !requireEnabled(res)) return;
   try {
     res.setHeader("Cache-Control", "private, max-age=3600");
@@ -274528,7 +269905,7 @@ router31.get("/voices", async (req, res) => {
     fail4(res, err);
   }
 });
-router31.get("/:characterId", async (req, res) => {
+router33.get("/:characterId", async (req, res) => {
   const userId = uid3(req, res);
   if (!userId) return;
   try {
@@ -274537,7 +269914,7 @@ router31.get("/:characterId", async (req, res) => {
     fail4(res, err);
   }
 });
-router31.put("/:characterId", async (req, res) => {
+router33.put("/:characterId", async (req, res) => {
   const userId = uid3(req, res);
   if (!userId || !requireEnabled(res)) return;
   const b3 = req.body || {};
@@ -274585,7 +269962,7 @@ router31.put("/:characterId", async (req, res) => {
     fail4(res, err);
   }
 });
-router31.post("/:characterId/clone", async (req, res) => {
+router33.post("/:characterId/clone", async (req, res) => {
   const userId = uid3(req, res);
   if (!userId || !requireEnabled(res)) return;
   const b3 = req.body || {};
@@ -274643,7 +270020,7 @@ router31.post("/:characterId/clone", async (req, res) => {
     fail4(res, err);
   }
 });
-router31.post("/:characterId/session", tokenLimit, async (req, res) => {
+router33.post("/:characterId/session", tokenLimit, async (req, res) => {
   const userId = uid3(req, res);
   if (!userId || !requireEnabled(res)) return;
   const characterId = String(req.params.characterId);
@@ -274666,7 +270043,7 @@ router31.post("/:characterId/session", tokenLimit, async (req, res) => {
         userId,
         characterId,
         character,
-        voiceId: voice?.voice_id || DEFAULT_VOICE_ID2,
+        voiceId: voice?.voice_id || DEFAULT_VOICE_ID,
         settings: voice?.settings,
         sessionId: typeof req.body?.session_id === "string" ? req.body.session_id : null,
         shareMemory
@@ -274687,7 +270064,7 @@ router31.post("/:characterId/session", tokenLimit, async (req, res) => {
     fail4(res, err);
   }
 });
-router31.post("/:characterId/turns", async (req, res) => {
+router33.post("/:characterId/turns", async (req, res) => {
   const userId = uid3(req, res);
   if (!userId) return;
   const b3 = req.body || {};
@@ -274715,10 +270092,10 @@ router31.post("/:characterId/turns", async (req, res) => {
     fail4(res, err);
   }
 });
-var voice_default = router31;
+var voice_default = router33;
 
 // src/routes/voiceLocal.ts
-var import_express66 = __toESM(require_express2(), 1);
+var import_express70 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_userRateLimit();
@@ -274935,7 +270312,7 @@ async function releaseVoiceSlot(id) {
 }
 
 // src/routes/voiceLocal.ts
-var router32 = (0, import_express66.Router)();
+var router34 = (0, import_express70.Router)();
 var speakLimit = createRateLimit({ windowMs: 6e4, max: 60, name: "voice-local-speak" });
 var sttLimit = createRateLimit({ windowMs: 6e4, max: 20, name: "voice-local-stt" });
 var AUDIO_FRAME_BYTES = TTS_SAMPLE_RATE / 4 * 2;
@@ -274973,13 +270350,13 @@ function wordsKey(userId, utteranceId) {
 function pruneUtterances(now = Date.now()) {
   for (const [k2, v2] of utteranceWords) if (now - v2.at > UTTERANCE_TTL_MS) utteranceWords.delete(k2);
 }
-router32.get("/local/status", rateLimit, async (req, res) => {
+router34.get("/local/status", rateLimit, async (req, res) => {
   if (!uid4(req, res)) return;
   const busyNow = activeStreams.size > 0;
   res.setHeader("Cache-Control", "no-store");
   res.json(await localVoiceStatus({ busyNow, fresh: req.query.fresh === "1" }));
 });
-router32.get("/local/voices", rateLimit, async (req, res) => {
+router34.get("/local/voices", rateLimit, async (req, res) => {
   if (!uid4(req, res)) return;
   try {
     res.setHeader("Cache-Control", "private, max-age=600");
@@ -274992,7 +270369,7 @@ router32.get("/local/voices", rateLimit, async (req, res) => {
 function countWords(text7) {
   return (text7.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 }
-router32.post("/:characterId/speak", rateLimit, speakLimit, userRateLimit("voice"), async (req, res) => {
+router34.post("/:characterId/speak", rateLimit, speakLimit, userRateLimit("voice"), async (req, res) => {
   const userId = uid4(req, res);
   if (!userId) return;
   const b3 = req.body || {};
@@ -275110,8 +270487,8 @@ data: ${JSON.stringify(data)}
       const ipaForChunk = words3.map((w2) => ipaWords && /[\p{L}\p{N}]/u.test(w2.word) ? ipaWords[ipaCursor++] ?? null : null);
       const cues = wordsToVisemeCues(words3, ipaForChunk, lastCueEnd);
       const lastEnd = cues.length ? cues[cues.length - 1].endMs : Math.max(lastCueEnd, Math.round(chunkStart));
-      const tail = tailSilence(lastEnd, chunkEnd);
-      if (tail) cues.push(tail);
+      const tail2 = tailSilence(lastEnd, chunkEnd);
+      if (tail2) cues.push(tail2);
       if (cues.length) lastCueEnd = cues[cues.length - 1].endMs;
       if (cues.length) {
         send("visemes", {
@@ -275159,7 +270536,7 @@ data: ${JSON.stringify(data)}
     if (!finished && !res.writableEnded) res.end();
   }
 });
-router32.post("/:characterId/speak/:streamId/stop", rateLimit, async (req, res) => {
+router34.post("/:characterId/speak/:streamId/stop", rateLimit, async (req, res) => {
   const userId = uid4(req, res);
   if (!userId) return;
   if (!await ownedCharacter2(req, res, userId)) return;
@@ -275191,7 +270568,7 @@ router32.post("/:characterId/speak/:streamId/stop", rateLimit, async (req, res) 
     cancelled: { tts: true }
   });
 });
-var rawAudio = import_express66.default.raw({
+var rawAudio = import_express70.default.raw({
   type: ["audio/*", "application/octet-stream"],
   limit: STT_MAX_BODY_BYTES
 });
@@ -275268,7 +270645,7 @@ function parsePushToTalkAudio(contentType, bytes) {
   }
   return bad2("Send audio/pcm;rate=16000 or a 16 kHz mono PCM16 WAV.");
 }
-router32.post("/:characterId/transcribe", rateLimit, sttLimit, userRateLimit("voice"), readRaw, async (req, res) => {
+router34.post("/:characterId/transcribe", rateLimit, sttLimit, userRateLimit("voice"), readRaw, async (req, res) => {
   const userId = uid4(req, res);
   if (!userId) return;
   if (!await ownedCharacter2(req, res, userId)) return;
@@ -275303,10 +270680,10 @@ router32.post("/:characterId/transcribe", rateLimit, sttLimit, userRateLimit("vo
     res.status(502).json({ error: "Transcription failed.", code: "voice_stt_failed", cloudFallback: false });
   }
 });
-var voiceLocal_default = router32;
+var voiceLocal_default = router34;
 
 // src/routes/sim.ts
-var import_express68 = __toESM(require_express2(), 1);
+var import_express72 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 
@@ -275500,8 +270877,8 @@ async function appendSimActions(userId, id, body) {
 }
 
 // src/routes/sim.ts
-var router33 = (0, import_express68.Router)();
-router33.use(rateLimit);
+var router35 = (0, import_express72.Router)();
+router35.use(rateLimit);
 function uid5(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -275522,7 +270899,7 @@ function fail5(res, err) {
   }
   res.status(500).json({ error: e4?.message || "Sim request failed." });
 }
-router33.post("/sessions", async (req, res) => {
+router35.post("/sessions", async (req, res) => {
   const userId = uid5(req, res);
   if (!userId) return;
   try {
@@ -275531,7 +270908,7 @@ router33.post("/sessions", async (req, res) => {
     fail5(res, err);
   }
 });
-router33.get("/sessions/:id", async (req, res) => {
+router35.get("/sessions/:id", async (req, res) => {
   const userId = uid5(req, res);
   if (!userId) return;
   try {
@@ -275540,7 +270917,7 @@ router33.get("/sessions/:id", async (req, res) => {
     fail5(res, err);
   }
 });
-router33.post("/sessions/:id/actions", async (req, res) => {
+router35.post("/sessions/:id/actions", async (req, res) => {
   const userId = uid5(req, res);
   if (!userId) return;
   try {
@@ -275549,10 +270926,10 @@ router33.post("/sessions/:id/actions", async (req, res) => {
     fail5(res, err);
   }
 });
-var sim_default = router33;
+var sim_default = router35;
 
 // src/routes/deepnet.ts
-var import_express70 = __toESM(require_express2(), 1);
+var import_express74 = __toESM(require_express2(), 1);
 init_dist2();
 
 // ../../lib/deepnet-core/src/names.ts
@@ -275969,19 +271346,19 @@ function createDeepnetRouter(deps = {}) {
   const bond = deps.bondScore ?? serverBondScore;
   const limiter = deps.rateLimit ?? rateLimit;
   const now = deps.now ?? (() => (/* @__PURE__ */ new Date()).toISOString());
-  const router44 = (0, import_express70.Router)();
+  const router48 = (0, import_express74.Router)();
   const deny2 = (req, res, userId, characterId, reason, status) => {
     log.record({ userId, characterId, action: "denied", reason, route: `${req.method} ${req.path}`, at: now() });
     res.status(status).json({ error: status === 401 ? "Unauthorized" : "Not available", code: status === 401 ? "signed_out" : "not_available" });
   };
-  router44.use((req, res, next) => {
+  router48.use((req, res, next) => {
     if (!deepnetEnabled(env2())) {
       res.status(404).json({ error: "Not found" });
       return;
     }
     next();
   });
-  router44.use((req, res, next) => {
+  router48.use((req, res, next) => {
     const { userId } = getAuth(req);
     const access2 = decideDeepnetAccess(userId, env2());
     if (!access2.allowed) {
@@ -275991,12 +271368,12 @@ function createDeepnetRouter(deps = {}) {
     res.locals.deepnetUserId = userId;
     next();
   });
-  router44.use((req, res, next) => limiter(req, res, next));
-  router44.get("/status", (_req, res) => {
+  router48.use((req, res, next) => limiter(req, res, next));
+  router48.get("/status", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({ enabled: true, allowed: true, display_name: DEEPNET_DISPLAY_NAME });
   });
-  async function ownedCharacter3(req, res, raw) {
+  async function ownedCharacter4(req, res, raw) {
     const userId = String(res.locals.deepnetUserId);
     const characterId = typeof raw === "string" ? raw.trim() : "";
     if (!ID_RE3.test(characterId)) {
@@ -276028,16 +271405,16 @@ function createDeepnetRouter(deps = {}) {
       return "distant";
     }
   }
-  router44.get("/map", async (req, res) => {
-    const who = await ownedCharacter3(req, res, req.query.character_id);
+  router48.get("/map", async (req, res) => {
+    const who = await ownedCharacter4(req, res, req.query.character_id);
     if (!who) return;
     const quests = {};
     for (const def of Object.values(QUESTS)) quests[def.id] = await loadState(who.userId, who.characterId, def);
     res.setHeader("Cache-Control", "no-store");
     res.json(buildMap(DEEPNET_MAP_SPEC, quests));
   });
-  router44.post("/enter", async (req, res) => {
-    const who = await ownedCharacter3(req, res, req.body?.character_id);
+  router48.post("/enter", async (req, res) => {
+    const who = await ownedCharacter4(req, res, req.body?.character_id);
     if (!who) return;
     const nodeId = typeof req.body?.node_id === "string" ? req.body.node_id : "";
     const quests = {};
@@ -276054,8 +271431,8 @@ function createDeepnetRouter(deps = {}) {
     log.record({ userId: who.userId, characterId: who.characterId, action: "enter", reason: "ok", nodeId, route: "POST /enter", at: now() });
     res.json({ node: node2, quest_id: node2.id === GREY_CORRIDOR.nodeId ? GREY_CORRIDOR.questId : null });
   });
-  router44.get("/quest", async (req, res) => {
-    const who = await ownedCharacter3(req, res, req.query.character_id);
+  router48.get("/quest", async (req, res) => {
+    const who = await ownedCharacter4(req, res, req.query.character_id);
     if (!who) return;
     const def = QUESTS[String(req.query.quest_id ?? "")];
     if (!def) {
@@ -276066,9 +271443,9 @@ function createDeepnetRouter(deps = {}) {
     res.setHeader("Cache-Control", "no-store");
     res.json(questView(def, state2, tier));
   });
-  router44.post("/quest/events", async (req, res) => {
+  router48.post("/quest/events", async (req, res) => {
     const body = req.body ?? {};
-    const who = await ownedCharacter3(req, res, body.character_id);
+    const who = await ownedCharacter4(req, res, body.character_id);
     if (!who) return;
     const def = QUESTS[String(body.quest_id ?? "")];
     if (!def) {
@@ -276099,12 +271476,12 @@ function createDeepnetRouter(deps = {}) {
     }
     res.status(201).json(questView(def, applyQuestEvent(state2, out.event), tier));
   });
-  return router44;
+  return router48;
 }
 var deepnet_default = createDeepnetRouter();
 
 // src/routes/replyRatings.ts
-var import_express72 = __toESM(require_express2(), 1);
+var import_express76 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_logger3();
@@ -276172,14 +271549,14 @@ async function appendRating(userId, input2) {
   );
   return rows[0];
 }
-async function latestRatings(userId, limit4 = 2e3) {
+async function latestRatings(userId, limit5 = 2e3) {
   const { rows } = await getPool().query(
     `SELECT id, user_id, session_id, message_id, turn_id, character_id, character_name, rating, reply, better_reply, context, created_at
        FROM reply_ratings_latest
       WHERE ($1::text IS NULL OR user_id = $1) AND rating <> 0
       ORDER BY created_at ASC
       LIMIT $2`,
-    [userId, limit4]
+    [userId, limit5]
   );
   return rows;
 }
@@ -276261,8 +271638,8 @@ function pairsToTutorDpoJsonl(pairs) {
 }
 
 // src/routes/replyRatings.ts
-var router34 = (0, import_express72.Router)();
-router34.use(createRateLimit({ name: "reply-ratings", max: 120, windowMs: 6e4 }));
+var router36 = (0, import_express76.Router)();
+router36.use(createRateLimit({ name: "reply-ratings", max: 120, windowMs: 6e4 }));
 function uid6(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
@@ -276284,7 +271661,7 @@ function fail6(res, err, fallback) {
   logger2.warn({ err }, fallback);
   res.status(500).json({ error: fallback });
 }
-router34.post("/", async (req, res) => {
+router36.post("/", async (req, res) => {
   const userId = uid6(req, res);
   if (!userId) return;
   try {
@@ -276294,7 +271671,7 @@ router34.post("/", async (req, res) => {
     fail6(res, err, "Could not save that rating.");
   }
 });
-router34.get("/export", async (req, res) => {
+router36.get("/export", async (req, res) => {
   const userId = uid6(req, res);
   if (!userId) return;
   try {
@@ -276309,10 +271686,10 @@ router34.get("/export", async (req, res) => {
     fail6(res, err, "Could not export ratings.");
   }
 });
-var replyRatings_default = router34;
+var replyRatings_default = router36;
 
 // src/routes/billing.ts
-var import_express74 = __toESM(require_express2(), 1);
+var import_express78 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_logger3();
@@ -276345,9 +271722,9 @@ function checkoutParams(input2) {
   };
 }
 function createBillingRouter(deps = { stripe: getStripe, balances: entitlementBalances }) {
-  const router44 = (0, import_express74.Router)();
-  router44.use(createRateLimit({ name: "billing", max: 30, windowMs: 6e4 }));
-  router44.get("/status", async (req, res) => {
+  const router48 = (0, import_express78.Router)();
+  router48.use(createRateLimit({ name: "billing", max: 30, windowMs: 6e4 }));
+  router48.get("/status", async (req, res) => {
     const cfg = billingConfig();
     const catalog = offerCatalog();
     const offers = Object.values(catalog).map((o2) => ({
@@ -276367,7 +271744,7 @@ function createBillingRouter(deps = { stripe: getStripe, balances: entitlementBa
     }
     res.json({ enabled: cfg.enabled, test_mode: true, offers, balances });
   });
-  router44.post("/checkout", async (req, res) => {
+  router48.post("/checkout", async (req, res) => {
     const { userId } = getAuth(req);
     if (!userId) {
       res.status(401).json({ error: "Unauthorized" });
@@ -276395,12 +271772,12 @@ function createBillingRouter(deps = { stripe: getStripe, balances: entitlementBa
       res.status(502).json({ error: "Couldn't start checkout. Please try again.", code: "checkout_failed" });
     }
   });
-  return router44;
+  return router48;
 }
 var billing_default = createBillingRouter();
 
 // src/routes/safety.ts
-var import_express76 = __toESM(require_express2(), 1);
+var import_express80 = __toESM(require_express2(), 1);
 init_dist2();
 init_src2();
 init_rateLimit();
@@ -276438,9 +271815,9 @@ var defaults3 = {
   setAdultFlag: setProfileAdultContentEnabled
 };
 function createSafetyRouter(deps = defaults3) {
-  const router44 = (0, import_express76.Router)();
-  router44.use(createRateLimit({ name: "safety", max: 20, windowMs: 6e4 }));
-  router44.get("/status", async (req, res) => {
+  const router48 = (0, import_express80.Router)();
+  router48.use(createRateLimit({ name: "safety", max: 20, windowMs: 6e4 }));
+  router48.get("/status", async (req, res) => {
     const { userId, sessionClaims } = getAuth(req);
     if (!userId) {
       res.status(401).json({ error: "Unauthorized" });
@@ -276463,7 +271840,7 @@ function createSafetyRouter(deps = defaults3) {
       res.status(503).json({ error: "Safety status unavailable." });
     }
   });
-  router44.post("/age-attestation", async (req, res) => {
+  router48.post("/age-attestation", async (req, res) => {
     const { userId } = getAuth(req);
     if (!userId) {
       res.status(401).json({ error: "Unauthorized" });
@@ -276545,7 +271922,7 @@ function createSafetyRouter(deps = defaults3) {
       });
     }
   });
-  router44.post("/age-attestation/revoke", async (req, res) => {
+  router48.post("/age-attestation/revoke", async (req, res) => {
     const { userId } = getAuth(req);
     if (!userId) {
       res.status(401).json({ error: "Unauthorized" });
@@ -276564,17 +271941,17 @@ function createSafetyRouter(deps = defaults3) {
       res.status(503).json({ error: "Couldn't save that right now." });
     }
   });
-  return router44;
+  return router48;
 }
 var safety_default = createSafetyRouter();
 
 // src/routes/continuity.ts
-var import_express78 = __toESM(require_express2(), 1);
+var import_express82 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
-var router35 = (0, import_express78.Router)();
-var limit3 = createRateLimit({ name: "continuity", max: 120 });
-router35.get("/:characterId", limit3, async (req, res) => {
+var router37 = (0, import_express82.Router)();
+var limit4 = createRateLimit({ name: "continuity", max: 120 });
+router37.get("/:characterId", limit4, async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -276601,112 +271978,19 @@ router35.get("/:characterId", limit3, async (req, res) => {
     res.json({ state: emptyState(characterId), presence: "resting", presence_label: presenceLabel("resting", name), greeting: null, degraded: true });
   }
 });
-var continuity_default = router35;
+var continuity_default = router37;
 
 // src/routes/dreams.ts
-var import_express80 = __toESM(require_express2(), 1);
+var import_express84 = __toESM(require_express2(), 1);
 init_dist2();
 init_src2();
 init_rateLimit();
 init_characterOwnedBy();
 init_dreamCore();
 init_dreamLayer();
-
-// src/lib/dreams/dreamJournalSchema.ts
-init_src2();
-var DREAM_JOURNAL_DDL = [
-  `DO $$
-BEGIN
-  IF to_regprocedure('anima_forbid_mutation()') IS NULL THEN
-    CREATE FUNCTION anima_forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $f$
-    BEGIN
-      RAISE EXCEPTION 'append-only table %: % is not allowed', TG_TABLE_NAME, TG_OP;
-    END $f$;
-  END IF;
-END $$`,
-  `CREATE TABLE IF NOT EXISTS dreams (
-  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id           text NOT NULL,
-  character_id      text NOT NULL,
-  identity_core_id  uuid,
-  identity_version  integer,
-  source_event_ids  uuid[] NOT NULL DEFAULT '{}',
-  cluster_size      integer NOT NULL DEFAULT 0 CHECK (cluster_size >= 0),
-  cohesion          real,
-  themes            text[] NOT NULL DEFAULT '{}',
-  mood              text,
-  summary           text NOT NULL,
-  fragment          text NOT NULL,
-  window_start      timestamptz,
-  window_end        timestamptz,
-  synthesizer       text NOT NULL DEFAULT 'llm' CHECK (synthesizer IN ('llm', 'template')),
-  model             text,
-  created_at        timestamptz NOT NULL DEFAULT now()
-)`,
-  `CREATE INDEX IF NOT EXISTS dreams_user_char_time_idx ON dreams (user_id, character_id, created_at DESC)`,
-  `CREATE TABLE IF NOT EXISTS dream_surfacings (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  dream_id     uuid NOT NULL REFERENCES dreams(id),
-  user_id      text NOT NULL,
-  character_id text NOT NULL,
-  surface      text NOT NULL DEFAULT 'proactive',
-  session_id   text,
-  surfaced_at  timestamptz NOT NULL DEFAULT now()
-)`,
-  `CREATE INDEX IF NOT EXISTS dream_surfacings_dream_idx ON dream_surfacings (dream_id)`,
-  `CREATE INDEX IF NOT EXISTS dream_surfacings_user_char_idx ON dream_surfacings (user_id, character_id, surfaced_at DESC)`,
-  `CREATE TABLE IF NOT EXISTS dream_reads (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  dream_id     uuid NOT NULL REFERENCES dreams(id),
-  user_id      text NOT NULL,
-  character_id text NOT NULL,
-  read_at      timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, dream_id)
-)`,
-  `CREATE INDEX IF NOT EXISTS dream_reads_user_char_idx ON dream_reads (user_id, character_id)`,
-  `CREATE TABLE IF NOT EXISTS dream_settings (
-  user_id          text NOT NULL,
-  character_id     text NOT NULL,
-  dreaming_enabled boolean NOT NULL DEFAULT true,
-  updated_at       timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, character_id)
-)`,
-  `DO $$
-DECLARE t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY['dreams', 'dream_surfacings', 'dream_reads'] LOOP
-    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = t || '_immutable' AND tgrelid = to_regclass(t)) THEN
-      EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION anima_forbid_mutation()', t || '_immutable', t);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = t || '_no_truncate' AND tgrelid = to_regclass(t)) THEN
-      EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION anima_forbid_mutation()', t || '_no_truncate', t);
-    END IF;
-    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
-  END LOOP;
-  ALTER TABLE dream_settings ENABLE ROW LEVEL SECURITY;
-END $$`,
-  `DO $$
-BEGIN
-  IF to_regclass('dream_recent') IS NULL THEN
-    CREATE VIEW dream_recent AS
-    SELECT d.*,
-           (SELECT count(*) FROM dream_surfacings s WHERE s.dream_id = d.id)::int AS surfaced_count
-    FROM dreams d
-    WHERE d.created_at > now() - interval '30 days';
-  END IF;
-END $$`
-];
-var ensured = false;
-async function ensureDreamJournalSchema() {
-  if (ensured) return;
-  const pool3 = getPool();
-  for (const statement of DREAM_JOURNAL_DDL) await pool3.query(statement);
-  ensured = true;
-}
-
-// src/routes/dreams.ts
-var router36 = (0, import_express80.Router)();
-router36.use(rateLimit);
+init_dreamJournalSchema();
+var router38 = (0, import_express84.Router)();
+router38.use(rateLimit);
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var DEFAULT_LIMIT = 20;
 var MAX_LIMIT = 50;
@@ -276812,12 +272096,12 @@ async function isDreaming(userId, characterId) {
     return false;
   }
 }
-router36.get("/:characterId/settings", withDreamSchema(async (req, res) => {
+router38.get("/:characterId/settings", withDreamSchema(async (req, res) => {
   const auth = await authorize(req, res);
   if (!auth) return;
   res.json({ character_id: auth.characterId, dreaming_enabled: await dreamingEnabledFor(auth.userId, auth.characterId) });
 }));
-router36.put("/:characterId/settings", withDreamSchema(async (req, res) => {
+router38.put("/:characterId/settings", withDreamSchema(async (req, res) => {
   const auth = await authorize(req, res);
   if (!auth) return;
   const enabled = req.body?.dreaming_enabled;
@@ -276832,13 +272116,13 @@ router36.put("/:characterId/settings", withDreamSchema(async (req, res) => {
   );
   res.json({ character_id: auth.characterId, dreaming_enabled: enabled });
 }));
-router36.get("/:characterId", withDreamSchema(async (req, res) => {
+router38.get("/:characterId", withDreamSchema(async (req, res) => {
   const auth = await authorize(req, res);
   if (!auth) return;
   const { userId, characterId } = auth;
   const limitRaw = req.query.limit;
   const parsed = limitRaw == null || limitRaw === "" ? DEFAULT_LIMIT : Number(limitRaw);
-  const limit4 = Number.isFinite(parsed) ? Math.min(MAX_LIMIT, Math.max(1, Math.floor(parsed))) : DEFAULT_LIMIT;
+  const limit5 = Number.isFinite(parsed) ? Math.min(MAX_LIMIT, Math.max(1, Math.floor(parsed))) : DEFAULT_LIMIT;
   let cursor = null;
   if (typeof req.query.cursor === "string" && req.query.cursor) {
     cursor = decodeCursor(req.query.cursor);
@@ -276847,7 +272131,7 @@ router36.get("/:characterId", withDreamSchema(async (req, res) => {
       return;
     }
   }
-  const params = [userId, characterId, limit4 + 1];
+  const params = [userId, characterId, limit5 + 1];
   let where = "d.user_id = $1 AND d.character_id = $2";
   if (cursor) {
     params.push(cursor.createdAt, cursor.id);
@@ -276857,7 +272141,7 @@ router36.get("/:characterId", withDreamSchema(async (req, res) => {
     `${SELECT_DREAM} WHERE ${where} ORDER BY d.created_at DESC, d.id DESC LIMIT $3`,
     params
   );
-  const page = rows.slice(0, limit4);
+  const page = rows.slice(0, limit5);
   const last = page[page.length - 1];
   const [enabled, unread, dreaming] = await Promise.all([
     dreamingEnabledFor(userId, characterId),
@@ -276870,7 +272154,7 @@ router36.get("/:characterId", withDreamSchema(async (req, res) => {
     unread_count: unread,
     is_dreaming: dreaming,
     dreams: page.map(shape),
-    next_cursor: rows.length > limit4 && last ? encodeCursor(last.created_raw, last.id) : null
+    next_cursor: rows.length > limit5 && last ? encodeCursor(last.created_raw, last.id) : null
   });
 }));
 async function loadDream(userId, characterId, dreamId) {
@@ -276882,14 +272166,14 @@ async function loadDream(userId, characterId, dreamId) {
   return rows[0] ?? null;
 }
 var dreamNotFound = (res) => res.status(404).json({ error: "Dream not found", code: "dream_not_found" });
-router36.get("/:characterId/:dreamId", withDreamSchema(async (req, res) => {
+router38.get("/:characterId/:dreamId", withDreamSchema(async (req, res) => {
   const auth = await authorize(req, res);
   if (!auth) return;
   const row = await loadDream(auth.userId, auth.characterId, String(req.params.dreamId));
   if (!row) return void dreamNotFound(res);
   res.json(shape(row));
 }));
-router36.post("/:characterId/:dreamId/read", withDreamSchema(async (req, res) => {
+router38.post("/:characterId/:dreamId/read", withDreamSchema(async (req, res) => {
   const auth = await authorize(req, res);
   if (!auth) return;
   const row = await loadDream(auth.userId, auth.characterId, String(req.params.dreamId));
@@ -276900,15 +272184,15 @@ router36.post("/:characterId/:dreamId/read", withDreamSchema(async (req, res) =>
   );
   res.json({ ok: true, unread_count: await unreadCount(auth.userId, auth.characterId) });
 }));
-var dreams_default = router36;
+var dreams_default = router38;
 
 // src/routes/search.ts
-var import_express82 = __toESM(require_express2(), 1);
+var import_express86 = __toESM(require_express2(), 1);
 init_dist2();
 init_drizzle_orm();
 init_src2();
 init_rateLimit();
-var router37 = (0, import_express82.Router)();
+var router39 = (0, import_express86.Router)();
 var burst = createRateLimit({ name: "web-search", max: 10 });
 async function ownedCompanion(userId, characterId) {
   const [row] = await db.select().from(userEntities).where(and(eq(userEntities.userId, userId), inArray(userEntities.entityName, ["Character", "Anima"]), eq(userEntities.entityId, characterId))).limit(1);
@@ -276919,7 +272203,7 @@ function charId(req) {
   const v2 = String((req.method === "GET" ? req.query.character_id : (req.body ?? {}).character_id) || "").slice(0, 120);
   return /^[A-Za-z0-9_-]+$/.test(v2) ? v2 : "";
 }
-router37.get("/status", async (req, res) => {
+router39.get("/status", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) return void res.status(401).json({ error: "Unauthorized" });
   const id = charId(req);
@@ -276933,7 +272217,21 @@ router37.get("/status", async (req, res) => {
     res.json({ enabled: false, flag: false, provider_configured: false, daily_limit: 0, remaining: 0, degraded: true });
   }
 });
-router37.post("/", burst, async (req, res) => {
+router39.get("/history", async (req, res) => {
+  const { userId } = getAuth(req);
+  if (!userId) return void res.status(401).json({ error: "Unauthorized" });
+  const id = charId(req);
+  if (!id) return void res.status(400).json({ error: "character_id required" });
+  try {
+    const c2 = await ownedCompanion(userId, id);
+    if (!c2) return void res.status(404).json({ error: "Companion not found" });
+    res.json({ searches: await searchHistory(userId, id, req.query.limit === void 0 ? 20 : Number(req.query.limit)) });
+  } catch (err) {
+    console.warn("[search] history failed:", err?.message);
+    res.status(500).json({ error: "Search history failed" });
+  }
+});
+router39.post("/", burst, async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) return void res.status(401).json({ error: "Unauthorized" });
   const id = charId(req);
@@ -276955,10 +272253,10 @@ router37.post("/", burst, async (req, res) => {
     res.status(500).json({ error: "Search failed" });
   }
 });
-var search_default = router37;
+var search_default = router39;
 
 // src/routes/tools.ts
-var import_express84 = __toESM(require_express2(), 1);
+var import_express88 = __toESM(require_express2(), 1);
 init_dist2();
 init_drizzle_orm();
 init_src2();
@@ -276966,6 +272264,297 @@ init_rateLimit();
 
 // src/lib/tools/toolStore.ts
 init_src2();
+
+// src/lib/tools/toolSchemaSql.ts
+var TOOLS_GUARDRAILS_SQL = String.raw`
+-- Guardrails for user-commanded companion tools (web search, page read,
+-- registered webhooks, webpage actions). Schema only: no route or chat code.
+-- Non-destructive: only CREATE ... IF NOT EXISTS / CREATE OR REPLACE on new
+-- objects. No existing table, row, policy or function is changed.
+--
+-- Design: docs/tools-guardrails.md. Decisions in force:
+-- * A tool runs only from an explicit command or button in a user-typed chat
+--   turn, never from plain language, initiative, background or cron turns.
+--   Every action-log row names that turn (turn_id, user_message_id =
+--   turn_id || ':user', conversation_id = chat_sessions.id) and the trigger
+--   kind ('command' | 'button'). The one exception is a webhook test from
+--   Settings ('settings_test'), which has no chat turn and must say so.
+-- * Permissions are per companion: (user_id, character_id, tool). No row means
+--   not allowed.
+-- * The global kill switch is the Worker setting ANIMA_TOOLS_KILL (no table).
+--   The per-user kill switch is tool_user_settings.tools_killed.
+-- * Outside fetches run on the Cloudflare Worker. target_host / resolved_ip
+--   record what was checked; the Worker cannot pin the IP it connects to.
+
+-- 1) Per-user kill switch. One mutable row per user; no row = not killed.
+CREATE TABLE IF NOT EXISTS public.tool_user_settings (
+  user_id      text PRIMARY KEY,                  -- Clerk user id
+  tools_killed boolean NOT NULL DEFAULT false,
+  killed_at    timestamptz,
+  updated_at   timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tool_user_settings_killed_at CHECK (NOT tools_killed OR killed_at IS NOT NULL)
+);
+
+-- 2) Allow list per user, per companion, per tool. No row = not allowed.
+CREATE TABLE IF NOT EXISTS public.tool_permissions (
+  user_id      text NOT NULL,
+  character_id text NOT NULL,                     -- user_entities.entity_id (Anima / Character)
+  tool         text NOT NULL CHECK (tool IN ('web_search', 'web_read', 'webhook', 'browser')),
+  allowed      boolean NOT NULL DEFAULT false,
+  -- The server always requires confirmation for submit/purchase/post/send and
+  -- webhook calls. confirm_all can only ADD confirmations, never remove them.
+  confirm_all  boolean NOT NULL DEFAULT false,
+  daily_limit  integer CHECK (daily_limit IS NULL OR daily_limit BETWEEN 0 AND 500),
+  updated_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, character_id, tool)
+);
+
+-- 3) Pending confirmations: one row per action that submits, buys, posts,
+--    sends or calls a webhook. Changes once, from pending; never deleted.
+CREATE TABLE IF NOT EXISTS public.tool_pending_confirmations (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action_id        uuid NOT NULL UNIQUE,
+  user_id          text NOT NULL,
+  character_id     text NOT NULL,
+  conversation_id  text NOT NULL,                 -- chat_sessions.id
+  turn_id          text NOT NULL,                 -- chat_turns.id
+  user_message_id  text NOT NULL,                 -- chat_turns.user_message_id
+  tool             text NOT NULL CHECK (tool IN ('webhook', 'browser')),
+  action_kind      text NOT NULL CHECK (action_kind IN ('submit', 'purchase', 'post', 'send', 'webhook_call')),
+  target           text NOT NULL CHECK (length(btrim(target)) > 0),           -- domain or webhook name
+  payload_summary  text NOT NULL CHECK (length(btrim(payload_summary)) > 0),  -- exactly what will be sent
+  amount           numeric(14, 2) CHECK (amount IS NULL OR amount >= 0),
+  currency         text CHECK (currency IS NULL OR currency ~ '^[A-Z]{3}$'),  -- ISO 4217
+  request_hash     text NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),     -- sha256 hex of the canonical request
+  status           text NOT NULL DEFAULT 'pending'
+                     CHECK (status IN ('pending', 'confirmed', 'denied', 'expired', 'cancelled')),
+  expires_at       timestamptz NOT NULL,
+  decided_at       timestamptz,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tool_pending_user_message CHECK (user_message_id = turn_id || ':user'),
+  CONSTRAINT tool_pending_amount_pair  CHECK ((amount IS NULL) = (currency IS NULL)),
+  CONSTRAINT tool_pending_purchase_amount CHECK (action_kind <> 'purchase' OR amount IS NOT NULL),
+  CONSTRAINT tool_pending_expiry       CHECK (expires_at > created_at),
+  CONSTRAINT tool_pending_decided      CHECK ((status = 'pending') = (decided_at IS NULL))
+);
+CREATE INDEX IF NOT EXISTS tool_pending_user_status_idx
+  ON public.tool_pending_confirmations (user_id, status, expires_at);
+
+-- Rows enter as pending. Only status may change (decided_at is stamped here),
+-- once, from pending. 'confirmed' never after expiry; 'expired' only after it.
+-- DELETE is forbidden. Uses clock_timestamp() so a long transaction cannot
+-- confirm with a stale now().
+CREATE OR REPLACE FUNCTION public.anima_tool_confirmation_guard()
+RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'pending' OR NEW.decided_at IS NOT NULL THEN
+      RAISE EXCEPTION 'anima: confirmation must be created pending'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP <> 'UPDATE' THEN
+    RAISE EXCEPTION 'anima: % on % is forbidden', TG_OP, TG_TABLE_NAME
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF OLD.status <> 'pending' THEN
+    RAISE EXCEPTION 'anima: confirmation % already %', OLD.id, OLD.status
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF NEW.status = 'pending'
+     OR (NEW.id, NEW.action_id, NEW.user_id, NEW.character_id, NEW.conversation_id, NEW.turn_id,
+         NEW.user_message_id, NEW.tool, NEW.action_kind, NEW.target, NEW.payload_summary,
+         NEW.amount, NEW.currency, NEW.request_hash, NEW.expires_at, NEW.created_at)
+        IS DISTINCT FROM
+        (OLD.id, OLD.action_id, OLD.user_id, OLD.character_id, OLD.conversation_id, OLD.turn_id,
+         OLD.user_message_id, OLD.tool, OLD.action_kind, OLD.target, OLD.payload_summary,
+         OLD.amount, OLD.currency, OLD.request_hash, OLD.expires_at, OLD.created_at) THEN
+    RAISE EXCEPTION 'anima: only status may change, once, from pending'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF NEW.status = 'confirmed' AND clock_timestamp() >= OLD.expires_at THEN
+    RAISE EXCEPTION 'anima: confirmation % expired', OLD.id
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF NEW.status = 'expired' AND clock_timestamp() < OLD.expires_at THEN
+    RAISE EXCEPTION 'anima: confirmation % has not expired yet', OLD.id
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  NEW.decided_at := clock_timestamp();
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS tool_pending_guard ON public.tool_pending_confirmations;
+CREATE TRIGGER tool_pending_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON public.tool_pending_confirmations
+  FOR EACH ROW EXECUTE FUNCTION public.anima_tool_confirmation_guard();
+DROP TRIGGER IF EXISTS tool_pending_no_truncate ON public.tool_pending_confirmations;
+CREATE TRIGGER tool_pending_no_truncate
+  BEFORE TRUNCATE ON public.tool_pending_confirmations
+  FOR EACH STATEMENT EXECUTE FUNCTION public.anima_forbid_mutation();
+
+-- 4) Append-only action log. One row per event; action_id groups the events of
+--    one tool call and seq orders them (1, 2, 3, ... per action).
+CREATE TABLE IF NOT EXISTS public.tool_action_log (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action_id        uuid NOT NULL,
+  seq              integer NOT NULL CHECK (seq >= 1),
+  user_id          text NOT NULL,
+  character_id     text NOT NULL,
+  conversation_id  text,                          -- chat_sessions.id
+  turn_id          text,                          -- chat_turns.id of the triggering user turn
+  user_message_id  text,                          -- chat_turns.user_message_id ("<turn_id>:user")
+  tool             text NOT NULL CHECK (tool IN ('web_search', 'web_read', 'webhook', 'browser')),
+  event            text NOT NULL CHECK (event IN (
+                     'started', 'confirmation_required', 'progress', 'succeeded',
+                     'failed', 'denied', 'expired', 'stopped')),
+  trigger_kind     text NOT NULL CHECK (trigger_kind IN ('command', 'button', 'settings_test')),
+  reason           text,                          -- e.g. not_allowed, killed, user_denied, user_stop, ssrf_blocked, limit
+  confirmation_id  uuid REFERENCES public.tool_pending_confirmations (id),
+  request          jsonb NOT NULL DEFAULT '{}'::jsonb,  -- redacted args, never secrets
+  result           jsonb NOT NULL DEFAULT '{}'::jsonb,  -- redacted summary, never secrets
+  target_host      text,
+  resolved_ip      inet,                          -- address the Worker checked; not pinned at connect
+  search_audit_id  uuid,                          -- search_audit.id when tool = web_search
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tool_action_log_seq_uq UNIQUE (action_id, seq),
+  -- Chat-triggered events must name the user-typed turn that triggered them.
+  -- A Settings webhook test has no turn and may not pretend to have one.
+  CONSTRAINT tool_action_log_needs_turn CHECK (
+    (trigger_kind IN ('command', 'button')
+      AND turn_id IS NOT NULL AND conversation_id IS NOT NULL
+      AND user_message_id IS NOT NULL AND user_message_id = turn_id || ':user')
+    OR
+    (trigger_kind = 'settings_test' AND tool = 'webhook'
+      AND turn_id IS NULL AND user_message_id IS NULL AND conversation_id IS NULL)
+  ),
+  CONSTRAINT tool_action_log_confirmation_link CHECK (
+    event <> 'confirmation_required' OR confirmation_id IS NOT NULL
+  )
+);
+CREATE INDEX IF NOT EXISTS tool_action_log_user_time_idx ON public.tool_action_log (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS tool_action_log_turn_idx      ON public.tool_action_log (user_id, turn_id);
+CREATE INDEX IF NOT EXISTS tool_action_log_user_char_idx ON public.tool_action_log (user_id, character_id, created_at DESC);
+-- An action is claimed (and run) at most once.
+CREATE UNIQUE INDEX IF NOT EXISTS tool_action_log_started_once
+  ON public.tool_action_log (action_id) WHERE event = 'started';
+
+-- Insert guard: keeps each action's trace consistent.
+-- * seq 1 opens the action with started, confirmation_required or denied.
+-- * Later rows must be the next seq, repeat the opening row's user, companion,
+--   conversation, turn, message, tool and trigger_kind, and cannot follow a
+--   terminal event (succeeded, failed, denied, expired, stopped).
+-- * A confirmation_id must belong to the same action, user and turn.
+-- * 'started' after 'confirmation_required' needs that confirmation confirmed.
+CREATE OR REPLACE FUNCTION public.anima_tool_action_log_guard()
+RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  first_row public.tool_action_log%ROWTYPE;
+  last_seq  integer;
+  finished  boolean;
+  pending   public.tool_pending_confirmations%ROWTYPE;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('tool_action_log'), hashtext(NEW.action_id::text));
+
+  IF NEW.confirmation_id IS NOT NULL THEN
+    SELECT * INTO pending FROM public.tool_pending_confirmations WHERE id = NEW.confirmation_id;
+    IF NOT FOUND
+       OR pending.action_id <> NEW.action_id
+       OR pending.user_id <> NEW.user_id
+       OR pending.turn_id IS DISTINCT FROM NEW.turn_id THEN
+      RAISE EXCEPTION 'anima: confirmation % does not belong to action %', NEW.confirmation_id, NEW.action_id
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+
+  SELECT max(seq),
+         bool_or(event IN ('succeeded', 'failed', 'denied', 'expired', 'stopped'))
+    INTO last_seq, finished
+    FROM public.tool_action_log WHERE action_id = NEW.action_id;
+
+  IF last_seq IS NULL THEN
+    IF NEW.seq <> 1 OR NEW.event NOT IN ('started', 'confirmation_required', 'denied') THEN
+      RAISE EXCEPTION 'anima: action % must open with seq 1 and started, confirmation_required or denied', NEW.action_id
+        USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF finished THEN
+    RAISE EXCEPTION 'anima: action % already finished', NEW.action_id
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.seq <> last_seq + 1 THEN
+    RAISE EXCEPTION 'anima: action % expects seq %, got %', NEW.action_id, last_seq + 1, NEW.seq
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  SELECT * INTO first_row FROM public.tool_action_log WHERE action_id = NEW.action_id AND seq = 1;
+  IF (NEW.user_id, NEW.character_id, NEW.conversation_id, NEW.turn_id, NEW.user_message_id, NEW.tool, NEW.trigger_kind)
+     IS DISTINCT FROM
+     (first_row.user_id, first_row.character_id, first_row.conversation_id, first_row.turn_id,
+      first_row.user_message_id, first_row.tool, first_row.trigger_kind) THEN
+    RAISE EXCEPTION 'anima: action % events must keep the opening row''s user, turn and tool', NEW.action_id
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF NEW.event = 'started' THEN
+    SELECT p.* INTO pending
+      FROM public.tool_action_log l
+      JOIN public.tool_pending_confirmations p ON p.id = l.confirmation_id
+     WHERE l.action_id = NEW.action_id AND l.event = 'confirmation_required'
+     ORDER BY l.seq DESC LIMIT 1;
+    IF FOUND AND pending.status <> 'confirmed' THEN
+      RAISE EXCEPTION 'anima: action % cannot start: confirmation is %', NEW.action_id, pending.status
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS tool_action_log_insert_guard ON public.tool_action_log;
+CREATE TRIGGER tool_action_log_insert_guard
+  BEFORE INSERT ON public.tool_action_log
+  FOR EACH ROW EXECUTE FUNCTION public.anima_tool_action_log_guard();
+
+-- Append-only: same guard as memory_recalls / search_audit
+-- (public.anima_forbid_mutation, 20261022160000_memory_identity_core.sql).
+DROP TRIGGER IF EXISTS tool_action_log_immutable ON public.tool_action_log;
+CREATE TRIGGER tool_action_log_immutable
+  BEFORE UPDATE OR DELETE ON public.tool_action_log
+  FOR EACH ROW EXECUTE FUNCTION public.anima_forbid_mutation();
+DROP TRIGGER IF EXISTS tool_action_log_no_truncate ON public.tool_action_log;
+CREATE TRIGGER tool_action_log_no_truncate
+  BEFORE TRUNCATE ON public.tool_action_log
+  FOR EACH STATEMENT EXECUTE FUNCTION public.anima_forbid_mutation();
+
+-- 5) RLS + revokes, same block shape as search_audit (20261022290000_web_search.sql).
+--    The API writes through its own DB role; Supabase clients may only read
+--    their own action log rows and nothing else.
+ALTER TABLE public.tool_user_settings         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tool_permissions           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tool_pending_confirmations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tool_action_log            ENABLE ROW LEVEL SECURITY;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'tool_action_log_select_own') THEN
+      CREATE POLICY tool_action_log_select_own ON public.tool_action_log
+        FOR SELECT TO authenticated USING (user_id = (auth.jwt() ->> 'sub'));
+    END IF;
+    -- Tighter than search_audit: also drops TRIGGER / REFERENCES / MAINTAIN
+    -- that Supabase's default privileges hand to authenticated.
+    REVOKE ALL ON public.tool_action_log, public.tool_pending_confirmations,
+      public.tool_permissions, public.tool_user_settings FROM authenticated;
+    GRANT SELECT ON public.tool_action_log TO authenticated;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON public.tool_action_log, public.tool_pending_confirmations,
+      public.tool_permissions, public.tool_user_settings FROM anon;
+  END IF;
+END $$;
+`;
+
+// src/lib/tools/toolStore.ts
 var TOOL_NAMES = ["web_search", "web_read", "webhook", "browser"];
 var TERMINAL_TOOL_EVENTS = /* @__PURE__ */ new Set(["succeeded", "failed", "denied", "expired", "stopped"]);
 var ToolLogConflictError = class extends Error {
@@ -277049,19 +272638,51 @@ function pgCode(err) {
   }
   return "";
 }
-function createPostgresToolStore(pool3 = getPool) {
-  let ready = null;
+var TOOL_TABLES_PRESENT_SQL = `SELECT count(*)::int AS n FROM (VALUES ('tool_user_settings'), ('tool_permissions'),
+   ('tool_pending_confirmations'), ('tool_action_log')) t(name)
+ WHERE to_regclass(t.name) IS NOT NULL`;
+var TOOLS_SCHEMA_BOOTSTRAP_SQL = `DO $anima_boot$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('anima:tools_guardrails_schema'));
+  IF (${TOOL_TABLES_PRESENT_SQL}) = 4 THEN
+    RETURN;
+  END IF;
+  IF to_regproc('public.anima_forbid_mutation') IS NULL THEN
+    CREATE FUNCTION public.anima_forbid_mutation()
+    RETURNS trigger LANGUAGE plpgsql AS $anima_fn$
+    BEGIN
+      RAISE EXCEPTION 'anima: % on % is forbidden (append-only memory table)', TG_OP, TG_TABLE_NAME
+        USING ERRCODE = 'insufficient_privilege';
+    END $anima_fn$;
+  END IF;
+  EXECUTE $anima_mig$${TOOLS_GUARDRAILS_SQL}$anima_mig$;
+END $anima_boot$;`;
+var SCHEMA_RETRY_MS = 6e4;
+function createPostgresToolStore(pool3 = getPool, opts = {}) {
+  const autoCreate = opts.autoCreateSchema ?? true;
+  const now = opts.now ?? Date.now;
+  let ready2 = null;
+  let lastCreateFailure = 0;
+  const countTables = async () => {
+    const { rows } = await pool3().query(TOOL_TABLES_PRESENT_SQL);
+    return Number(rows[0]?.n);
+  };
   return {
     kind: "postgres",
     async schemaReady() {
-      if (ready) return true;
-      const { rows } = await pool3().query(
-        `SELECT count(*)::int AS n FROM (VALUES ('tool_user_settings'), ('tool_permissions'),
-           ('tool_pending_confirmations'), ('tool_action_log')) t(name)
-         WHERE to_regclass(t.name) IS NOT NULL`
-      );
-      ready = Number(rows[0]?.n) === 4 ? true : null;
-      return ready === true;
+      if (ready2) return true;
+      if (await countTables() === 4) return ready2 = true;
+      if (!autoCreate || now() - lastCreateFailure < SCHEMA_RETRY_MS) return false;
+      try {
+        await pool3().query(TOOLS_SCHEMA_BOOTSTRAP_SQL);
+        console.info("[tools] created the tool tables (20261111020000_tools_guardrails.sql)");
+      } catch (err) {
+        lastCreateFailure = now();
+        console.warn("[tools] could not create the tool tables:", err?.message);
+        return false;
+      }
+      if (await countTables() === 4) return ready2 = true;
+      return false;
     },
     async isUserKilled(userId) {
       const { rows } = await pool3().query(`SELECT tools_killed AS k FROM tool_user_settings WHERE user_id = $1`, [userId]);
@@ -277152,25 +272773,40 @@ function createPostgresToolStore(pool3 = getPool) {
       );
       return rows.map(mapLog);
     },
-    async latestPerAction(userId, { characterId = null, limit: limit4, openOnly = false }) {
+    async latestPerAction(userId, { characterId = null, limit: limit5, openOnly = false }) {
+      if (openOnly) {
+        const { rows: rows2 } = await pool3().query(
+          `SELECT * FROM (
+             SELECT DISTINCT ON (l.action_id) ${LOG_COLS}
+             FROM tool_action_log l
+             WHERE l.user_id = $1 AND ($2::text IS NULL OR l.character_id = $2)
+               AND NOT EXISTS (
+                 SELECT 1 FROM tool_action_log t
+                 WHERE t.action_id = l.action_id AND t.event IN ('succeeded', 'failed', 'denied', 'expired', 'stopped')
+               )
+             ORDER BY l.action_id, l.seq DESC
+           ) open_actions
+           ORDER BY created_at DESC
+           LIMIT $3`,
+          [userId, characterId, limit5]
+        );
+        return rows2.map(mapLog);
+      }
       const { rows } = await pool3().query(
         // Newest actions first by their opening row (user_time index), then the
-        // latest row of each through (action_id, seq). openOnly looks at the
-        // newest 1000 actions, which is far more than can be open at once.
+        // latest row of each through (action_id, seq).
         `WITH recent AS (
            SELECT action_id, created_at AS opened_at FROM tool_action_log
            WHERE user_id = $1 AND ($2::text IS NULL OR character_id = $2) AND seq = 1
            ORDER BY created_at DESC
-           LIMIT CASE WHEN $4 THEN 1000 ELSE $3 END
+           LIMIT $3
          )
          SELECT l.* FROM recent r
          CROSS JOIN LATERAL (
            SELECT ${LOG_COLS} FROM tool_action_log t WHERE t.action_id = r.action_id ORDER BY t.seq DESC LIMIT 1
          ) l
-         WHERE NOT $4 OR l.event NOT IN ('succeeded', 'failed', 'denied', 'expired', 'stopped')
-         ORDER BY r.opened_at DESC
-         LIMIT $3`,
-        [userId, characterId, limit4, openOnly]
+         ORDER BY r.opened_at DESC`,
+        [userId, characterId, limit5]
       );
       return rows.map(mapLog);
     },
@@ -277422,8 +273058,6 @@ async function decideAction(deps, args) {
     if (args.requestHash !== conf.request_hash) return { ok: false, http: 412, error: "changed", action: cur.frame };
     const kill = await killState(store2, args.userId, env2);
     if (kill.killed) return { ok: false, http: 423, error: "killed", killed: true, action: cur.frame };
-    const executor = getToolExecutor(last.tool);
-    if (!executor) return { ok: false, http: 501, error: "not_available", action: cur.frame };
     const perm = (await store2.getPermissions(args.userId, conf.character_id)).find((p) => p.tool === last.tool);
     let refusal = null;
     if (!perm?.allowed) refusal = "not_allowed";
@@ -277445,6 +273079,8 @@ async function decideAction(deps, args) {
       const after = await currentFrame(store2, args.userId, args.actionId);
       return { ok: false, http: 409, error: "already_decided", action: after?.frame };
     }
+    const executor = getToolExecutor(last.tool);
+    if (!executor) return { ok: false, http: 501, error: "not_available", action: cur.frame };
     const decided2 = await store2.decideConfirmation(args.userId, conf.id, "confirmed");
     if (!decided2) {
       const after = await currentFrame(store2, args.userId, args.actionId);
@@ -277578,7 +273214,7 @@ function sendOutcome(res, out) {
   });
 }
 function createToolsRouter(deps = {}) {
-  const router44 = (0, import_express84.Router)();
+  const router48 = (0, import_express88.Router)();
   const store2 = deps.store ?? createPostgresToolStore();
   const env2 = () => deps.env ?? process.env;
   const now = deps.now ?? Date.now;
@@ -277587,7 +273223,7 @@ function createToolsRouter(deps = {}) {
   const pollMs = deps.pollMs ?? 1e3;
   const streamMs = deps.streamMs ?? 25e3;
   const runner = () => ({ store: store2, env: env2(), now });
-  router44.use(async (req, res, next) => {
+  router48.use(async (req, res, next) => {
     const userId = userOf(req);
     if (!userId) return void res.status(401).json({ error: "auth" });
     if (!toolsEnabled(env2())) return void res.status(503).json({ error: "tools_disabled" });
@@ -277615,17 +273251,17 @@ function createToolsRouter(deps = {}) {
     const tools = await Promise.all(
       TOOL_NAMES.map(async (tool) => {
         const p = perms.find((x3) => x3.tool === tool);
-        const limit4 = effectiveLimit(p, tool);
+        const limit5 = effectiveLimit(p, tool);
         const used = await store2.countStarted(userId, characterId, tool, since);
         return {
           tool,
           enabled: p?.allowed === true,
           confirm_all: p?.confirm_all === true,
           requires_confirmation: CONFIRM_ALWAYS.has(tool) || p?.confirm_all === true,
-          daily_limit: limit4,
+          daily_limit: limit5,
           daily_limit_is_default: p?.daily_limit == null,
           used_today: used,
-          remaining: Math.max(0, limit4 - used),
+          remaining: Math.max(0, limit5 - used),
           available: !!getToolExecutor(tool),
           updated_at: p?.updated_at ?? null
         };
@@ -277633,7 +273269,7 @@ function createToolsRouter(deps = {}) {
     );
     return { character_id: characterId, killed: kill.killed, killed_by: kill.by, tools };
   }
-  router44.get(
+  router48.get(
     "/settings",
     wrap(async (req, res, userId) => {
       const characterId = String(req.query.character_id ?? "");
@@ -277642,7 +273278,7 @@ function createToolsRouter(deps = {}) {
       res.json(await settingsBody(userId, characterId));
     })
   );
-  router44.put(
+  router48.put(
     "/settings",
     limiter,
     wrap(async (req, res, userId) => {
@@ -277660,16 +273296,19 @@ function createToolsRouter(deps = {}) {
         const tool = String(u2.tool ?? "");
         if (!TOOL_NAMES.includes(tool)) return void res.status(400).json({ error: "invalid_tool" });
         if (planned.some((p) => p.tool === tool)) return void res.status(400).json({ error: "duplicate_tool" });
+        if (u2.enabled !== void 0 && typeof u2.enabled !== "boolean" || u2.confirm_all !== void 0 && typeof u2.confirm_all !== "boolean") {
+          return void res.status(400).json({ error: "invalid" });
+        }
         const prev = current.find((p) => p.tool === tool);
-        const limit4 = u2.daily_limit === void 0 ? prev?.daily_limit ?? null : u2.daily_limit;
-        if (limit4 !== null && !(Number.isInteger(limit4) && limit4 >= 0 && limit4 <= 500)) {
+        const limit5 = u2.daily_limit === void 0 ? prev?.daily_limit ?? null : u2.daily_limit;
+        if (limit5 !== null && !(Number.isInteger(limit5) && limit5 >= 0 && limit5 <= 500)) {
           return void res.status(400).json({ error: "invalid_daily_limit" });
         }
         planned.push({
           tool,
           allowed: typeof u2.enabled === "boolean" ? u2.enabled : prev?.allowed ?? false,
           confirm_all: typeof u2.confirm_all === "boolean" ? u2.confirm_all : prev?.confirm_all ?? false,
-          daily_limit: limit4
+          daily_limit: limit5
         });
       }
       if (body.tools_killed !== void 0 && typeof body.tools_killed !== "boolean") {
@@ -277683,22 +273322,22 @@ function createToolsRouter(deps = {}) {
       res.json(await settingsBody(userId, characterId));
     })
   );
-  router44.get(
+  router48.get(
     "/actions",
     wrap(async (req, res, userId) => {
       const characterId = req.query.character_id == null ? null : String(req.query.character_id);
       if (characterId !== null && !ID_RE4.test(characterId)) return void res.status(400).json({ error: "invalid" });
-      const limit4 = Math.min(100, Math.max(1, Math.floor(Number(req.query.limit) || 20)));
-      let rows = await store2.latestPerAction(userId, { characterId, limit: limit4 });
+      const limit5 = Math.min(100, Math.max(1, Math.floor(Number(req.query.limit) || 20)));
+      let rows = await store2.latestPerAction(userId, { characterId, limit: limit5 });
       const due = rows.filter((r3) => r3.event === "confirmation_required");
       if (due.length) {
         for (const r3 of due) await expireIfDue(runner(), userId, r3.action_id);
-        rows = await store2.latestPerAction(userId, { characterId, limit: limit4 });
+        rows = await store2.latestPerAction(userId, { characterId, limit: limit5 });
       }
       res.json({ actions: await framesFor(store2, userId, rows) });
     })
   );
-  router44.post(
+  router48.post(
     "/actions/:id/confirm",
     limiter,
     wrap(async (req, res, userId) => {
@@ -277719,7 +273358,7 @@ function createToolsRouter(deps = {}) {
       sendOutcome(res, out);
     })
   );
-  router44.post(
+  router48.post(
     "/actions/:id/stop",
     limiter,
     wrap(async (req, res, userId) => {
@@ -277728,7 +273367,7 @@ function createToolsRouter(deps = {}) {
       sendOutcome(res, await stopAction(runner(), { userId, actionId }));
     })
   );
-  router44.post(
+  router48.post(
     "/stop",
     limiter,
     wrap(async (_req, res, userId) => {
@@ -277736,7 +273375,7 @@ function createToolsRouter(deps = {}) {
       res.json({ status: "stopped", stopped, count: stopped.length });
     })
   );
-  router44.get(
+  router48.get(
     "/actions/:id/preview",
     wrap(async (req, res, userId) => {
       const actionId = String(req.params.id);
@@ -277746,7 +273385,7 @@ function createToolsRouter(deps = {}) {
       res.status(501).json({ error: "preview_not_available" });
     })
   );
-  router44.get(
+  router48.get(
     "/actions/:id/events",
     wrap(async (req, res, userId) => {
       const actionId = String(req.params.id);
@@ -277790,13 +273429,556 @@ data: ${JSON.stringify({ tool: frame })}
       res.end();
     })
   );
-  return router44;
+  return router48;
 }
 var tools_default = createToolsRouter();
 
+// src/routes/skills.ts
+var import_express90 = __toESM(require_express2(), 1);
+init_dist2();
+init_src2();
+init_rateLimit();
+init_characterOwnedBy();
+var router40 = (0, import_express90.Router)();
+router40.use(rateLimit);
+var SKILLS = [
+  { id: "lore-research", name: "Lore Research", category: "Knowledge", version: "1.0.0", description: "Organise research questions, sources and cited findings for review.", permissions: ["web_search", "web_read"], risk: "external_read", creator: "Anima Protocol" },
+  { id: "chronicle-curator", name: "Chronicle Curator", category: "Memory", version: "1.0.0", description: "Prepare proposed milestones and summaries for the Anima Chronicle.", permissions: ["memory_read", "memory_propose"], risk: "memory_proposal", creator: "Anima Protocol" },
+  { id: "dream-interpreter", name: "Dream Interpreter", category: "Reflection", version: "1.0.0", description: "Organise dream journal themes and reflective prompts without changing identity.", permissions: ["dreams_read"], risk: "private_read", creator: "Anima Protocol" },
+  { id: "world-builder", name: "World Builder", category: "Creation", version: "1.0.0", description: "Structure locations, characters and lore for private world projects.", permissions: ["world_read", "world_propose"], risk: "workspace_write", creator: "Anima Protocol" },
+  { id: "conversation-scribe", name: "Conversation Scribe", category: "Memory", version: "1.0.0", description: "Draft session summaries for user review before they enter durable memory.", permissions: ["conversation_read", "memory_propose"], risk: "memory_proposal", creator: "Anima Protocol" },
+  { id: "creative-companion", name: "Creative Companion", category: "Creation", version: "1.0.0", description: "Support outlines, character development and structured creative sessions.", permissions: [], risk: "local_only", creator: "Anima Protocol" }
+];
+function requireUser15(req, res) {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized", code: "unauthorized" });
+    return null;
+  }
+  return userId;
+}
+async function authorize2(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  const userId = requireUser15(req, res);
+  if (!userId) return null;
+  const characterId = String(req.params.characterId || "");
+  if (!characterId || characterId.length > 120 || !await characterOwnedBy(userId, characterId)) {
+    res.status(404).json({ error: "Anima not found", code: "anima_not_found" });
+    return null;
+  }
+  return { userId, characterId };
+}
+router40.get("/catalog", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.json({ skills: SKILLS, execution: "manifest_only", note: "Installing a manifest does not grant tool permissions or execute code." });
+});
+router40.get("/:characterId", async (req, res) => {
+  try {
+    const auth = await authorize2(req, res);
+    if (!auth) return;
+    const { rows } = await getPool().query(
+      "SELECT skill_id, enabled, installed_at, updated_at FROM anima_skill_installations WHERE user_id = $1 AND character_id = $2 ORDER BY installed_at DESC",
+      [auth.userId, auth.characterId]
+    );
+    res.json({ character_id: auth.characterId, installations: rows });
+  } catch (err) {
+    console.warn("[skills] list failed:", err?.message);
+    res.status(503).json({ error: "Skill registry unavailable", code: "registry_unavailable" });
+  }
+});
+router40.put("/:characterId/:skillId", async (req, res) => {
+  try {
+    const auth = await authorize2(req, res);
+    if (!auth) return;
+    const skill = SKILLS.find((item) => item.id === req.params.skillId);
+    if (!skill) {
+      res.status(404).json({ error: "Skill not found", code: "skill_not_found" });
+      return;
+    }
+    const enabled = req.body?.enabled;
+    if (typeof enabled !== "boolean") {
+      res.status(400).json({ error: "enabled must be a boolean", code: "invalid_body" });
+      return;
+    }
+    if (enabled) {
+      await getPool().query(
+        `INSERT INTO anima_skill_installations (user_id, character_id, skill_id, enabled)
+         VALUES ($1, $2, $3, true)
+         ON CONFLICT (user_id, character_id, skill_id)
+         DO UPDATE SET enabled = true, updated_at = now()`,
+        [auth.userId, auth.characterId, skill.id]
+      );
+    } else {
+      await getPool().query(
+        "UPDATE anima_skill_installations SET enabled = false, updated_at = now() WHERE user_id = $1 AND character_id = $2 AND skill_id = $3",
+        [auth.userId, auth.characterId, skill.id]
+      );
+    }
+    const { rows } = await getPool().query(
+      "SELECT skill_id, enabled, installed_at, updated_at FROM anima_skill_installations WHERE user_id = $1 AND character_id = $2 AND skill_id = $3",
+      [auth.userId, auth.characterId, skill.id]
+    );
+    res.json({ installation: rows[0] ?? null });
+  } catch (err) {
+    console.warn("[skills] update failed:", err?.message);
+    res.status(503).json({ error: "Skill registry unavailable", code: "registry_unavailable" });
+  }
+});
+var skills_default = router40;
+
+// src/routes/initiatives.ts
+var import_express92 = __toESM(require_express2(), 1);
+init_dist2();
+init_src2();
+init_rateLimit();
+init_characterOwnedBy();
+
+// src/lib/researchInitiatives.ts
+init_src2();
+
+// src/lib/initiativeSchema.ts
+var INITIATIVES_MIGRATION = "20261206020000_anima_research_initiatives.sql";
+var INITIATIVES_DDL_SQL = String.raw`
+CREATE TABLE IF NOT EXISTS public.anima_initiatives (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id text NOT NULL CHECK (length(btrim(user_id)) BETWEEN 1 AND 120),
+  character_id text NOT NULL CHECK (length(btrim(character_id)) BETWEEN 1 AND 120),
+  title text NOT NULL CHECK (char_length(btrim(title)) BETWEEN 1 AND 160),
+  objective text NOT NULL CHECK (char_length(btrim(objective)) BETWEEN 1 AND 2000),
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','completed')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS anima_initiatives_owner_idx
+  ON public.anima_initiatives (user_id, character_id, status, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.anima_research_watches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id text NOT NULL CHECK (length(btrim(user_id)) BETWEEN 1 AND 120),
+  character_id text NOT NULL CHECK (length(btrim(character_id)) BETWEEN 1 AND 120),
+  initiative_id uuid REFERENCES public.anima_initiatives(id) ON DELETE SET NULL,
+  query text NOT NULL CHECK (char_length(btrim(query)) BETWEEN 3 AND 300),
+  cadence_hours integer NOT NULL DEFAULT 24 CHECK (cadence_hours BETWEEN 6 AND 168),
+  enabled boolean NOT NULL DEFAULT true,
+  next_run_at timestamptz NOT NULL DEFAULT now(),
+  last_run_at timestamptz,
+  last_status text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS anima_research_watches_due_idx
+  ON public.anima_research_watches (next_run_at)
+  WHERE enabled = true;
+
+CREATE TABLE IF NOT EXISTS public.anima_initiative_activity (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id text NOT NULL CHECK (length(btrim(user_id)) BETWEEN 1 AND 120),
+  character_id text NOT NULL CHECK (length(btrim(character_id)) BETWEEN 1 AND 120),
+  initiative_id uuid REFERENCES public.anima_initiatives(id) ON DELETE SET NULL,
+  watch_id uuid REFERENCES public.anima_research_watches(id) ON DELETE SET NULL,
+  event_type text NOT NULL CHECK (event_type IN ('initiative_created','initiative_updated','research_completed','research_skipped','research_failed')),
+  summary text NOT NULL CHECK (char_length(summary) BETWEEN 1 AND 1000),
+  details jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (pg_column_size(details) <= 65536),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS anima_initiative_activity_owner_idx
+  ON public.anima_initiative_activity (user_id, character_id, created_at DESC);
+`;
+var TABLES_PRESENT_SQL = `SELECT count(*)::int AS n FROM (VALUES ('anima_initiatives'),
+   ('anima_research_watches'), ('anima_initiative_activity')) t(name)
+ WHERE to_regclass('public.' || t.name) IS NOT NULL`;
+var INITIATIVES_SCHEMA_BOOTSTRAP_SQL = `DO $anima_boot$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('anima:initiatives_schema'));
+  IF (${TABLES_PRESENT_SQL}) = 3 THEN
+    RETURN;
+  END IF;
+  EXECUTE $anima_mig$${INITIATIVES_DDL_SQL}$anima_mig$;
+  IF to_regproc('auth.jwt') IS NOT NULL THEN
+    ALTER TABLE public.anima_initiatives ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.anima_research_watches ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.anima_initiative_activity ENABLE ROW LEVEL SECURITY;
+    -- Keep any policy that already exists; only add the owner policy when missing.
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'anima_initiatives' AND policyname = 'anima_initiatives_owner') THEN
+      EXECUTE $anima_pol$CREATE POLICY anima_initiatives_owner ON public.anima_initiatives
+        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub')$anima_pol$;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'anima_research_watches' AND policyname = 'anima_research_watches_owner') THEN
+      EXECUTE $anima_pol$CREATE POLICY anima_research_watches_owner ON public.anima_research_watches
+        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub')$anima_pol$;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'anima_initiative_activity' AND policyname = 'anima_initiative_activity_owner') THEN
+      EXECUTE $anima_pol$CREATE POLICY anima_initiative_activity_owner ON public.anima_initiative_activity
+        USING (user_id = auth.jwt() ->> 'sub') WITH CHECK (user_id = auth.jwt() ->> 'sub')$anima_pol$;
+    END IF;
+  END IF;
+END $anima_boot$;`;
+var RETRY_MS = 6e4;
+var ready = false;
+var lastFailure = 0;
+async function ensureInitiativeSchema(pool3, now = Date.now) {
+  if (ready) return true;
+  const count = async () => Number((await pool3().query(TABLES_PRESENT_SQL)).rows[0]?.n);
+  try {
+    if (await count() === 3) return ready = true;
+    if (now() - lastFailure < RETRY_MS) return false;
+    try {
+      await pool3().query(INITIATIVES_SCHEMA_BOOTSTRAP_SQL);
+      console.info(`[initiatives] created the initiative tables (${INITIATIVES_MIGRATION})`);
+    } catch (err) {
+      lastFailure = now();
+      console.warn("[initiatives] could not create the initiative tables:", err?.message);
+      return false;
+    }
+    return await count() === 3 ? ready = true : false;
+  } catch (err) {
+    console.warn("[initiatives] schema check failed:", err?.message);
+    return false;
+  }
+}
+
+// src/lib/researchInitiatives.ts
+async function recordActivity(args) {
+  await getPool().query(
+    `INSERT INTO anima_initiative_activity
+      (user_id, character_id, initiative_id, watch_id, event_type, summary, details)
+     VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+    [
+      args.watch.user_id,
+      args.watch.character_id,
+      args.watch.initiative_id,
+      args.watch.id,
+      args.eventType,
+      args.summary.slice(0, 1e3),
+      JSON.stringify(args.details ?? {})
+    ]
+  );
+}
+async function executeWatch(watch) {
+  const outcome = await runCompanionSearch({
+    userId: watch.user_id,
+    characterId: watch.character_id,
+    characterName: watch.character_name,
+    query: watch.query,
+    saveAsMemory: false
+  });
+  const titles = (Array.isArray(outcome.results) ? outcome.results : []).slice(0, 5).map((row) => ({
+    title: String(row.title || "").slice(0, 180),
+    url: String(row.url || "").slice(0, 1e3),
+    snippet: String(row.snippet || "").slice(0, 600)
+  })).filter((row) => row.title && /^https?:\/\//i.test(row.url));
+  const successful = outcome.status === "ok" || outcome.status === "empty";
+  const eventType = successful ? "research_completed" : outcome.status === "disabled" || outcome.status === "rate_limited" ? "research_skipped" : "research_failed";
+  const summary = successful ? titles.length ? `Research watch found ${titles.length} source(s): ${watch.query}` : `Research watch completed with no results: ${watch.query}` : `Research watch ${outcome.status}: ${watch.query}`;
+  await getPool().query(
+    "UPDATE anima_research_watches SET last_status = $3, updated_at = now() WHERE id = $1 AND user_id = $2",
+    [watch.id, watch.user_id, outcome.status]
+  );
+  await recordActivity({
+    watch,
+    eventType,
+    summary,
+    details: { query: watch.query, status: outcome.status, audit_id: outcome.auditId, remaining: outcome.remaining, sources: titles }
+  });
+  return { watch_id: watch.id, status: outcome.status, source_count: titles.length, audit_id: outcome.auditId };
+}
+async function runResearchWatchNow(userId, watchId) {
+  const { rows } = await getPool().query(
+    `SELECT w.id, w.user_id, w.character_id, w.initiative_id, w.query, w.cadence_hours,
+            COALESCE(ue.data->>'name', 'Anima') AS character_name
+       FROM anima_research_watches w
+       JOIN user_entities ue ON ue.user_id = w.user_id
+        AND ue.entity_id = w.character_id AND ue.entity_name IN ('Character','Anima')
+      WHERE w.id = $1 AND w.user_id = $2
+        AND (w.initiative_id IS NULL OR EXISTS (
+          SELECT 1 FROM anima_initiatives i
+           WHERE i.id = w.initiative_id AND i.user_id = w.user_id
+             AND i.character_id = w.character_id AND i.status = 'active'
+        ))
+      LIMIT 1`,
+    [watchId, userId]
+  );
+  const watch = rows[0];
+  if (!watch) return null;
+  await getPool().query(
+    "UPDATE anima_research_watches SET next_run_at = now() + make_interval(hours => cadence_hours), last_run_at = now(), updated_at = now() WHERE id = $1 AND user_id = $2",
+    [watch.id, userId]
+  );
+  return executeWatch(watch);
+}
+
+// src/routes/initiatives.ts
+var router41 = (0, import_express92.Router)();
+router41.use(rateLimit);
+router41.use(async (req, _res, next) => {
+  try {
+    if (getAuth(req).userId) await ensureInitiativeSchema(getPool);
+  } catch {
+  }
+  next();
+});
+function requireUser16(req, res) {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return null;
+  }
+  return userId;
+}
+function validId(value) {
+  const id = String(value || "");
+  return /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : "";
+}
+function validUuid(value) {
+  const id = String(value || "");
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : "";
+}
+function boundedText(value, max) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+async function ownedCharacter3(userId, rawId, res) {
+  const id = validId(rawId);
+  if (!id || !await characterOwnedBy(userId, id)) {
+    res.status(404).json({ error: "Anima not found", code: "anima_not_found" });
+    return null;
+  }
+  return id;
+}
+function privateResponse(res) {
+  res.setHeader("Cache-Control", "private, no-store");
+}
+router41.get("/", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.query.character_id, res);
+  if (!characterId) return;
+  try {
+    const [initiatives, watches, activity] = await Promise.all([
+      getPool().query(
+        "SELECT id, character_id, title, objective, status, created_at, updated_at FROM anima_initiatives WHERE user_id = $1 AND character_id = $2 ORDER BY updated_at DESC LIMIT 100",
+        [userId, characterId]
+      ),
+      getPool().query(
+        "SELECT id, initiative_id, query, cadence_hours, enabled, next_run_at, last_run_at, last_status, created_at FROM anima_research_watches WHERE user_id = $1 AND character_id = $2 ORDER BY created_at DESC LIMIT 100",
+        [userId, characterId]
+      ),
+      getPool().query(
+        "SELECT id, initiative_id, watch_id, event_type, summary, details, created_at FROM anima_initiative_activity WHERE user_id = $1 AND character_id = $2 ORDER BY created_at DESC LIMIT 50",
+        [userId, characterId]
+      )
+    ]);
+    res.json({ initiatives: initiatives.rows, watches: watches.rows, activity: activity.rows });
+  } catch (err) {
+    console.warn("[initiatives] list failed:", err?.message);
+    res.status(503).json({ error: "Initiative board unavailable" });
+  }
+});
+router41.post("/", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.body?.character_id, res);
+  if (!characterId) return;
+  const title = boundedText(req.body?.title, 160);
+  const objective = boundedText(req.body?.objective, 2e3);
+  if (title.length < 2 || objective.length < 3) {
+    res.status(400).json({ error: "A title and objective are required", code: "invalid_initiative" });
+    return;
+  }
+  try {
+    const count = await getPool().query(
+      "SELECT count(*)::int AS total FROM anima_initiatives WHERE user_id = $1 AND character_id = $2 AND status <> 'completed'",
+      [userId, characterId]
+    );
+    if (Number(count.rows[0]?.total || 0) >= 30) {
+      res.status(409).json({ error: "This Anima already has 30 open initiatives", code: "initiative_limit" });
+      return;
+    }
+    const { rows } = await getPool().query(
+      "INSERT INTO anima_initiatives (user_id, character_id, title, objective) VALUES ($1,$2,$3,$4) RETURNING id, character_id, title, objective, status, created_at, updated_at",
+      [userId, characterId, title, objective]
+    );
+    const initiative = rows[0];
+    await getPool().query(
+      "INSERT INTO anima_initiative_activity (user_id, character_id, initiative_id, event_type, summary) VALUES ($1,$2,$3,'initiative_created',$4)",
+      [userId, characterId, initiative.id, `Initiative created: ${title}`]
+    );
+    res.status(201).json({ initiative });
+  } catch (err) {
+    console.warn("[initiatives] create failed:", err?.message);
+    res.status(503).json({ error: "Initiative could not be created" });
+  }
+});
+router41.patch("/:initiativeId", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.body?.character_id, res);
+  if (!characterId) return;
+  const id = validUuid(req.params.initiativeId);
+  const status = req.body?.status;
+  if (!id || !["active", "paused", "completed"].includes(status)) {
+    res.status(400).json({ error: "A valid initiative id and status are required" });
+    return;
+  }
+  try {
+    const { rows } = await getPool().query(
+      "UPDATE anima_initiatives SET status = $4, updated_at = now() WHERE id = $1 AND user_id = $2 AND character_id = $3 RETURNING id, character_id, title, objective, status, created_at, updated_at",
+      [id, userId, characterId, status]
+    );
+    if (!rows[0]) {
+      res.status(404).json({ error: "Initiative not found" });
+      return;
+    }
+    if (status !== "active") {
+      await getPool().query(
+        "UPDATE anima_research_watches SET enabled = false, updated_at = now() WHERE initiative_id = $1 AND user_id = $2 AND character_id = $3",
+        [id, userId, characterId]
+      );
+    }
+    await getPool().query(
+      "INSERT INTO anima_initiative_activity (user_id, character_id, initiative_id, event_type, summary) VALUES ($1,$2,$3,'initiative_updated',$4)",
+      [userId, characterId, id, `Initiative status changed to ${status}`]
+    );
+    res.json({ initiative: rows[0] });
+  } catch (err) {
+    console.warn("[initiatives] update failed:", err?.message);
+    res.status(503).json({ error: "Initiative could not be updated" });
+  }
+});
+router41.post("/watches", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.body?.character_id, res);
+  if (!characterId) return;
+  const query = boundedText(req.body?.query, 300);
+  const cadence = Number(req.body?.cadence_hours ?? 24);
+  const initiativeId = req.body?.initiative_id ? validUuid(req.body.initiative_id) : null;
+  if (query.length < 3 || !Number.isInteger(cadence) || cadence < 6 || cadence > 168 || req.body?.initiative_id && !initiativeId) {
+    res.status(400).json({ error: "Query must be 3-300 characters and cadence must be 6-168 hours" });
+    return;
+  }
+  try {
+    const activeCount = await getPool().query(
+      "SELECT count(*)::int AS total FROM anima_research_watches WHERE user_id = $1 AND character_id = $2 AND enabled = true",
+      [userId, characterId]
+    );
+    if (Number(activeCount.rows[0]?.total || 0) >= 10) {
+      res.status(409).json({ error: "This Anima already has 10 active research watches", code: "watch_limit" });
+      return;
+    }
+    if (initiativeId) {
+      const owned = await getPool().query(
+        "SELECT 1 FROM anima_initiatives WHERE id = $1 AND user_id = $2 AND character_id = $3 AND status = 'active' LIMIT 1",
+        [initiativeId, userId, characterId]
+      );
+      if (!owned.rows.length) {
+        res.status(404).json({ error: "Active initiative not found" });
+        return;
+      }
+    }
+    const { rows } = await getPool().query(
+      "INSERT INTO anima_research_watches (user_id, character_id, initiative_id, query, cadence_hours, enabled, next_run_at) VALUES ($1,$2,$3,$4,$5,true,now()) RETURNING id, initiative_id, query, cadence_hours, enabled, next_run_at, last_run_at, last_status, created_at",
+      [userId, characterId, initiativeId, query, cadence]
+    );
+    res.status(201).json({ watch: rows[0], consent: "recurring_research_enabled" });
+  } catch (err) {
+    console.warn("[initiatives] watch create failed:", err?.message);
+    res.status(503).json({ error: "Research watch could not be created" });
+  }
+});
+router41.patch("/watches/:watchId", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.body?.character_id, res);
+  if (!characterId) return;
+  const id = validUuid(req.params.watchId);
+  const enabled = req.body?.enabled;
+  const cadence = req.body?.cadence_hours;
+  if (!id || enabled !== void 0 && typeof enabled !== "boolean" || cadence !== void 0 && (!Number.isInteger(cadence) || cadence < 6 || cadence > 168)) {
+    res.status(400).json({ error: "Invalid watch update" });
+    return;
+  }
+  try {
+    const { rows } = await getPool().query(
+      "UPDATE anima_research_watches SET enabled = COALESCE($4, enabled), cadence_hours = COALESCE($5, cadence_hours), next_run_at = CASE WHEN $4 = false THEN next_run_at ELSE now() + make_interval(hours => COALESCE($5, cadence_hours)) END, updated_at = now() WHERE id = $1 AND user_id = $2 AND character_id = $3 RETURNING id, initiative_id, query, cadence_hours, enabled, next_run_at, last_run_at, last_status, created_at",
+      [id, userId, characterId, enabled ?? null, cadence ?? null]
+    );
+    if (!rows[0]) {
+      res.status(404).json({ error: "Research watch not found" });
+      return;
+    }
+    res.json({ watch: rows[0] });
+  } catch (err) {
+    console.warn("[initiatives] watch update failed:", err?.message);
+    res.status(503).json({ error: "Research watch could not be updated" });
+  }
+});
+router41.delete("/watches/:watchId", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.body?.character_id ?? req.query.character_id, res);
+  if (!characterId) return;
+  const id = validUuid(req.params.watchId);
+  if (!id) {
+    res.status(400).json({ error: "Invalid watch id" });
+    return;
+  }
+  try {
+    const { rows } = await getPool().query(
+      "DELETE FROM anima_research_watches WHERE id = $1 AND user_id = $2 AND character_id = $3 RETURNING id",
+      [id, userId, characterId]
+    );
+    if (!rows[0]) {
+      res.status(404).json({ error: "Research watch not found" });
+      return;
+    }
+    res.json({ deleted: true });
+  } catch (err) {
+    console.warn("[initiatives] watch delete failed:", err?.message);
+    res.status(503).json({ error: "Research watch could not be deleted" });
+  }
+});
+router41.post("/watches/:watchId/run", async (req, res) => {
+  privateResponse(res);
+  const userId = requireUser16(req, res);
+  if (!userId) return;
+  const characterId = await ownedCharacter3(userId, req.body?.character_id, res);
+  if (!characterId) return;
+  const id = validUuid(req.params.watchId);
+  if (!id) {
+    res.status(400).json({ error: "Invalid watch id" });
+    return;
+  }
+  try {
+    const owned = await getPool().query(
+      "SELECT 1 FROM anima_research_watches WHERE id = $1 AND user_id = $2 AND character_id = $3 LIMIT 1",
+      [id, userId, characterId]
+    );
+    if (!owned.rows.length) {
+      res.status(404).json({ error: "Research watch not found" });
+      return;
+    }
+    const result = await runResearchWatchNow(userId, id);
+    if (!result) {
+      res.status(409).json({ error: "The parent initiative is paused or this Anima is no longer available" });
+      return;
+    }
+    res.json({ result });
+  } catch (err) {
+    console.warn("[initiatives] watch run failed:", err?.message);
+    res.status(503).json({ error: "Research watch could not run" });
+  }
+});
+var initiatives_default = router41;
+
 // src/routes/senses.ts
 init_dist2();
-var import_express87 = __toESM(require_express2(), 1);
+var import_express95 = __toESM(require_express2(), 1);
 init_senses();
 
 // src/lib/kernel/sensesStore.ts
@@ -277832,9 +274014,9 @@ async function clearSenses(userId) {
 init_calendarStore();
 init_calendarSync();
 init_kernelFeatures();
-var router38 = (0, import_express87.Router)();
+var router42 = (0, import_express95.Router)();
 var MAX_BODY_BYTES = 16 * 1024;
-function requireUser15(req, res) {
+function requireUser17(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -277842,8 +274024,8 @@ function requireUser15(req, res) {
   }
   return userId;
 }
-router38.get("/", async (req, res) => {
-  const userId = requireUser15(req, res);
+router42.get("/", async (req, res) => {
+  const userId = requireUser17(req, res);
   if (!userId) return;
   try {
     const enabled = isKernelFeatureEnabled("senses");
@@ -277854,8 +274036,8 @@ router38.get("/", async (req, res) => {
     res.status(500).json({ error: "Failed to load senses" });
   }
 });
-router38.put("/", async (req, res) => {
-  const userId = requireUser15(req, res);
+router42.put("/", async (req, res) => {
+  const userId = requireUser17(req, res);
   if (!userId) return;
   if (!isKernelFeatureEnabled("senses")) {
     res.status(409).json({ error: "Senses are switched off", enabled: false });
@@ -277878,8 +274060,8 @@ router38.put("/", async (req, res) => {
     res.status(500).json({ error: "Failed to save senses" });
   }
 });
-router38.delete("/", async (req, res) => {
-  const userId = requireUser15(req, res);
+router42.delete("/", async (req, res) => {
+  const userId = requireUser17(req, res);
   if (!userId) return;
   try {
     await clearSenses(userId);
@@ -277890,20 +274072,20 @@ router38.delete("/", async (req, res) => {
     res.status(500).json({ error: "Failed to clear senses" });
   }
 });
-var senses_default = router38;
+var senses_default = router42;
 
 // src/routes/calendar.ts
 init_dist2();
-var import_express89 = __toESM(require_express2(), 1);
+var import_express97 = __toESM(require_express2(), 1);
 init_calendarSync();
 init_calendarStore();
 init_providers();
 init_tokenCrypto();
 init_cloudflareEnv();
-var router39 = (0, import_express89.Router)();
+var router43 = (0, import_express97.Router)();
 var CALENDAR_STATE_COOKIE = "anima_cal_oauth";
 var COOKIE_PATH = "/api/calendar/oauth";
-function requireUser16(req, res) {
+function requireUser18(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -277939,8 +274121,8 @@ function settingsRedirect(res, outcome, provider2) {
   res.setHeader("Cache-Control", "no-store");
   res.redirect(302, `${origin}/settings?${qs2.toString()}`);
 }
-router39.get("/", async (req, res) => {
-  const userId = requireUser16(req, res);
+router43.get("/", async (req, res) => {
+  const userId = requireUser18(req, res);
   if (!userId) return;
   try {
     const availability = calendarAvailability();
@@ -277961,8 +274143,8 @@ router39.get("/", async (req, res) => {
     res.status(500).json({ error: "Failed to load calendar status" });
   }
 });
-router39.post("/connect/:provider", async (req, res) => {
-  const userId = requireUser16(req, res);
+router43.post("/connect/:provider", async (req, res) => {
+  const userId = requireUser18(req, res);
   if (!userId) return;
   const provider2 = req.params.provider;
   if (!isCalendarProvider(provider2)) {
@@ -277991,7 +274173,7 @@ router39.post("/connect/:provider", async (req, res) => {
     res.status(500).json({ error: "Failed to start calendar sign-in" });
   }
 });
-router39.get("/oauth/:provider/callback", async (req, res) => {
+router43.get("/oauth/:provider/callback", async (req, res) => {
   const provider2 = req.params.provider;
   if (!isCalendarProvider(provider2)) {
     res.status(404).json({ error: "Unknown calendar provider" });
@@ -278024,8 +274206,8 @@ router39.get("/oauth/:provider/callback", async (req, res) => {
     settingsRedirect(res, codeName === "scope_missing" ? "scope_missing" : "error", provider2);
   }
 });
-router39.post("/sync", async (req, res) => {
-  const userId = requireUser16(req, res);
+router43.post("/sync", async (req, res) => {
+  const userId = requireUser18(req, res);
   if (!userId) return;
   if (!calendarAvailability().enabled) {
     res.status(409).json({ error: "Senses are switched off", enabled: false });
@@ -278044,8 +274226,8 @@ router39.post("/sync", async (req, res) => {
     res.status(500).json({ error: "Failed to sync calendar" });
   }
 });
-router39.delete("/:provider", async (req, res) => {
-  const userId = requireUser16(req, res);
+router43.delete("/:provider", async (req, res) => {
+  const userId = requireUser18(req, res);
   if (!userId) return;
   const provider2 = req.params.provider;
   if (!isCalendarProvider(provider2)) {
@@ -278060,19 +274242,19 @@ router39.delete("/:provider", async (req, res) => {
     res.status(500).json({ error: "Failed to disconnect calendar" });
   }
 });
-var calendar_default = router39;
+var calendar_default = router43;
 
 // src/routes/media.ts
 init_dist2();
-var import_express91 = __toESM(require_express2(), 1);
+var import_express99 = __toESM(require_express2(), 1);
 init_kernelFeatures();
 init_voiceClipCore();
 init_voiceClip();
 init_rateLimit();
 init_meter();
-var router40 = (0, import_express91.Router)();
-router40.use(rateLimit);
-router40.get("/capabilities", (req, res) => {
+var router44 = (0, import_express99.Router)();
+router44.use(rateLimit);
+router44.get("/capabilities", (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -278091,7 +274273,7 @@ router40.get("/capabilities", (req, res) => {
     chat_photos: companionPhotosAvailable()
   });
 });
-router40.post("/voice-clip", async (req, res) => {
+router44.post("/voice-clip", async (req, res) => {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -278148,10 +274330,10 @@ router40.post("/voice-clip", async (req, res) => {
     res.status(status).json({ error: e4?.message || "Voice note failed" });
   }
 });
-var media_default = router40;
+var media_default = router44;
 
 // src/routes/account.ts
-var import_express92 = __toESM(require_express2(), 1);
+var import_express100 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 
@@ -278179,9 +274361,9 @@ async function resolveAccountRole(input2) {
 
 // src/routes/account.ts
 init_logger3();
-var router41 = (0, import_express92.Router)();
-router41.use(rateLimit);
-router41.get("/role", async (req, res) => {
+var router45 = (0, import_express100.Router)();
+router45.use(rateLimit);
+router45.get("/role", async (req, res) => {
   const { userId, sessionClaims } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -278195,11 +274377,11 @@ router41.get("/role", async (req, res) => {
     res.json({ role: "user", isSteward: false });
   }
 });
-var account_default = router41;
+var account_default = router45;
 
 // src/routes/botBridge.ts
 init_dist2();
-var import_express95 = __toESM(require_express2(), 1);
+var import_express103 = __toESM(require_express2(), 1);
 async function botBridgeEnabled(options = {}) {
   if (!isBotBridgeFlagOn(options.env)) return false;
   try {
@@ -278208,7 +274390,7 @@ async function botBridgeEnabled(options = {}) {
     return false;
   }
 }
-function requireUser17(req, res) {
+function requireUser19(req, res) {
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
@@ -278217,9 +274399,9 @@ function requireUser17(req, res) {
   return userId;
 }
 function createBotBridgeRouter(options = {}) {
-  const router44 = (0, import_express95.Router)();
-  router44.get("/config", async (req, res) => {
-    if (!requireUser17(req, res)) return;
+  const router48 = (0, import_express103.Router)();
+  router48.get("/config", async (req, res) => {
+    if (!requireUser19(req, res)) return;
     const enabled = await botBridgeEnabled(options);
     res.setHeader("Cache-Control", "no-store");
     res.json({
@@ -278235,7 +274417,7 @@ function createBotBridgeRouter(options = {}) {
     });
   });
   const notYet = async (req, res) => {
-    if (!requireUser17(req, res)) return;
+    if (!requireUser19(req, res)) return;
     res.setHeader("Cache-Control", "no-store");
     if (!await botBridgeEnabled(options)) {
       res.status(503).json({ error: "The bot bridge is not enabled on this server.", code: "bridge_disabled" });
@@ -278243,18 +274425,18 @@ function createBotBridgeRouter(options = {}) {
     }
     res.status(501).json({ error: "Not available yet.", code: "bridge_not_implemented" });
   };
-  router44.get("/bots", notYet);
-  router44.get("/permissions", notYet);
-  router44.put("/permissions", notYet);
-  router44.post("/drafts/:actionId/decision", notYet);
-  router44.post("/messages/:messageId/remember", notYet);
-  return router44;
+  router48.get("/bots", notYet);
+  router48.get("/permissions", notYet);
+  router48.put("/permissions", notYet);
+  router48.post("/drafts/:actionId/decision", notYet);
+  router48.post("/messages/:messageId/remember", notYet);
+  return router48;
 }
 var botBridgeRouter = createBotBridgeRouter();
 var botBridge_default2 = botBridgeRouter;
 
 // src/routes/bugSquasher.ts
-var import_express96 = __toESM(require_express2(), 1);
+var import_express104 = __toESM(require_express2(), 1);
 init_dist2();
 init_rateLimit();
 init_logger3();
@@ -278628,13 +274810,13 @@ async function ingestBugReport(userId, input2) {
     return { ...row, count: Number(row.count), reopen_count: Number(row.reopen_count) };
   });
 }
-async function listMyBugReports(userId, limit4 = 50) {
+async function listMyBugReports(userId, limit5 = 50) {
   return run(async () => {
     const { rows } = await getPool().query(
       `SELECT id, kind, status, title, count, first_seen, last_seen
          FROM bug_reports WHERE user_id = $1
         ORDER BY last_seen DESC LIMIT $2`,
-      [userId, Math.min(Math.max(1, limit4), 100)]
+      [userId, Math.min(Math.max(1, limit5), 100)]
     );
     return rows.map((r3) => ({ ...r3, count: Number(r3.count) }));
   });
@@ -278679,7 +274861,7 @@ async function listBugGroups(opts) {
     }));
   });
 }
-async function getBugGroupReports(fingerprint, limit4 = 50) {
+async function getBugGroupReports(fingerprint, limit5 = 50) {
   return run(async () => {
     const { rows } = await getPool().query(
       `SELECT id, user_id, kind, status, title, message, stack, route, app_version, user_agent,
@@ -278688,7 +274870,7 @@ async function getBugGroupReports(fingerprint, limit4 = 50) {
               (screenshot IS NOT NULL) AS has_screenshot
          FROM bug_reports WHERE fingerprint = $1
         ORDER BY last_seen DESC LIMIT $2`,
-      [fingerprint, Math.min(Math.max(1, limit4), 200)]
+      [fingerprint, Math.min(Math.max(1, limit5), 200)]
     );
     return rows.map((r3) => ({ ...r3, count: Number(r3.count), reopen_count: Number(r3.reopen_count) }));
   });
@@ -278723,11 +274905,11 @@ async function setBugGroupStatus(fingerprint, status, opts) {
 }
 
 // src/routes/bugSquasher.ts
-var router42 = (0, import_express96.Router)();
+var router46 = (0, import_express104.Router)();
 var limitIngest = createRateLimit({ name: "bug-squasher-ingest", max: 30, windowMs: 6e4 });
 var limitRead = createRateLimit({ name: "bug-squasher-read", max: 120, windowMs: 6e4 });
 var UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function signedInUserId3(req) {
+function signedInUserId4(req) {
   try {
     const userId = getAuth(req).userId;
     return typeof userId === "string" && userId.trim() ? userId : null;
@@ -278735,8 +274917,8 @@ function signedInUserId3(req) {
     return null;
   }
 }
-function requireUser18(req, res, next) {
-  const userId = signedInUserId3(req);
+function requireUser20(req, res, next) {
+  const userId = signedInUserId4(req);
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -278780,7 +274962,7 @@ function headerUserAgent2(req) {
   const raw = req.headers["user-agent"];
   return typeof raw === "string" ? raw : "";
 }
-router42.post("/reports", requireUser18, limitIngest, async (req, res) => {
+router46.post("/reports", requireUser20, limitIngest, async (req, res) => {
   const userId = res.locals.bugSquasherUserId;
   try {
     const input2 = parseBugReport(req.body, { userAgent: headerUserAgent2(req) });
@@ -278801,7 +274983,7 @@ router42.post("/reports", requireUser18, limitIngest, async (req, res) => {
     fail8(res, err, "Could not save that bug report.");
   }
 });
-router42.get("/reports/mine", requireUser18, limitRead, async (_req, res) => {
+router46.get("/reports/mine", requireUser20, limitRead, async (_req, res) => {
   const userId = res.locals.bugSquasherUserId;
   try {
     res.json({ reports: await listMyBugReports(userId) });
@@ -278809,18 +274991,18 @@ router42.get("/reports/mine", requireUser18, limitRead, async (_req, res) => {
     fail8(res, err, "Could not load your bug reports.");
   }
 });
-router42.use("/admin", requireUser18, limitRead, requireAdmin);
-router42.get("/admin/groups", async (req, res) => {
+router46.use("/admin", requireUser20, limitRead, requireAdmin);
+router46.get("/admin/groups", async (req, res) => {
   const status = isBugStatus(req.query.status) ? req.query.status : null;
   const q2 = typeof req.query.q === "string" ? req.query.q : "";
-  const limit4 = Number(req.query.limit) || 100;
+  const limit5 = Number(req.query.limit) || 100;
   try {
-    res.json({ groups: await listBugGroups({ status, q: q2, limit: limit4 }) });
+    res.json({ groups: await listBugGroups({ status, q: q2, limit: limit5 }) });
   } catch (err) {
     fail8(res, err, "Could not load bugs.");
   }
 });
-router42.get("/admin/groups/:fingerprint", async (req, res) => {
+router46.get("/admin/groups/:fingerprint", async (req, res) => {
   const fingerprint = String(req.params.fingerprint || "");
   if (!isFingerprint(fingerprint)) {
     res.status(400).json({ error: "Invalid fingerprint", code: "invalid_input" });
@@ -278837,7 +275019,7 @@ router42.get("/admin/groups/:fingerprint", async (req, res) => {
     fail8(res, err, "Could not load that bug.");
   }
 });
-router42.patch("/admin/groups/:fingerprint", async (req, res) => {
+router46.patch("/admin/groups/:fingerprint", async (req, res) => {
   const fingerprint = String(req.params.fingerprint || "");
   if (!isFingerprint(fingerprint)) {
     res.status(400).json({ error: "Invalid fingerprint", code: "invalid_input" });
@@ -278856,7 +275038,7 @@ router42.patch("/admin/groups/:fingerprint", async (req, res) => {
     fail8(res, err, "Could not update that bug.");
   }
 });
-router42.get("/admin/reports/:id/screenshot", async (req, res) => {
+router46.get("/admin/reports/:id/screenshot", async (req, res) => {
   const id = String(req.params.id || "");
   if (!UUID_RE2.test(id)) {
     res.status(400).json({ error: "Invalid id", code: "invalid_input" });
@@ -278873,61 +275055,65 @@ router42.get("/admin/reports/:id/screenshot", async (req, res) => {
     fail8(res, err, "Could not load that screenshot.");
   }
 });
-var bugSquasher_default = router42;
+var bugSquasher_default = router46;
 
 // src/routes/index.ts
-var router43 = (0, import_express98.Router)();
-router43.use("/admin", admin_default);
-router43.use("/openai", openai_default);
-router43.use("/openai", functions_default);
-router43.use(elevenlabs_default);
-router43.use(characterImage_default);
-router43.use(battleModels_default);
-router43.use("/chat/client-failure", chatClientFailure_default);
-router43.use("/chat", chat_default);
-router43.use("/llm", llmWarm_default);
-router43.use("/intimacy", intimacy_default);
-router43.use("/operator-model", operatorModel_default);
-router43.use("/code-repair", codeRepair_default);
-router43.use("/protocol-upgrade", protocolUpgrade_default);
-router43.use("/notifications", notifications_default);
-router43.use("/relationship-os", relationshipOs_default);
-router43.use("/repo-codespace", repoCodespace_default);
-router43.use("/tutor", modelTutor_default);
-router43.use("/model", ownModel_default);
-router43.use("/memory-core", memoryCore_default);
-router43.use("/memory", journeyMemory_default);
-router43.use("/vessel", vessel_default);
-router43.use("/resonance", resonance_default);
-router43.use("/voice", voiceLocal_default);
-router43.use("/voice", voice_default);
-router43.use("/sim", sim_default);
-router43.use("/deepnet", deepnet_default);
-router43.use("/ratings", replyRatings_default);
-router43.use("/billing", billing_default);
-router43.use("/safety", safety_default);
-router43.use("/continuity", continuity_default);
-router43.use("/dreams", dreams_default);
-router43.use("/search", search_default);
-router43.use("/tools", tools_default);
-router43.use("/senses", senses_default);
-router43.use("/calendar", calendar_default);
-router43.use("/media", media_default);
-router43.use("/account", account_default);
-router43.use("/bridge", botBridge_default2);
-router43.use("/bug-squasher", bugSquasher_default);
-router43.use("/store", store_default);
-router43.use(photo_default);
-router43.use(storage_default);
-router43.use(pdf_default);
-router43.get("/placeholder/:w/:h", (req, res) => {
+var router47 = (0, import_express106.Router)();
+router47.use("/admin", admin_default);
+router47.use("/openai", openai_default);
+router47.use("/openai", functions_default);
+router47.use(elevenlabs_default);
+router47.use(characterImage_default);
+router47.use(battleModels_default);
+router47.use("/chat/client-failure", chatClientFailure_default);
+router47.use("/chat/turn-end", turnEnd_default);
+router47.use("/chat/import-external", chatImport_default);
+router47.use("/chat", chat_default);
+router47.use("/llm", llmWarm_default);
+router47.use("/intimacy", intimacy_default);
+router47.use("/operator-model", operatorModel_default);
+router47.use("/code-repair", codeRepair_default);
+router47.use("/protocol-upgrade", protocolUpgrade_default);
+router47.use("/notifications", notifications_default);
+router47.use("/relationship-os", relationshipOs_default);
+router47.use("/repo-codespace", repoCodespace_default);
+router47.use("/tutor", modelTutor_default);
+router47.use("/model", ownModel_default);
+router47.use("/memory-core", memoryCore_default);
+router47.use("/memory", journeyMemory_default);
+router47.use("/vessel", vessel_default);
+router47.use("/resonance", resonance_default);
+router47.use("/voice", voiceLocal_default);
+router47.use("/voice", voice_default);
+router47.use("/sim", sim_default);
+router47.use("/deepnet", deepnet_default);
+router47.use("/ratings", replyRatings_default);
+router47.use("/billing", billing_default);
+router47.use("/safety", safety_default);
+router47.use("/continuity", continuity_default);
+router47.use("/dreams", dreams_default);
+router47.use("/search", search_default);
+router47.use("/tools", tools_default);
+router47.use("/skills", skills_default);
+router47.use("/initiatives", initiatives_default);
+router47.use("/senses", senses_default);
+router47.use("/calendar", calendar_default);
+router47.use("/media", media_default);
+router47.use("/account", account_default);
+router47.use("/bridge", botBridge_default2);
+router47.use("/bug-squasher", bugSquasher_default);
+router47.use("/store", store_default);
+router47.use(photo_default);
+router47.use(storage_default);
+router47.use(pdf_default);
+router47.get("/placeholder/:w/:h", (req, res) => {
   const w2 = Math.min(Number(req.params.w) || 150, 1200);
   const h3 = Math.min(Number(req.params.h) || 150, 1200);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w2}" height="${h3}"><rect width="${w2}" height="${h3}" fill="#1a1a2e"/><text x="50%" y="50%" font-family="monospace" font-size="12" fill="#22d3ee" text-anchor="middle" dominant-baseline="middle">${w2}\xD7${h3}</text></svg>`;
   res.setHeader("Content-Type", "image/svg+xml");
   res.send(svg);
 });
-var routes_default = router43;
+var routes_default = router47;
 
 // src/app.ts
 init_logger3();
@@ -278973,6 +275159,7 @@ app.use("/api/webhooks", clerk_default);
 app.use("/api/webhooks", stripe_default);
 app.use("/api/webhooks/bot-bridge", botBridge_default);
 app.use(corsMiddleware);
+app.use("/api/chat/turn-end", express7.json({ limit: "16kb" }));
 app.use(express7.json({ limit: "140mb" }));
 app.use(express7.urlencoded({ extended: true, limit: "140mb" }));
 app.use("/api", health_default);

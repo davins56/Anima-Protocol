@@ -1,6 +1,6 @@
 import { apiUrl } from "@/lib/apiOrigin";
 import { authHeaders } from "./authBridge";
-import { pdfFileRejection } from "@/lib/pdfLimits";
+import { chatDocumentRejection, pdfFileRejection } from "@/lib/pdfLimits";
 
 function fileToBase64(file, onProgress) {
   return new Promise((resolve, reject) => {
@@ -82,7 +82,8 @@ export async function uploadPdfDocument({
   characterId,
   onProgress,
 }) {
-  const rejection = pdfFileRejection(file);
+  const rejection =
+    scope === "chat" ? chatDocumentRejection(file) : pdfFileRejection(file);
   if (rejection) throw new Error(rejection);
   onProgress?.({ phase: "reading_file", ratio: 0 });
   const dataBase64 = await fileToBase64(file, (ratio) => {
@@ -149,11 +150,13 @@ export function openPdfDocument(id) {
         throw new Error(message);
       }
       const blob = await res.blob();
-      const pdf =
-        blob.type === "application/pdf"
+      // Text documents come back as text/plain; anything else is shown as a PDF.
+      const shown = /^text\/plain\b/i.test(blob.type)
+        ? blob
+        : blob.type === "application/pdf"
           ? blob
           : new Blob([blob], { type: "application/pdf" });
-      const url = URL.createObjectURL(pdf);
+      const url = URL.createObjectURL(shown);
       popup.location.href = url;
       try {
         popup.opener = null;
@@ -175,6 +178,6 @@ export function pdfProgressLabel(progress) {
     const pct = Math.round((progress.ratio || 0) * 100);
     return `Uploading ${pct}%`;
   }
-  if (progress.phase === "extracting") return "Reading the PDF…";
+  if (progress.phase === "extracting") return "Reading the document…";
   return "Reading PDF…";
 }
