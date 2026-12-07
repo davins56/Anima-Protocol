@@ -1939,6 +1939,9 @@ router.post("/invoke/:fnName", userRateLimit("invoke"), async (req, res) => {
             content: completion.content ?? "",
             tool_calls: completion.toolCalls ?? null,
           },
+          // Which backend answered, so the Codespace chat can show its engine.
+          provider: completion.provider,
+          brand: completion.brand,
         };
         } finally {
           await background.release();

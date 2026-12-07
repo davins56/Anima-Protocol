@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, Square, Cpu, FileCode2, Play, ScanLine, Bot, Wrench, Terminal, ShieldAlert } from "lucide-react";
 import { isAnimaCompanion } from "@/lib/codespace/companionPicker";
+import { llmDisplayLabel } from "@/lib/llmProviderLabel";
+import { CODING_LEVELS } from "@/lib/codespace/codingSkill";
 
 const TOOL_ICON = {
   write_file: FileCode2,
@@ -27,7 +29,7 @@ const TOOL_VERB = {
 // The companion / Jules AI Engineer build console: a goal input plus an in-character transcript of
 // narration and the tool steps it takes (files changing, scans, runs), so the
 // agentic loop is visible in the workspace.
-export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot, pendingApproval, onDecide, canUndo, onUndo }) {
+export default function AgentPanel({ companion, log, running, onSend, onStop, onDebugAndTroubleshoot, pendingApproval, onDecide, canUndo, onUndo, engine, activePath, codingLevel, onCodingLevelChange }) {
   const [input, setInput] = useState("");
   const endRef = useRef(null);
   const approveRef = useRef(null);
@@ -49,6 +51,8 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
   useEffect(() => {
     if (pendingApproval) approveRef.current?.focus?.();
   }, [pendingApproval]);
+
+  const engineLabel = engine ? llmDisplayLabel(engine.provider, engine.brand) : null;
 
   const submit = () => {
     const v = input.trim();
@@ -81,8 +85,9 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
       </div>
 
       <div className="px-3 py-1.5 border-b border-primary/10 bg-black/40 flex items-center justify-between">
-        <span className="font-mono text-[9px] text-primary/50 uppercase tracking-wider">
+        <span className="font-mono text-[9px] text-primary/50 uppercase tracking-wider truncate">
           {subtitle}
+          {engineLabel ? <span className="text-cyan-300/80" title="The AI engine that answered last"> · {engineLabel}</span> : null}
         </span>
         <button
           onClick={handleTroubleshootClick}
@@ -93,6 +98,25 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
           <Wrench className="w-2.5 h-2.5" /> Debug & Troubleshoot
         </button>
       </div>
+
+      {onCodingLevelChange && (
+        <div className="px-3 py-1 border-b border-primary/10 flex items-center gap-2">
+          <label htmlFor="coding-skill" className="font-mono text-[9px] uppercase tracking-wider text-primary/50">
+            Coding skill
+          </label>
+          <select
+            id="coding-skill"
+            value={codingLevel}
+            onChange={(e) => onCodingLevelChange(e.target.value)}
+            title={CODING_LEVELS.find((l) => l.id === codingLevel)?.blurb}
+            className="flex-1 bg-black/50 border border-primary/20 text-cyan-300 font-mono text-[10px] px-1 py-0.5 focus:outline-none focus:border-cyan-500"
+          >
+            {CODING_LEVELS.map((l) => (
+              <option key={l.id} value={l.id}>{l.label}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
         {log.length === 0 && (
@@ -209,6 +233,11 @@ export default function AgentPanel({ companion, log, running, onSend, onStop, on
         </div>
       )}
       <div className="border-t border-primary/10 p-2">
+        {activePath && (
+          <p className="pb-1 font-mono text-[9px] text-primary/40 truncate" data-testid="agent-context">
+            Looking at {activePath}
+          </p>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             value={input}

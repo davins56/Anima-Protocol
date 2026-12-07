@@ -1,6 +1,7 @@
 import { isPersonalAnimaRecord, selectPersonalAnima } from "@/lib/listPersonalAnimas";
 import { expressionBlendLabel } from "@/lib/animaExpressions";
 import { JULES_PERSONA } from "./julesApi";
+import { normalizeCodingLevel } from "./codingSkill";
 
 export const COMPANION_KIND = {
   jules: "jules",
@@ -96,13 +97,14 @@ export function resolveCodespaceCompanionId({
   return JULES_PERSONA.id;
 }
 
-export function toCodespaceAgentCharacter(companion) {
+export function toCodespaceAgentCharacter(companion, codingLevel) {
   if (!companion) return null;
   const anima = isAnimaCompanion(companion);
   const payload = {
     name: companion.name || "",
     personality: companion.personality || "",
     speaking_style: companion.speaking_style || "",
+    coding_level: normalizeCodingLevel(codingLevel),
   };
   if (anima) {
     payload.is_anima = true;

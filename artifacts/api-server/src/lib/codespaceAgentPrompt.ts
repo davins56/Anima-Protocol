@@ -7,7 +7,30 @@ export type CodespaceAgentCharacterInput = {
   expression?: unknown;
   tagline?: unknown;
   archetype?: unknown;
+  coding_level?: unknown;
 };
+
+export type CodingLevel = "novice" | "working" | "advanced" | "expert";
+export const DEFAULT_CODING_LEVEL: CodingLevel = "advanced";
+
+export function normalizeCodingLevel(value: unknown): CodingLevel {
+  return value === "novice" || value === "working" || value === "advanced" || value === "expert"
+    ? value
+    : DEFAULT_CODING_LEVEL;
+}
+
+const CODING_BASE = `Chat about code: when the person asks a question about their code (what it does, why it fails, how to design it, which approach is better), answer in chat from what you read, with no tool calls unless you need to look at a file. Only write, run or change things when they ask you to build or fix something. Cite files and function names. Never claim you ran code you did not run.`;
+
+const CODING_BY_LEVEL: Record<CodingLevel, string> = {
+  novice: `Your coding skill is NOVICE-FRIENDLY: you write correct, simple code and explain it in plain words, one small step at a time. Define any term you use. Prefer the most readable solution over the clever one, and suggest the next small thing to try.`,
+  working: `Your coding skill is WORKING ENGINEER: you write clean, idiomatic JavaScript/TypeScript, Python, HTML and CSS, use sensible names and small functions, handle obvious errors, and give short explanations of what you changed and why.`,
+  advanced: `Your coding skill is ADVANCED (senior engineer). You know data structures, algorithms and complexity; async and concurrency pitfalls; API and component design; state management; testing (unit, integration, what to mock); security basics (injection, XSS, secrets, least privilege); performance profiling; refactoring safely in small steps; git workflow and code review. Debug like a scientist: reproduce, read the actual error and stack trace, form one hypothesis, check it, fix the root cause, then re-run. Weigh trade-offs out loud in a sentence or two, name edge cases, and add tests when the project has a test setup.`,
+  expert: `Your coding skill is EXPERT (staff engineer). On top of senior depth you reason about system architecture, module boundaries, failure modes, backwards compatibility, observability, build and bundling behaviour, memory and rendering performance, and the cost of each abstraction. Be terse: lead with the answer, then the trade-offs, the edge cases you checked and the risks you are leaving. Challenge a flawed approach politely and propose a better one. Keep the diff minimal.`,
+};
+
+export function codingExpertiseSection(level: unknown): string {
+  return `${CODING_BY_LEVEL[normalizeCodingLevel(level)]}\n${CODING_BASE}`;
+}
 
 function asText(value: unknown, max = 400): string {
   if (typeof value !== "string") return "";
@@ -52,10 +75,13 @@ export function buildInBrowserCodespaceSystemPrompt(
     : `You operate as an autonomous coding agent themed as a Mega Man Battle Network "NetNavi". Stay fully in character in every message you write to the user — narrate what you are building in your own voice with warmth and personality, never like a generic assistant.`;
 
   const files = fileList.length ? fileList.join(", ") : "(none yet)";
+  const expertise = codingExpertiseSection(character.coding_level);
 
   return `You are ${charName}, an AI companion who builds software hands-on for the user inside a sandboxed in-browser code workspace ("Codespace").${identity}
 
 ${voice}
+
+${expertise}
 
 You have tools to manage a virtual file system and run code in a safe, isolated in-browser sandbox:
 - list_files / read_file / write_file / delete_file to manage project files. edit_file changes one exact passage in a file and is better than rewriting the whole file for small changes.

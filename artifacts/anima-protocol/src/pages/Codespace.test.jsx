@@ -328,4 +328,51 @@ describe("Codespace companion picker", () => {
     });
     expect(mocks.agentCharacter.current?.id).toBe(JULES_PERSONA.id);
   });
+  it("has a VS Code style menu bar that switches the side view and the bottom panel", async () => {
+    mocks.listProject.mockResolvedValue([starterProject]);
+    renderPage();
+
+    await screen.findByLabelText("Codespace companion");
+    fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^\s*Search$/ }));
+    expect((await screen.findAllByTestId("search-view")).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Source Control/ }));
+    expect((await screen.findAllByTestId("scm-view")).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Terminal" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /New Terminal/ }));
+    expect(screen.getByRole("tab", { name: "Terminal", selected: true })).toBeTruthy();
+  });
+
+  it("docks the companion chat on the right on laptop screens", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = (query) => ({
+      matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {},
+    });
+    try {
+      mocks.listProject.mockResolvedValue([starterProject]);
+      renderPage();
+      const dock = await screen.findByTestId("agent-dock");
+      expect(dock.textContent).toMatch(/Looking at index\.html/);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("lets the person set a coding skill per character and saves it on the project", async () => {
+    mocks.listProject.mockResolvedValue([starterProject]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Agent" }));
+    const select = await screen.findByLabelText("Coding skill");
+    expect(select.value).toBe("advanced");
+    fireEvent.change(select, { target: { value: "expert" } });
+    await waitFor(() => {
+      expect(mocks.updateProject).toHaveBeenCalledWith(
+        "proj-1",
+        expect.objectContaining({ coding_levels: { "anima-1": "expert" } }),
+      );
+    }, { timeout: 3000 });
+  });
 });

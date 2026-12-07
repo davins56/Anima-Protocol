@@ -16,6 +16,13 @@ import TerminalPane from "@/components/codespace/TerminalPane";
 import VirusBattleModal from "@/components/codespace/VirusBattleModal";
 import ImportRepoModal from "@/components/codespace/ImportRepoModal";
 import AgentPanel from "@/components/codespace/AgentPanel";
+import MenuBar from "@/components/codespace/MenuBar";
+import ActivityBar from "@/components/codespace/ActivityBar";
+import ProblemsPane from "@/components/codespace/ProblemsPane";
+import { SearchView, SourceControlView, RunView } from "@/components/codespace/SideViews";
+import { buildMenus, SIDE_VIEWS, PANEL_TABS } from "@/lib/codespace/menus";
+import { useIsDesktop } from "@/lib/codespace/useIsDesktop";
+import { resolveCodingLevel, withCodingLevel } from "@/lib/codespace/codingSkill";
 import { scanCode, severityRank } from "@/lib/codespace/codeScanner";
 import { buildPreviewSrcdoc, isPreviewMessage, runScript } from "@/lib/codespace/sandbox";
 import {
@@ -23,7 +30,7 @@ import {
   parseSessionSnapshot, languageForPath, isSessionPath, workspaceFiles, sessionFiles,
 } from "@/lib/codespace/projectModel";
 import { useCodespaceAgent } from "@/lib/codespace/useCodespaceAgent";
-import { runTerminalCommand } from "@/lib/codespace/terminal";
+import { runTerminalCommand, changedFiles } from "@/lib/codespace/terminal";
 import { approvalFor, isSecretPath } from "@/lib/codespace/approvalGate";
 import { summarizeRunErrors, buildRepairGoal } from "@/lib/codespace/repair";
 import { JULES_PERSONA, debugAndTroubleshoot } from "@/lib/codespace/julesApi";
@@ -89,7 +96,9 @@ export default function Codespace({ isRepoMode = false }) {
   const [battle, setBattle] = useState(null);
   const [mobileView, setMobileView] = useState("code"); // code | preview | console
   const [explorerOpen, setExplorerOpen] = useState(false);
-  const [agentOpen, setAgentOpen] = useState(false);
+  const isDesktop = useIsDesktop();
+  // Docked on the right on laptops, so it starts open there; a slide-over on phones.
+  const [agentOpen, setAgentOpen] = useState(isDesktop);
   const [workspaceModal, setWorkspaceModal] = useState(null); // "import" | "pull" | null
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState("");
@@ -98,7 +107,14 @@ export default function Codespace({ isRepoMode = false }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [termLines, setTermLines] = useState([]);
-  const [bottomTab, setBottomTab] = useState("console"); // console | terminal
+  const [bottomTab, setBottomTab] = useState("console"); // problems | console | terminal
+  const [sideView, setSideView] = useState("explorer"); // explorer | search | scm | run
+  const [sideOpen, setSideOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(true);
+  const [baseline, setBaseline] = useState([]);
+  const [codingLevels, setCodingLevels] = useState({});
+  const codingLevelsRef = useRef({});
   const [pendingApproval, setPendingApproval] = useState(null);
   const [canUndo, setCanUndo] = useState(false);
   // Outcome of the most recent run, so a failed run can offer self-repair.
@@ -130,6 +146,7 @@ export default function Codespace({ isRepoMode = false }) {
     [personalAnimas, characters],
   );
   const companion = availableCompanions.find((c) => c.id === companionId) || JULES_PERSONA;
+  const codingLevel = resolveCodingLevel(companion.id, codingLevels);
 
   // ---- persistence -------------------------------------------------------
   const persistNow = useCallback(async () => {
@@ -156,6 +173,7 @@ export default function Codespace({ isRepoMode = false }) {
         active_path: activePath,
         agent_log: agentLogRef.current,
         companion_id: companionId,
+        coding_levels: codingLevelsRef.current,
       });
       dirtyRef.current = false;
     } catch (e) {
@@ -207,6 +225,9 @@ export default function Codespace({ isRepoMode = false }) {
       agentLogRef.current = al;
       setAgentLog(al);
       savedCompanionIdRef.current = proj.companion_id || null;
+      const levels = proj.coding_levels && typeof proj.coding_levels === "object" ? proj.coding_levels : {};
+      codingLevelsRef.current = levels;
+      setCodingLevels(levels);
 
       if (isRepoMode) {
         const status = await probeRepoFilesystem();
@@ -245,6 +266,7 @@ export default function Codespace({ isRepoMode = false }) {
       filesRef.current = pf;
       setFiles(pf);
       baselineRef.current = workspaceFiles(pf).map((f) => ({ path: f.path, content: f.content }));
+      setBaseline(baselineRef.current);
       const firstWs = workspaceFiles(pf)[0];
       setActivePath(proj.active_path || (firstWs ? firstWs.path : ""));
     } catch (e) {
@@ -466,6 +488,11 @@ export default function Codespace({ isRepoMode = false }) {
     const result = await readRepoFile(path);
     if (!result.ok) return null;
     const row = { path, content: result.content ?? "", loaded: true };
+    // Live host tree: the first content we read is the Source Control baseline.
+    if (!baselineRef.current.some((b) => b.path === path)) {
+      baselineRef.current = [...baselineRef.current, { path, content: row.content }];
+      setBaseline(baselineRef.current);
+    }
     applyFiles((prev) => {
       const idx = prev.findIndex((f) => f.path === path);
       if (idx === -1) return [...prev, row];
@@ -639,6 +666,13 @@ export default function Codespace({ isRepoMode = false }) {
     return executeToolRaw(name, args);
   }, [executeToolRaw, appendAgentLog]);
 
+  const handleCodingLevel = useCallback((level) => {
+    const next = withCodingLevel(codingLevelsRef.current, companion.id, level);
+    codingLevelsRef.current = next;
+    setCodingLevels(next);
+    scheduleSave();
+  }, [companion.id, scheduleSave]);
+
   const undoTask = useCallback(() => {
     const snap = taskSnapshotRef.current;
     if (!snap || repoLiveRef.current) return;
@@ -649,7 +683,7 @@ export default function Codespace({ isRepoMode = false }) {
     appendAgentLog({ type: "msg", role: "assistant", content: "(Undid the last task's file changes.)" });
   }, [applyFiles, appendAgentLog]);
 
-  const { running, runGoal, stop: stopAgent } = useCodespaceAgent({
+  const { running, runGoal, stop: stopAgent, engine } = useCodespaceAgent({
     onGoalStart: () => {
       autoApproveRef.current = false;
       if (!repoLiveRef.current) {
@@ -658,6 +692,7 @@ export default function Codespace({ isRepoMode = false }) {
       }
     },
     character: companion,
+    codingLevel,
     executeTool,
     getFiles: () => filesRef.current,
     onAssistantMessage: (text) => appendAgentLog({ type: "msg", role: "assistant", content: text }),
@@ -680,8 +715,11 @@ export default function Codespace({ isRepoMode = false }) {
   const handleSend = useCallback((goal) => {
     appendAgentLog({ type: "msg", role: "user", content: goal });
     setAgentOpen(true);
-    runGoal(goal);
-  }, [appendAgentLog, runGoal]);
+    // Tell the companion which file the person is looking at, so "this file" and
+    // "this function" mean something. Secret and session files are never named.
+    const looking = activePath && !isSecretPath(activePath) && !isSessionPath(activePath) ? activePath : "";
+    runGoal(looking ? `${goal}\n\n(The person has ${looking} open in the editor.)` : goal);
+  }, [appendAgentLog, runGoal, activePath]);
 
   // Jules API automated debug & troubleshoot action
   const handleJulesTroubleshoot = useCallback(async () => {
@@ -782,6 +820,7 @@ export default function Codespace({ isRepoMode = false }) {
     applyFiles((prev) => mergeImportedFiles(prev, result.files, { replaceWorkspace }));
     if (replaceWorkspace) {
       baselineRef.current = workspaceFiles(filesRef.current).map((f) => ({ path: f.path, content: f.content }));
+      setBaseline(baselineRef.current);
     }
     const first = result.files.find((f) => !isSessionPath(f.path));
     if (first) setActivePath(first.path);
@@ -903,7 +942,99 @@ export default function Codespace({ isRepoMode = false }) {
   const openPull = () => { setImportError(""); setWorkspaceModal("pull"); };
   const workspaceEmpty = workspaceFiles(files).length === 0;
 
+  // ---- VS Code style chrome: menus, side views, bottom panel --------------
+  const scmChanges = useMemo(
+    () => changedFiles(files.filter((f) => f.loaded !== false), baseline),
+    [files, baseline],
+  );
+  const problems = useMemo(() => {
+    if (!activeFile || activeFile.loaded === false || isSecretPath(activeFile.path)) return [];
+    return scanCode(activeFile.content, activeFile.path).findings;
+  }, [activeFile]);
+  const runErrors = lastRun && !lastRun.ok ? (lastRun.errors || []) : [];
+  const problemCount = problems.length + runErrors.length;
+
+  // View menu: always show the view (on phones, in the slide-over drawer).
+  const selectView = (id) => {
+    setSideView(id);
+    setSideOpen(true);
+    setExplorerOpen(!isDesktop);
+  };
+  // Activity bar: clicking the open view again hides the side bar, like VS Code.
+  const showView = (id) => {
+    if (sideOpen && sideView === id) { setSideOpen(false); return; }
+    selectView(id);
+  };
+  const showPanel = (id) => { setBottomTab(id); setPanelOpen(true); setMobileView("console"); };
+  const wsPaths = workspaceFiles(files).map((f) => f.path);
+  const stepFile = (dir) => {
+    if (wsPaths.length < 2) return;
+    const i = Math.max(0, wsPaths.indexOf(activePath));
+    setActivePath(wsPaths[(i + dir + wsPaths.length) % wsPaths.length]);
+  };
+  const canRepair = Boolean(lastRun && !lastRun.ok);
+  const menus = buildMenus(
+    {
+      sideView, sideOpen, panelOpen, panelTab: bottomTab, previewOpen, agentOpen,
+      busy, running, canUndo: canUndo && !running, canRepair, hasFile: Boolean(activeFile && activeFile.loaded !== false),
+      fileCount: wsPaths.length,
+    },
+    {
+      newFile: () => { const n = window.prompt("New file name (e.g. app.js, page.html, main.py)"); if (n && n.trim()) handleCreate(n.trim()); },
+      upload: () => toolbarUploadRef.current?.click(),
+      importRepo: openImport,
+      pullRepo: openPull,
+      saveSession: handleSaveSession,
+      undoTask,
+      selectView,
+      showPanel,
+      toggleSide: () => setSideOpen((v) => !v),
+      togglePanel: () => setPanelOpen((v) => !v),
+      togglePreview: () => setPreviewOpen((v) => !v),
+      toggleAgent: () => setAgentOpen((v) => !v),
+      stepFile,
+      run: handleRun,
+      repair: handleRepair,
+      troubleshoot: handleJulesTroubleshoot,
+      clearTerminal: () => setTermLines([]),
+      terminalHelp: () => { setBottomTab("terminal"); setPanelOpen(true); handleTerminalCommand("help"); },
+    },
+  );
+
+  const renderSide = () => {
+    if (sideView === "search") return <SearchView files={files} onOpen={handleSelect} />;
+    if (sideView === "scm") return <SourceControlView changes={scmChanges} onOpen={handleSelect} onShowDiff={() => { showPanel("terminal"); handleTerminalCommand("status"); }} />;
+    if (sideView === "run") {
+      return (
+        <RunView
+          lastRun={lastRun} busy={busy} running={running} activePath={activeFile && activeFile.loaded !== false ? activeFile.path : ""}
+          onRun={handleRun} onRepair={handleRepair} onTroubleshoot={handleJulesTroubleshoot}
+        />
+      );
+    }
+    return renderExplorer();
+  };
+
   // ---- render ------------------------------------------------------------
+  const agentPanel = (
+    <AgentPanel
+      companion={companion}
+      log={agentLog}
+      running={running}
+      onSend={handleSend}
+      onStop={stop}
+      onDebugAndTroubleshoot={handleJulesTroubleshoot}
+      pendingApproval={pendingApproval}
+      onDecide={decideApproval}
+      canUndo={canUndo && !running}
+      onUndo={undoTask}
+      engine={engine}
+      codingLevel={codingLevel}
+      onCodingLevelChange={companion.id === JULES_PERSONA.id ? undefined : handleCodingLevel}
+      activePath={activeFile?.path || ""}
+    />
+  );
+
   const renderExplorer = () => (
     <FileExplorer
       files={files}
@@ -935,10 +1066,11 @@ export default function Codespace({ isRepoMode = false }) {
 
   return (
     <div className="app-page-fill flex-1 min-h-0 flex flex-col bg-[#06060d] text-primary">
+      <MenuBar menus={menus} />
       {/* Toolbar */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-primary/15 bg-[#090912]">
         <button
-          onClick={() => setExplorerOpen(true)}
+          onClick={() => { setSideView("explorer"); setExplorerOpen(true); }}
           className="lg:hidden text-primary/50 hover:text-primary"
           title="Files"
         >
@@ -1097,8 +1229,15 @@ export default function Codespace({ isRepoMode = false }) {
 
       {/* Body */}
       <div className="flex-1 min-h-0 flex">
-        {/* Explorer (desktop) */}
-        <div className="hidden lg:flex lg:w-52 flex-shrink-0">{renderExplorer()}</div>
+        <ActivityBar
+          views={SIDE_VIEWS}
+          active={sideView}
+          sideOpen={sideOpen}
+          onPick={showView}
+          badge={{ scm: scmChanges.length }}
+        />
+        {/* Side bar (desktop) */}
+        {sideOpen && <div className="hidden lg:flex lg:w-56 flex-shrink-0">{renderSide()}</div>}
 
         {/* Main */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
@@ -1163,12 +1302,13 @@ export default function Codespace({ isRepoMode = false }) {
               )}
             </div>
             {/* console */}
-            <div className={`min-h-0 lg:h-44 lg:flex-none lg:border-t lg:border-primary/15 ${
-              mobileView === "console" ? "flex flex-1" : "hidden lg:flex"
+            <div className={`min-h-0 lg:h-48 lg:flex-none lg:border-t lg:border-primary/15 ${
+              mobileView === "console" ? "flex flex-1" : "hidden"
+            } ${panelOpen ? "lg:flex" : "lg:hidden"
             }`}>
               <div className="flex-1 min-h-0 flex flex-col">
                 <div className="flex border-b border-primary/15 bg-[#090912]" role="tablist">
-                  {[["console", "Console"], ["terminal", "Terminal"]].map(([id, label]) => (
+                  {PANEL_TABS.map(({ id, label }) => (
                     <button
                       key={id}
                       role="tab"
@@ -1178,12 +1318,14 @@ export default function Codespace({ isRepoMode = false }) {
                         bottomTab === id ? "text-primary border-b border-primary" : "text-primary/40 hover:text-primary/70"
                       }`}
                     >
-                      {label}
+                      {label}{id === "problems" && problemCount > 0 ? ` (${problemCount})` : ""}
                     </button>
                   ))}
                 </div>
                 <div className="flex-1 min-h-0">
-                  {bottomTab === "terminal" ? (
+                  {bottomTab === "problems" ? (
+                    <ProblemsPane findings={problems} runErrors={runErrors} path={activeFile?.path} />
+                  ) : bottomTab === "terminal" ? (
                     <TerminalPane lines={termLines} onCommand={handleTerminalCommand} onClear={() => setTermLines([])} />
                   ) : (
                     <ConsolePane logs={consoleLogs} onClear={() => setConsoleLogs([])} />
@@ -1195,13 +1337,33 @@ export default function Codespace({ isRepoMode = false }) {
 
           {/* Preview column */}
           <div className={`min-h-0 lg:w-[40%] lg:border-l lg:border-primary/15 ${
-            mobileView === "preview" ? "flex flex-1" : "hidden lg:flex"
+            mobileView === "preview" ? "flex flex-1" : "hidden"
+          } ${previewOpen ? "lg:flex" : "lg:hidden"
           }`}>
             <div className="flex-1 min-h-0">
               <PreviewPane srcdoc={previewSrcdoc} onRefresh={handleRefreshPreview} />
             </div>
           </div>
+          {/* Companion chat, docked on the right */}
+          {isDesktop && agentOpen && (
+            <div className="flex min-h-0 w-80 flex-shrink-0" data-testid="agent-dock">{agentPanel}</div>
+          )}
         </div>
+      </div>
+
+      {/* Status bar */}
+      <div
+        role="status"
+        aria-label="Status bar"
+        className="hidden lg:flex items-center gap-4 px-3 py-0.5 border-t border-primary/15 bg-[#07070f] font-mono text-[10px] text-primary/55"
+      >
+        <span>{repoLive ? "live host tree" : isRepoMode ? "virtual workspace" : "codespace"}</span>
+        <span>{scmChanges.length} changed</span>
+        <button type="button" onClick={() => showPanel("problems")} className="hover:text-primary">
+          {problemCount} problems
+        </button>
+        <span className="ml-auto">{activeFile ? languageForPath(activeFile.path) : "no file"}</span>
+        <span className="text-cyan-300/80">{companionPickerLabel(companion)}</span>
       </div>
 
       {/* Explorer drawer (mobile) */}
@@ -1218,15 +1380,15 @@ export default function Codespace({ isRepoMode = false }) {
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
               className="fixed inset-y-0 left-0 z-[1101] w-64 lg:hidden"
             >
-              {renderExplorer()}
+              {renderSide()}
             </motion.div>
           </>
         )}
       </AnimatePresence>
 
-      {/* Agent drawer */}
+      {/* Agent drawer (phones and tablets; docked on the right on laptops) */}
       <AnimatePresence>
-        {agentOpen && (
+        {agentOpen && !isDesktop && (
           <>
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -1238,18 +1400,7 @@ export default function Codespace({ isRepoMode = false }) {
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
               className="fixed inset-y-0 right-0 z-[1101] w-full max-w-sm"
             >
-              <AgentPanel
-                companion={companion}
-                log={agentLog}
-                running={running}
-                onSend={handleSend}
-                onStop={stop}
-                onDebugAndTroubleshoot={handleJulesTroubleshoot}
-                pendingApproval={pendingApproval}
-                onDecide={decideApproval}
-                canUndo={canUndo && !running}
-                onUndo={undoTask}
-              />
+              {agentPanel}
             </motion.div>
           </>
         )}

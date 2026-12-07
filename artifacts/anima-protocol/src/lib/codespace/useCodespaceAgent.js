@@ -7,7 +7,7 @@
 // and sandbox (via caller-supplied executeTool), feeds results back, and iterates
 // until the turn ends with no tool calls.
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { animaClient } from "@/api/animaClient";
 import { JULES_PERSONA, executeAgentStep as executeJulesStep } from "./julesApi";
 import { toCodespaceAgentCharacter } from "./companionPicker";
@@ -16,6 +16,7 @@ const MAX_STEPS = 30;
 
 export function useCodespaceAgent({
   character,
+  codingLevel,
   executeTool,
   getFiles,
   onAssistantMessage,
@@ -24,7 +25,12 @@ export function useCodespaceAgent({
   onGoalStart,
 }) {
   const [running, setRunning] = useState(false);
+  // Which backend answered the latest step ({ provider, brand }), for the chat header.
+  const [engine, setEngine] = useState(null);
   const stopRef = useRef(false);
+
+  // A new companion has not answered yet, so drop the previous engine label.
+  useEffect(() => { setEngine(null); }, [character?.id]);
 
   const stop = useCallback(() => {
     stopRef.current = true;
@@ -55,10 +61,11 @@ export function useCodespaceAgent({
           } else {
             const res = await animaClient.functions.codespaceAgentStep.invoke({
               messages,
-              character: toCodespaceAgentCharacter(character),
+              character: toCodespaceAgentCharacter(character, codingLevel),
               files: currentFiles,
             });
             assistant = res && res.message;
+            if (res && (res.provider || res.brand)) setEngine({ provider: res.provider || null, brand: res.brand || null });
           }
 
           if (!assistant) {
@@ -114,10 +121,10 @@ export function useCodespaceAgent({
         stopRef.current = false;
       }
     },
-    [character, executeTool, getFiles, onAssistantMessage, onToolEvent, onError, onGoalStart],
+    [character, codingLevel, executeTool, getFiles, onAssistantMessage, onToolEvent, onError, onGoalStart],
   );
 
-  return { running, runGoal, stop };
+  return { running, runGoal, stop, engine };
 }
 
 export default useCodespaceAgent;
