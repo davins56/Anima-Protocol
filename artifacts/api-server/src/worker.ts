@@ -183,7 +183,17 @@ export default {
             const { logger } = await import("./lib/logger");
             logger.info(await runDreamCycle(), "Dream layer cycle");
           } catch (err) {
-            console.error("Dream layer cycle failed", err);
+            // postgres.js ErrorResponse stacks carry no text; log the server's own fields.
+            const pgErr = err as { message?: string; code?: string; detail?: string; hint?: string; routine?: string; table_name?: string; constraint_name?: string };
+            console.error("Dream layer cycle failed", {
+              message: pgErr?.message,
+              code: pgErr?.code,
+              detail: pgErr?.detail,
+              hint: pgErr?.hint,
+              routine: pgErr?.routine,
+              table: pgErr?.table_name,
+              constraint: pgErr?.constraint_name,
+            }, err);
           }
           try {
             // Memory consolidation (ANIMA_KERNEL_MEMORY_CONSOLIDATION, default off):
