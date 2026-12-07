@@ -316,7 +316,7 @@ describe("PDF documents", () => {
     expect(file.headers.get("content-type")).toContain("text/plain");
     expect(await file.text()).toContain("copper lantern");
 
-    // Rename keeps the text type; an unrelated extension is turned into .pdf.
+    // Rename keeps the text type; an unrelated extension gets the old text extension back.
     const renamed = await call(owner, "PATCH", `/pdfs/${created.json.file.id}`, {
       filename: "plan.txt",
     });
@@ -324,7 +324,18 @@ describe("PDF documents", () => {
     const odd = await call(owner, "PATCH", `/pdfs/${created.json.file.id}`, {
       filename: "plan.docx",
     });
-    expect(odd.json.file.filename).toBe("plan.docx.pdf");
+    expect(odd.json.file.filename).toBe("plan.docx.txt");
+    // A text document renamed to .pdf keeps a text extension, so it can still be renamed back.
+    const text2 = await call(owner, "POST", "/pdfs", {
+      filename: "again.txt",
+      scope: "chat",
+      session_id: sessionId,
+      dataBase64: b64("Some more notes."),
+    });
+    const toPdf = await call(owner, "PATCH", `/pdfs/${text2.json.file.id}`, { filename: "again.pdf" });
+    expect(toPdf.json.file.filename).toBe("again.txt");
+    const back = await call(owner, "PATCH", `/pdfs/${text2.json.file.id}`, { filename: "again.md" });
+    expect(back.json.file.filename).toBe("again.md");
   });
 
   it("reads a real PDF named .txt as a PDF, and keeps lore PDF-only for text", async () => {
