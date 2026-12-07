@@ -360,4 +360,19 @@ describe("Codespace companion picker", () => {
       window.matchMedia = original;
     }
   });
+
+  it("lets the person set a coding skill per character and saves it on the project", async () => {
+    mocks.listProject.mockResolvedValue([starterProject]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Agent" }));
+    const select = await screen.findByLabelText("Coding skill");
+    expect(select.value).toBe("advanced");
+    fireEvent.change(select, { target: { value: "expert" } });
+    await waitFor(() => {
+      expect(mocks.updateProject).toHaveBeenCalledWith(
+        "proj-1",
+        expect.objectContaining({ coding_levels: { "anima-1": "expert" } }),
+      );
+    }, { timeout: 3000 });
+  });
 });

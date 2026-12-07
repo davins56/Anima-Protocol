@@ -16,6 +16,7 @@ const MAX_STEPS = 30;
 
 export function useCodespaceAgent({
   character,
+  codingLevel,
   executeTool,
   getFiles,
   onAssistantMessage,
@@ -57,7 +58,7 @@ export function useCodespaceAgent({
           } else {
             const res = await animaClient.functions.codespaceAgentStep.invoke({
               messages,
-              character: toCodespaceAgentCharacter(character),
+              character: toCodespaceAgentCharacter(character, codingLevel),
               files: currentFiles,
             });
             assistant = res && res.message;
@@ -117,7 +118,7 @@ export function useCodespaceAgent({
         stopRef.current = false;
       }
     },
-    [character, executeTool, getFiles, onAssistantMessage, onToolEvent, onError, onGoalStart],
+    [character, codingLevel, executeTool, getFiles, onAssistantMessage, onToolEvent, onError, onGoalStart],
   );
 
   return { running, runGoal, stop, engine };

@@ -22,6 +22,7 @@ import ProblemsPane from "@/components/codespace/ProblemsPane";
 import { SearchView, SourceControlView, RunView } from "@/components/codespace/SideViews";
 import { buildMenus, SIDE_VIEWS, PANEL_TABS } from "@/lib/codespace/menus";
 import { useIsDesktop } from "@/lib/codespace/useIsDesktop";
+import { resolveCodingLevel, withCodingLevel } from "@/lib/codespace/codingSkill";
 import { scanCode, severityRank } from "@/lib/codespace/codeScanner";
 import { buildPreviewSrcdoc, isPreviewMessage, runScript } from "@/lib/codespace/sandbox";
 import {
@@ -112,6 +113,8 @@ export default function Codespace({ isRepoMode = false }) {
   const [panelOpen, setPanelOpen] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(true);
   const [baseline, setBaseline] = useState([]);
+  const [codingLevels, setCodingLevels] = useState({});
+  const codingLevelsRef = useRef({});
   const [pendingApproval, setPendingApproval] = useState(null);
   const [canUndo, setCanUndo] = useState(false);
   // Outcome of the most recent run, so a failed run can offer self-repair.
@@ -143,6 +146,7 @@ export default function Codespace({ isRepoMode = false }) {
     [personalAnimas, characters],
   );
   const companion = availableCompanions.find((c) => c.id === companionId) || JULES_PERSONA;
+  const codingLevel = resolveCodingLevel(companion.id, codingLevels);
 
   // ---- persistence -------------------------------------------------------
   const persistNow = useCallback(async () => {
@@ -169,6 +173,7 @@ export default function Codespace({ isRepoMode = false }) {
         active_path: activePath,
         agent_log: agentLogRef.current,
         companion_id: companionId,
+        coding_levels: codingLevelsRef.current,
       });
       dirtyRef.current = false;
     } catch (e) {
@@ -220,6 +225,9 @@ export default function Codespace({ isRepoMode = false }) {
       agentLogRef.current = al;
       setAgentLog(al);
       savedCompanionIdRef.current = proj.companion_id || null;
+      const levels = proj.coding_levels && typeof proj.coding_levels === "object" ? proj.coding_levels : {};
+      codingLevelsRef.current = levels;
+      setCodingLevels(levels);
 
       if (isRepoMode) {
         const status = await probeRepoFilesystem();
@@ -653,6 +661,13 @@ export default function Codespace({ isRepoMode = false }) {
     return executeToolRaw(name, args);
   }, [executeToolRaw, appendAgentLog]);
 
+  const handleCodingLevel = useCallback((level) => {
+    const next = withCodingLevel(codingLevelsRef.current, companion.id, level);
+    codingLevelsRef.current = next;
+    setCodingLevels(next);
+    scheduleSave();
+  }, [companion.id, scheduleSave]);
+
   const undoTask = useCallback(() => {
     const snap = taskSnapshotRef.current;
     if (!snap || repoLiveRef.current) return;
@@ -672,6 +687,7 @@ export default function Codespace({ isRepoMode = false }) {
       }
     },
     character: companion,
+    codingLevel,
     executeTool,
     getFiles: () => filesRef.current,
     onAssistantMessage: (text) => appendAgentLog({ type: "msg", role: "assistant", content: text }),
@@ -1000,6 +1016,8 @@ export default function Codespace({ isRepoMode = false }) {
       canUndo={canUndo && !running}
       onUndo={undoTask}
       engine={engine}
+      codingLevel={codingLevel}
+      onCodingLevelChange={handleCodingLevel}
       activePath={activeFile?.path || ""}
     />
   );

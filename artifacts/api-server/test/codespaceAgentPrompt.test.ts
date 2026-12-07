@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildInBrowserCodespaceSystemPrompt } from "../src/lib/codespaceAgentPrompt";
+import {
+  buildInBrowserCodespaceSystemPrompt,
+  codingExpertiseSection,
+  normalizeCodingLevel,
+} from "../src/lib/codespaceAgentPrompt";
 
 describe("buildInBrowserCodespaceSystemPrompt", () => {
   it("stays in Anima voice and includes personality plus soulprint snippets", () => {
@@ -42,5 +46,20 @@ describe("buildInBrowserCodespaceSystemPrompt", () => {
     expect(prompt).toContain('themed as a Mega Man Battle Network "NetNavi"');
     expect(prompt).not.toContain("personal Anima");
     expect(prompt).toContain("ALWAYS call scan_code");
+  });
+
+  it("gives every character advanced coding knowledge by default", () => {
+    const prompt = buildInBrowserCodespaceSystemPrompt({ name: "Kai" }, []);
+    expect(prompt).toContain("ADVANCED (senior engineer)");
+    expect(prompt).toContain("Chat about code");
+  });
+
+  it("honours a per-character coding level and ignores junk", () => {
+    expect(buildInBrowserCodespaceSystemPrompt({ name: "Kai", coding_level: "expert" }, []))
+      .toContain("EXPERT (staff engineer)");
+    expect(buildInBrowserCodespaceSystemPrompt({ name: "Kai", coding_level: "novice" }, []))
+      .toContain("NOVICE-FRIENDLY");
+    expect(normalizeCodingLevel("wizard")).toBe("advanced");
+    expect(codingExpertiseSection(undefined)).toContain("ADVANCED");
   });
 });

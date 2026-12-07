@@ -147,6 +147,7 @@ describe("toCodespaceAgentCharacter", () => {
       name: JULES_PERSONA.name,
       personality: JULES_PERSONA.personality,
       speaking_style: JULES_PERSONA.speaking_style,
+      coding_level: "advanced",
     });
   });
 });
