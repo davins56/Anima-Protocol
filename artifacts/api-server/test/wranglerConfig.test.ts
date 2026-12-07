@@ -199,6 +199,7 @@ describe("Cloudflare wrangler config", () => {
     expect(vars).not.toHaveProperty("MINIMAX_API_KEY");
     expect(Object.keys(vars).sort()).toEqual(
       [
+        "ANIMA_ADMIN_USER_IDS",
         "ANIMA_CHAT_BRAIN",
         "ANIMA_KERNEL_SENSES",
         "ANIMA_LLM_PROVIDER",

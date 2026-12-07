@@ -123,7 +123,10 @@
     // (customOnly), even when OPENROUTER_API_KEY is bound. Optional ops:
     // set ANIMA_OPENROUTER_FALLBACK=false immediately to drop the Workers AI hop too.
     "ANIMA_OPENROUTER_FALLBACK": "true",
-    "ANIMA_OPENROUTER_FREE": "true"
+    "ANIMA_OPENROUTER_FREE": "true",
+    // Clerk user id(s) shown the admin UI (GET /api/account/role). Not a
+    // secret. Kept here so deploys from Git do not drop the dashboard value.
+    "ANIMA_ADMIN_USER_IDS": "user_3EErLpJ2va7kvFyddSfPJPDWCoX"
   },
   // Secrets Store bindings — names and store_id only, never values.
   // Dashboard-only bindings are dropped on `wrangler deploy` because this
