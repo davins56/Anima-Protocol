@@ -61,28 +61,34 @@ export async function describePhotosWithVision(args: {
   if (!chatVisionEnabled(env) || typeof binding?.run !== "function" || !args.photos.length) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const dataUrls: string[] = [];
-    let total = 0;
-    for (const photo of args.photos) {
-      const path = photo.url.replace(/^\/api\/storage/, "");
-      const id = uploadIdFromObjectPath(path);
-      if (!id) continue;
-      const image = await getUploadedImage(objectPathForUploadId(id));
-      // Never read another user's upload, or a type the vision model cannot decode.
-      if (!image || image.userId !== args.userId || !VISION_TYPES.has(image.contentType)) continue;
-      total += image.byteSize;
-      if (image.byteSize > MAX_PHOTO_BYTES || total > MAX_PHOTO_BYTES) continue;
-      dataUrls.push(`data:${image.contentType};base64,${image.dataBase64}`);
-    }
-    if (!dataUrls.length) return null;
+    // One deadline covers the storage reads and the model call.
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error("photo vision timed out")), VISION_TIMEOUT_MS);
     });
-    const out = await Promise.race([
-      binding.run(chatVisionModel(env), { messages: visionMessages(dataUrls), max_tokens: 250, temperature: 0.2 }),
-      timeout,
-    ]);
-    return extractWorkersAiText(out).trim() || null;
+    const work = (async () => {
+      const dataUrls: string[] = [];
+      let total = 0;
+      for (const photo of args.photos) {
+        const path = photo.url.replace(/^\/api\/storage/, "");
+        const id = uploadIdFromObjectPath(path);
+        if (!id) continue;
+        const image = await getUploadedImage(objectPathForUploadId(id));
+        // Never read another user's upload, or a type the vision model cannot decode.
+        if (!image || image.userId !== args.userId || !VISION_TYPES.has(image.contentType)) continue;
+        total += image.byteSize;
+        if (image.byteSize > MAX_PHOTO_BYTES || total > MAX_PHOTO_BYTES) continue;
+        dataUrls.push(`data:${image.contentType};base64,${image.dataBase64}`);
+      }
+      if (!dataUrls.length) return null;
+      const out = await binding.run(chatVisionModel(env), {
+        messages: visionMessages(dataUrls),
+        max_tokens: 250,
+        temperature: 0.2,
+      });
+      return extractWorkersAiText(out).trim() || null;
+    })();
+    work.catch(() => {});
+    return await Promise.race([work, timeout]);
   } catch (err) {
     console.warn("[chat] photo vision failed:", err instanceof Error ? err.message : String(err));
     return null;
