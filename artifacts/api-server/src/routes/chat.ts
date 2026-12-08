@@ -121,11 +121,11 @@ import {
 import { chatTurnContent } from "../lib/chatTurnContent";
 import { beginCompanionLlmTurn, companionTurnsOpenForUser } from "../lib/sidecarLlm";
 import {
-  describeSharedPhotos,
   photoCountFromMetadata,
   photosFromMetadata,
   sharedPhotoPromptNote,
 } from "../lib/sharedPhoto";
+import { describePhotosWithVision } from "../lib/sharedPhotoVision";
 import { acquireLocalLlmBackground, localLlmSlotEnabled, waitForLocalChatSlot } from "../lib/localLlmSlot";
 import {
   FOURTH_WALL_RETRY_MAX_TOKENS,
@@ -3766,7 +3766,7 @@ router.post("/messages", async (req, res) => {
   const photoNote = sharedPhotoPromptNote({
     count: photoCount,
     visionSummary: photoCount
-      ? await describeSharedPhotos({ count: photoCount, photos })
+      ? await describePhotosWithVision({ userId, photos })
       : null,
   });
   const resolvedCorrections = await correctionsPromise;

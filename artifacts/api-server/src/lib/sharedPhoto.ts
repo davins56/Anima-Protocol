@@ -1,14 +1,14 @@
 /**
  * Photo note for the text-only anima-chat model.
  *
- * The droplet model cannot see images, and chat stays fail-closed: this
- * module must not call OpenRouter, OpenAI, Workers AI, or any other host.
- * A future on-box vision model replaces `describeSharedPhotos` only.
- * The photos array is the image data that function is allowed to read.
+ * The chat model is text-only, so the photo is read by a Workers AI vision
+ * model (lib/sharedPhotoVision.ts) and its description is passed in as
+ * `visionSummary`. This module stays pure: it must not fetch or import. When
+ * no description is available the note says she cannot see the image.
  */
 
 export const SHARED_PHOTO_MAX = 4;
-const VISION_NOTE_MAX_CHARS = 400;
+const VISION_NOTE_MAX_CHARS = 900;
 const PHOTO_URL_MAX_LEN = 500;
 
 /** Same-origin upload path. A vision model reads these; nothing else is accepted. */
@@ -75,7 +75,7 @@ export function sharedPhotoPromptNote(input: {
   const noun = count === 1 ? "a photo" : `${count} photos`;
   const vision = capVisionNote(String(input.visionSummary || ""));
   if (vision) {
-    return `The user shared ${noun}. Local vision note: ${vision}. Do not add visual details beyond that note.`;
+    return `The user shared ${noun}. Vision note: ${vision}. Do not add visual details beyond that note.`;
   }
   return `The user shared ${noun} with this message. You cannot see the image. Do not describe it or pretend you looked. Respond to their words.`;
 }

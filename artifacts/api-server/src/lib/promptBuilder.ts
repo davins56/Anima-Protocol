@@ -13,6 +13,7 @@
  * and "real". All other prompt assembly paths should flow through here.
  */
 
+import { SHARED_PHOTO_MAX } from "./sharedPhoto";
 import { builtInIdentityLock, canonicalCompanionName, isPreinstalledCharacter } from "./companions/builtIn";
 import { readRuntimeEnv } from "./cloudflareEnv";
 import { actTagGuidance } from "./actTags";
@@ -26,7 +27,6 @@ import {
   buildMemorySummaryBlock,
 } from "./memoryRetrieval";
 import { messageTurnId } from "./replyReplacement";
-import { sharedPhotoPromptNote } from "./sharedPhoto";
 import {
   initResonanceState,
   detectResonanceShift,
@@ -980,7 +980,11 @@ function unseenPhotoHistoryNote(msg: MsgData): string {
       count += 1;
     }
   }
-  return sharedPhotoPromptNote({ count });
+  if (!count) return "";
+  count = Math.min(count, SHARED_PHOTO_MAX);
+  // Earlier turn: she may have seen it (vision note) or not; don't claim either.
+  // What she said about it then is in her reply in this history.
+  return `[note: the user shared ${count === 1 ? "a photo" : `${count} photos`} with this message]`;
 }
 
 /**
@@ -1012,7 +1016,7 @@ function normalizeRecentMessages(
     if (!text) continue;
     const photoNote = unseenPhotoHistoryNote(msg) || sentPhotoHistoryNote(msg);
     const withPhoto =
-      photoNote && !text.includes("cannot see the image") && !text.includes("[note: I sent a photo")
+      photoNote && !text.includes(photoNote) && !text.includes("cannot see the image") && !text.includes("[note: I sent a photo")
         ? `${text}\n\n${photoNote}`
         : text;
     const name = String(msg.character_name || msg.characterName || "");

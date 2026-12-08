@@ -91,7 +91,7 @@ describe("shared photo note", () => {
     expect(prompt.indexOf("cannot see the image")).toBeLessThan(prompt.indexOf("HIGHEST-PRIORITY RULE"));
   });
 
-  it("repeats the cannot-see note on a later turn that still has the photo in history", () => {
+  it("keeps a neutral photo note on a later turn that still has the photo in history", () => {
     const messages = composeCompanionChatMessages({
       characters: [character],
       activeCharacter: character,
@@ -108,7 +108,8 @@ describe("shared photo note", () => {
       mode: "solo",
     });
     const prior = messages.filter((message) => message.role === "user").slice(0, -1);
-    expect(prior.some((message) => /cannot see the image/i.test(message.content || ""))).toBe(true);
+    expect(prior.some((message) => /\[note: the user shared a photo/i.test(message.content || ""))).toBe(true);
+    expect(prior.some((message) => /cannot see the image/i.test(message.content || ""))).toBe(false);
     const latest = messages.filter((message) => message.role === "user").at(-1)?.content || "";
     expect(latest.startsWith("What did you think?")).toBe(true);
     expect(latest).not.toMatch(/cannot see the image/i);

@@ -46,6 +46,8 @@ UI points at Fly.io or a droplet.
 | `ANIMA_WORKERS_AI_LORA` | unset | Workers AI LoRA fine-tune name/id applied to the chat model — the hosted version of the `anima-chat` fine-tune. The base model must be LoRA-capable (see Cloudflare "Workers AI fine-tunes"). |
 | `ANIMA_WORKERS_AI_BACKGROUND_MODEL` | `@cf/meta/llama-3.1-8b-instruct` | Model for background brain jobs. |
 | `ANIMA_WORKERS_AI_BACKGROUND` | on | `false` keeps background jobs off Workers AI (saves free-plan neurons for chat). |
+| `ANIMA_CHAT_VISION` | on | `off` stops photos attached in chat from being read by a Workers AI vision model; the character is then only told a photo was shared. |
+| `ANIMA_CHAT_VISION_MODEL` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Workers AI vision model that describes chat photos (`@cf/…` or `@hf/…` only). |
 
 ## Secrets — what to set, where
 
