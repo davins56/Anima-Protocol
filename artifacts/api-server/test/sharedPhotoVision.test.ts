@@ -38,4 +38,33 @@ describe("describePhotosWithVision", () => {
     const bad = vi.fn().mockRejectedValue(new Error("boom"));
     expect(await describePhotosWithVision({ userId: "u1", photos, binding: { run: bad }, env: {} })).toBeNull();
   });
+
+  it("falls back when a read rejects, a photo is unsupported/oversized, or any photo is unusable", async () => {
+    const run = vi.fn().mockResolvedValue({ response: "x" });
+    const call = (p = photos) => describePhotosWithVision({ userId: "u1", photos: p, binding: { run }, env: {} });
+    getUploadedImage.mockRejectedValue(new Error("db down"));
+    expect(await call()).toBeNull();
+    getUploadedImage.mockResolvedValue(stored({ contentType: "image/heic" }));
+    expect(await call()).toBeNull();
+    getUploadedImage.mockResolvedValue(stored({ byteSize: 5 * 1024 * 1024 }));
+    expect(await call()).toBeNull();
+    getUploadedImage.mockReset();
+    getUploadedImage.mockResolvedValueOnce(stored()).mockResolvedValueOnce(null);
+    expect(await call([{ url: "/objects/uploads/a" }, { url: "/objects/uploads/b" }])).toBeNull();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("does not call the model after the deadline passed during a slow read", async () => {
+    const run = vi.fn().mockResolvedValue({ response: "x" });
+    getUploadedImage.mockImplementation(() => new Promise((r) => setTimeout(() => r(stored()), 60)));
+    const out = await describePhotosWithVision({ userId: "u1", photos, binding: { run }, env: {}, timeoutMs: 20 });
+    expect(out).toBeNull();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("ignores a model value with nothing after the provider prefix", async () => {
+    const { chatVisionModel, DEFAULT_CHAT_VISION_MODEL } = await import("../src/lib/sharedPhotoVision");
+    expect(chatVisionModel({ ANIMA_CHAT_VISION_MODEL: "@cf/" })).toBe(DEFAULT_CHAT_VISION_MODEL);
+  });
 });

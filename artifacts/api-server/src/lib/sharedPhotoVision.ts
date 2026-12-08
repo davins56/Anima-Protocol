@@ -23,7 +23,7 @@ type Env = Record<string, string | undefined>;
 export function chatVisionModel(env: Env = process.env): string {
   const raw = String(env.ANIMA_CHAT_VISION_MODEL ?? "").trim();
   // Workers AI models only: a photo must never reach another provider.
-  return /^@(cf|hf)\//.test(raw) ? raw : DEFAULT_CHAT_VISION_MODEL;
+  return /^@(cf|hf)\/.+/.test(raw) ? raw : DEFAULT_CHAT_VISION_MODEL;
 }
 
 export function chatVisionEnabled(env: Env = process.env): boolean {
@@ -55,6 +55,7 @@ export async function describePhotosWithVision(args: {
   photos: SharedPhotoRef[];
   binding?: WorkersAiBinding;
   env?: Env;
+  timeoutMs?: number;
 }): Promise<string | null> {
   const env = args.env ?? process.env;
   const binding = args.binding ?? aiBinding;
@@ -62,8 +63,12 @@ export async function describePhotosWithVision(args: {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     // One deadline covers the storage reads and the model call.
+    let expired = false;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("photo vision timed out")), VISION_TIMEOUT_MS);
+      timer = setTimeout(() => {
+        expired = true;
+        reject(new Error("photo vision timed out"));
+      }, args.timeoutMs ?? VISION_TIMEOUT_MS);
     });
     const work = (async () => {
       const dataUrls: string[] = [];
@@ -71,15 +76,17 @@ export async function describePhotosWithVision(args: {
       for (const photo of args.photos) {
         const path = photo.url.replace(/^\/api\/storage/, "");
         const id = uploadIdFromObjectPath(path);
-        if (!id) continue;
+        if (!id) return null;
         const image = await getUploadedImage(objectPathForUploadId(id));
         // Never read another user's upload, or a type the vision model cannot decode.
-        if (!image || image.userId !== args.userId || !VISION_TYPES.has(image.contentType)) continue;
+        // Any unusable photo drops the whole batch, so the note never silently omits one.
+        if (!image || image.userId !== args.userId || !VISION_TYPES.has(image.contentType)) return null;
         total += image.byteSize;
-        if (image.byteSize > MAX_PHOTO_BYTES || total > MAX_PHOTO_BYTES) continue;
+        if (image.byteSize > MAX_PHOTO_BYTES || total > MAX_PHOTO_BYTES) return null;
         dataUrls.push(`data:${image.contentType};base64,${image.dataBase64}`);
       }
-      if (!dataUrls.length) return null;
+      // Timed out while reading: do not spend model quota on a reply nobody waits for.
+      if (!dataUrls.length || expired) return null;
       const out = await binding.run(chatVisionModel(env), {
         messages: visionMessages(dataUrls),
         max_tokens: 250,
