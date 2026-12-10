@@ -868,6 +868,9 @@ export default function Settings() {
                   onChange={(v) => setPref("background_docs_enabled", v)}
                 />
               </div>
+              <div className="flex justify-end">
+                <SaveButton onSave={handleSave} saved={saved} saving={saving || uploadingBg} error={saveError} />
+              </div>
               <Suspense fallback={<SectionSkeleton />}><UserContextSettings /></Suspense>
               <SectionTitle>Knowledge Graph</SectionTitle>
               <Suspense fallback={<SectionSkeleton />}><KnowledgeGraphViewer /></Suspense>
