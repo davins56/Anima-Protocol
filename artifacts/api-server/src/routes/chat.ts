@@ -3265,7 +3265,7 @@ router.post("/messages", async (req, res) => {
         profile: profileRow?.data ?? null,
       };
     } catch {
-      return { prompt: "", countryCode: null, profile: null };
+      return { prompt: "", countryCode: null, profile: null, profileReadFailed: true };
     }
   })();
   // Permission: Settings → "Let the Anima read my uploaded documents".
@@ -3273,7 +3273,11 @@ router.post("/messages", async (req, res) => {
   const backgroundContextPromise = optionalChatContext(
     "background_context",
     async () => {
-      const { profile } = await worldKnowledgePromise;
+      const world = await worldKnowledgePromise;
+      // Fail closed: if the profile could not be read we cannot know whether
+      // the user turned document reading off.
+      if ("profileReadFailed" in world && world.profileReadFailed) return "";
+      const { profile } = world;
       const settings = (profile as { settings?: unknown } | null)?.settings;
       if (!backgroundDocsAllowed(settings)) return "";
       return loadBackgroundContext(userId, content);
