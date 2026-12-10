@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BACKGROUND_PASSAGE_CHARS,
+  backgroundDocsAllowed,
   packBackgroundContext,
   rankBackgroundPassages,
   sampleForAnalysis,
@@ -89,5 +90,17 @@ describe("packBackgroundContext", () => {
 
   it("is empty when there are no documents", () => {
     expect(packBackgroundContext([], [])).toBe("");
+  });
+});
+
+describe("backgroundDocsAllowed", () => {
+  it("keeps reading for profiles that never touched the setting", () => {
+    expect(backgroundDocsAllowed(undefined)).toBe(true);
+    expect(backgroundDocsAllowed({})).toBe(true);
+    expect(backgroundDocsAllowed({ background_docs_enabled: true })).toBe(true);
+  });
+
+  it("stops reading only on an explicit false", () => {
+    expect(backgroundDocsAllowed({ background_docs_enabled: false })).toBe(false);
   });
 });

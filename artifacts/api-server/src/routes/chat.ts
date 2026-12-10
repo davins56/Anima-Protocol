@@ -68,7 +68,7 @@ import {
   type LlmProviderId,
 } from "../lib/llmFailover";
 import { retrievePdfContext } from "../lib/pdf/store";
-import { loadBackgroundContext } from "../lib/userBackgroundDocs";
+import { backgroundDocsAllowed, loadBackgroundContext } from "../lib/userBackgroundDocs";
 import {
   consumeLlmStream,
   interruptedStreamKeepsReply,
@@ -3234,11 +3234,6 @@ router.post("/messages", async (req, res) => {
     : Promise.resolve("");
   // Settings → Background documents (novels, essays, journals). Summaries
   // plus the passages that match this message; runs for every provider.
-  const backgroundContextPromise = optionalChatContext(
-    "background_context",
-    () => loadBackgroundContext(userId, content),
-    "",
-  );
   const worldKnowledgePromise = (async () => {
     try {
       const [profileRow] = await db
@@ -3270,9 +3265,25 @@ router.post("/messages", async (req, res) => {
         profile: profileRow?.data ?? null,
       };
     } catch {
-      return { prompt: "", countryCode: null, profile: null };
+      return { prompt: "", countryCode: null, profile: null, profileReadFailed: true };
     }
   })();
+  // Permission: Settings → "Let the Anima read my uploaded documents".
+  // Reads the profile the world-knowledge lookup already fetched.
+  const backgroundContextPromise = optionalChatContext(
+    "background_context",
+    async () => {
+      const world = await worldKnowledgePromise;
+      // Fail closed: if the profile could not be read we cannot know whether
+      // the user turned document reading off.
+      if ("profileReadFailed" in world && world.profileReadFailed) return "";
+      const { profile } = world;
+      const settings = (profile as { settings?: unknown } | null)?.settings;
+      if (!backgroundDocsAllowed(settings)) return "";
+      return loadBackgroundContext(userId, content);
+    },
+    "",
+  );
   const hintedCharId =
     (body.force_character_id &&
     characterIds.includes(String(body.force_character_id))
