@@ -283,6 +283,16 @@ async function loadPassages(
   return out;
 }
 
+/**
+ * Settings → "Let the Anima read my uploaded documents". Uploading a document
+ * is itself consent, so an untouched profile keeps reading; only an explicit
+ * `false` switches reading off.
+ */
+export function backgroundDocsAllowed(settings: unknown): boolean {
+  if (!settings || typeof settings !== "object") return true;
+  return (settings as { background_docs_enabled?: unknown }).background_docs_enabled !== false;
+}
+
 /** The background block for one chat turn. Empty when nothing is shared. */
 export async function loadBackgroundContext(
   userId: string,

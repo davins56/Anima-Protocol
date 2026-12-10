@@ -108,6 +108,7 @@ const defaultPrefs = {
   voice_input_enabled: true,
   auto_read_responses: false,
   theme_mode: "dark",
+  background_docs_enabled: true,
 };
 
 export default function Settings() {
@@ -859,6 +860,14 @@ export default function Settings() {
           {/* ── BACKGROUND CONTEXT ── */}
           {section === SECTION.BACKGROUND && (
             <div className="space-y-4">
+              <div className="border border-primary/15 bg-card p-5">
+                <TogglePref
+                  label="Let the Anima read my uploaded documents"
+                  description="When on, your Anima can recall the documents you upload here during chats. Turn off to keep them private; nothing is deleted."
+                  value={prefs.background_docs_enabled !== false}
+                  onChange={(v) => setPref("background_docs_enabled", v)}
+                />
+              </div>
               <Suspense fallback={<SectionSkeleton />}><UserContextSettings /></Suspense>
               <SectionTitle>Knowledge Graph</SectionTitle>
               <Suspense fallback={<SectionSkeleton />}><KnowledgeGraphViewer /></Suspense>
