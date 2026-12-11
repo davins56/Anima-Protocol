@@ -99,7 +99,7 @@
     "date-fns": "^4.1.0",
     "drizzle-kit": "0.31.11",
     "embla-carousel-react": "^8.6.0",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "input-otp": "^1.5.0",
     "jsdom": "^31.0.1",
     "lucide-react": "^1.82.0",
