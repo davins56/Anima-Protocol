@@ -8,6 +8,8 @@ import {
   voiceClipTagInstruction,
 } from "./chatVoiceClips";
 
+vi.mock("@/api/animaApi", () => ({ requireChatAuthHeaders: async (extra) => ({ ...(extra || {}) }) }));
+
 describe("chatVoiceClips: tags", () => {
   it("parses one voice tag and strips all of them", () => {
     const text = "Come here.\n[VOICE: Goodnight, love. I'm right here.]\n[VOICE: second]";
@@ -79,5 +81,24 @@ describe("chatVoiceClips: resolve", () => {
     });
     expect(failed.attachments).toEqual([]);
     expect(failed.spoken).toBe("Hi");
+  });
+});
+
+describe("chatVoiceClips: media capabilities", () => {
+  it("asks again after a failed check instead of remembering it", async () => {
+    const { fetchMediaCapabilities, resetMediaCapabilitiesForTests } = await import("./chatVoiceClips");
+    resetMediaCapabilitiesForTests();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ chat_photos: true }) });
+    const first = await fetchMediaCapabilities({ fetchImpl, prefs: {} });
+    expect(first).toMatchObject({ chat_photos: false, known: false });
+    const second = await fetchMediaCapabilities({ fetchImpl, prefs: {} });
+    expect(second).toMatchObject({ chat_photos: true, known: true });
+    // A good answer is kept for the session.
+    await fetchMediaCapabilities({ fetchImpl, prefs: {} });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    resetMediaCapabilitiesForTests();
   });
 });

@@ -3411,8 +3411,14 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
       // (photo + attachments). The client pipeline below is only the
       // fallback for group scenes and deployments without server photos.
       const serverPhoto = serverPhotoFromPayload(resultPayload);
-      const serverPhotosOn =
-        activeSession.mode === "solo" && (await fetchMediaCapabilities()).chat_photos;
+      let serverPhotosOn = false;
+      if (activeSession.mode === "solo") {
+        let caps = await fetchMediaCapabilities();
+        // One retry: a failed check would otherwise send a solo photo down
+        // the client fallback, which production has no image keys for.
+        if (!caps.known) caps = await fetchMediaCapabilities();
+        serverPhotosOn = caps.chat_photos;
+      }
       const wantsImage =
         !serverPhoto.handled &&
         !serverPhotosOn &&

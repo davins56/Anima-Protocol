@@ -87,7 +87,14 @@ export async function fetchMediaCapabilities({ fetchImpl = globalThis.fetch, pre
       try {
         const headers = await authHeaders();
         const res = await fetchImpl(apiUrl("/media/capabilities"), { headers });
-        if (!res.ok) return null;
+        // A 401 (sign-in token not ready yet), 429 or 5xx must not stick for
+        // the whole session: that turned solo photos into the client
+        // fallback, which has no image keys in production ("Couldn't create
+        // the image this turn"). Forget it so the next send asks again.
+        if (!res.ok) {
+          capabilitiesPromise = null;
+          return null;
+        }
         return await res.json();
       } catch {
         capabilitiesPromise = null;
@@ -99,6 +106,8 @@ export async function fetchMediaCapabilities({ fetchImpl = globalThis.fetch, pre
   return {
     voice_clip: voiceClipAvailable(body, prefs ?? getVoicePrefs()),
     chat_photos: body?.chat_photos === true,
+    // false when the server could not be asked; callers may ask once more.
+    known: Boolean(body),
   };
 }
 
