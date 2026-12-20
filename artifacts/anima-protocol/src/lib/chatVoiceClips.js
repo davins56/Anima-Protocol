@@ -106,9 +106,12 @@ export async function fetchMediaCapabilities({ fetchImpl = globalThis.fetch, pre
   return {
     voice_clip: voiceClipAvailable(body, prefs ?? getVoicePrefs()),
     chat_photos: body?.chat_photos === true,
-    // false when the server could not be asked; callers may ask once more.
-    known: Boolean(body),
   };
+}
+
+/** False when the last capabilities check failed; callers may ask once more. */
+export async function mediaCapabilitiesKnown() {
+  return Boolean(capabilitiesPromise && (await capabilitiesPromise));
 }
 
 export function resetMediaCapabilitiesForTests() {

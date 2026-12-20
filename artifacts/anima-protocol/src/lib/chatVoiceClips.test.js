@@ -86,16 +86,18 @@ describe("chatVoiceClips: resolve", () => {
 
 describe("chatVoiceClips: media capabilities", () => {
   it("asks again after a failed check instead of remembering it", async () => {
-    const { fetchMediaCapabilities, resetMediaCapabilitiesForTests } = await import("./chatVoiceClips");
+    const { fetchMediaCapabilities, mediaCapabilitiesKnown, resetMediaCapabilitiesForTests } = await import("./chatVoiceClips");
     resetMediaCapabilitiesForTests();
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ chat_photos: true }) });
     const first = await fetchMediaCapabilities({ fetchImpl, prefs: {} });
-    expect(first).toMatchObject({ chat_photos: false, known: false });
+    expect(first).toMatchObject({ chat_photos: false });
+    expect(await mediaCapabilitiesKnown()).toBe(false);
     const second = await fetchMediaCapabilities({ fetchImpl, prefs: {} });
-    expect(second).toMatchObject({ chat_photos: true, known: true });
+    expect(second).toMatchObject({ chat_photos: true });
+    expect(await mediaCapabilitiesKnown()).toBe(true);
     // A good answer is kept for the session.
     await fetchMediaCapabilities({ fetchImpl, prefs: {} });
     expect(fetchImpl).toHaveBeenCalledTimes(2);

@@ -50,6 +50,7 @@ import {
 } from "@/lib/chatImageGeneration";
 import {
   fetchMediaCapabilities,
+  mediaCapabilitiesKnown,
   replyTextAfterVoice,
   requestVoiceClip,
   resolveChatVoiceAttachments,
@@ -3416,7 +3417,7 @@ ${c.speaking_style ? `Voice: ${c.speaking_style}` : ""}${rel}`;
         let caps = await fetchMediaCapabilities();
         // One retry: a failed check would otherwise send a solo photo down
         // the client fallback, which production has no image keys for.
-        if (!caps.known) caps = await fetchMediaCapabilities();
+        if (!(await mediaCapabilitiesKnown())) caps = await fetchMediaCapabilities();
         serverPhotosOn = caps.chat_photos;
       }
       const wantsImage =
